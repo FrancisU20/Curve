@@ -12,6 +12,7 @@ import { CustomText } from '@/components/common/CustomText';
 import { CustomButton } from '@/components/common/CustomButton';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AppLoading } from '@/components/common/AppLoading';
+import { NutritionalInfoSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
 import { userPlanService } from '@/services/userPlan.service';
@@ -684,7 +685,7 @@ export default function NutritionalInfoPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  if (isLoading) return <AppLoading fullScreen />;
+  if (isLoading) return <NutritionalInfoSkeleton />;
 
   if (!hasPlan) {
     return (

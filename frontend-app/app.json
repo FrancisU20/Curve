@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Curve Pilates",
+    "name": "Curve Pilates Studio",
     "slug": "curve-pilates",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,14 +15,14 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.curvexperience.app"
+      "bundleIdentifier": "com.codelabs.app.curve"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F7F7F1"
       },
-      "package": "com.curvexperience.app",
+      "package": "com.codelabs.curvepilates",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },

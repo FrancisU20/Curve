@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { DashboardSkeleton } from '@/components/common/Skeleton';
 import { useAuthStore } from '@/stores/auth.store';
 import { userPlanService } from '@/services/userPlan.service';
 import { userClassService } from '@/services/userClass.service';
@@ -362,27 +363,32 @@ export default function AdminDashboardPage() {
   const maxW = Math.min(width, 860);
   const now  = new Date();
 
-  const { data: allPlans = [], isLoading: plansLoading } = useQuery({
+  const { data: allPlans = [], isLoading: plansLoading, isError: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ['adminPlans'],
     queryFn:  () => userPlanService.getAll(),
     staleTime: 0,
   });
 
-  // UserClass entries — for counting bookings per ClassModel
-  const { data: allUserClasses = [], isLoading: userClassesLoading } = useQuery({
+  const { data: allUserClasses = [], isLoading: userClassesLoading, isError: userClassesError, refetch: refetchUserClasses } = useQuery({
     queryKey: ['adminUserClasses'],
     queryFn:  () => userClassService.getAll(),
     staleTime: 0,
   });
 
-  // ClassModel entries — the actual classes with available spots
-  const { data: allClassModels = [], isLoading: classModelsLoading } = useQuery({
+  const { data: allClassModels = [], isLoading: classModelsLoading, isError: classModelsError, refetch: refetchClassModels } = useQuery({
     queryKey: ['adminClassModels'],
     queryFn:  () => classService.getAll(),
     staleTime: 0,
   });
 
   const isLoading = plansLoading || userClassesLoading || classModelsLoading;
+  const hasError  = plansError || userClassesError || classModelsError;
+
+  const handleRetry = () => {
+    refetchPlans();
+    refetchUserClasses();
+    refetchClassModels();
+  };
 
   const activePlans  = allPlans.filter((p) => p.status === 'A');
   const pendingPlans = allPlans.filter((p) => p.status === 'I');
@@ -428,6 +434,33 @@ export default function AdminDashboardPage() {
     if (!handled) router.replace('/login');
   };
 
+  if (hasError && !isLoading) {
+    return (
+      <View style={styles.root}>
+        <HeroHeader
+          adminName={user?.name ?? 'Admin'}
+          revenue={0}
+          monthLabel={monthLabel}
+          active={0}
+          pending={0}
+          onLogout={handleLogout}
+        />
+        <View style={styles.errorContainer}>
+          <Ionicons name="cloud-offline-outline" size={rw(48)} color={colors.grey100} />
+          <CustomText size="md" weight="semibold" color="grey100" align="center">
+            No se pudo cargar la información
+          </CustomText>
+          <CustomText size="sm" color="grey100" align="center">
+            Verifica tu conexión e intenta de nuevo
+          </CustomText>
+          <TouchableOpacity style={styles.retryBtn} onPress={handleRetry} activeOpacity={0.8}>
+            <CustomText size="sm" weight="semibold" color="white100">Reintentar</CustomText>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <HeroHeader
@@ -440,7 +473,9 @@ export default function AdminDashboardPage() {
       />
 
       {isLoading ? (
-        <AppLoading fullScreen />
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <DashboardSkeleton />
+        </ScrollView>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -523,8 +558,19 @@ export default function AdminDashboardPage() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  root:    { flex: 1, backgroundColor: colors.white100 },
-  content: { padding: rw(16), gap: rh(16) },
+  root:           { flex: 1, backgroundColor: colors.white100 },
+  content:        { padding: rw(16), gap: rh(16) },
+  errorContainer: {
+    flex: 1, justifyContent: 'center', alignItems: 'center', gap: rh(12),
+    paddingHorizontal: rw(32),
+  },
+  retryBtn: {
+    backgroundColor: colors.brown200,
+    paddingHorizontal: rw(32),
+    paddingVertical: rh(12),
+    borderRadius: borderRadius.lg,
+    marginTop: rh(4),
+  },
 
   metricsGrid: {
     flexDirection: 'row',

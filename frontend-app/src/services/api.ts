@@ -8,6 +8,7 @@ const BASE_URL = 'https://api.curvexperience.com';
 export const api = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
 });
 
 api.interceptors.request.use(async (config) => {

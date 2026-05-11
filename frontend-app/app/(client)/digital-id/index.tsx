@@ -5,8 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { CustomText } from '@/components/common/CustomText';
+import { S3Image } from '@/components/common/S3Image';
 import { CustomButton } from '@/components/common/CustomButton';
 import { AppLoading } from '@/components/common/AppLoading';
+import { DigitalIdSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
 import { useAuthStore } from '@/stores/auth.store';
@@ -47,7 +49,7 @@ export default function DigitalIdPage() {
       <CustomAppBar title="Identificación Digital" />
       <View style={styles.content}>
         {isLoading ? (
-          <AppLoading fullScreen />
+          <DigitalIdSkeleton />
         ) : (
           <View style={styles.idCard}>
             {/* Header */}
@@ -59,7 +61,7 @@ export default function DigitalIdPage() {
             {/* Avatar */}
             <View style={styles.avatarSection}>
               {user.photo ? (
-                <Image source={{ uri: user.photo }} style={styles.avatar} />
+                <S3Image uri={user.photo} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarPlaceholder]}>
                   <CustomText size="3xl" weight="bold" color="white100">

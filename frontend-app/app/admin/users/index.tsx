@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View, ScrollView, StyleSheet, TextInput,
-  TouchableOpacity, Modal, Pressable, Image,
+  TouchableOpacity, Modal, Pressable, Image, InteractionManager,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,8 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { S3Image } from '@/components/common/S3Image';
+import { PlansListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
@@ -90,7 +92,7 @@ function PhotoModal({ uri, onClose }: { uri: string; onClose: () => void }) {
           <TouchableOpacity style={pm.closeBtn} onPress={onClose} activeOpacity={0.8}>
             <Ionicons name="close" size={rw(22)} color={colors.white100} />
           </TouchableOpacity>
-          <Image source={{ uri }} style={pm.image} resizeMode="contain" />
+          <S3Image uri={uri} style={pm.image} resizeMode="contain" />
           <CustomText size="xs" color="white200" align="center" style={{ marginTop: rh(8) }}>
             Comprobante de pago
           </CustomText>
@@ -505,8 +507,14 @@ export default function AdminUsersPage() {
   const { width }   = useResponsive();
   const maxW        = Math.min(width, 780);
 
+  const [screenReady, setScreenReady] = useState(false);
   const [tab, setTab]       = useState<Tab>('active');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const interaction = InteractionManager.runAfterInteractions(() => setScreenReady(true));
+    return () => interaction.cancel();
+  }, []);
 
   // Modals
   const [confirmModal, setConfirmModal] = useState<{
@@ -570,6 +578,20 @@ export default function AdminUsersPage() {
     onError: () => show('Error al eliminar la membresía', 'error'),
   });
 
+  if (!screenReady) {
+    return (
+      <View style={[styles.root, { paddingBottom: insets.bottom }]}>
+        <View style={[styles.header, { paddingTop: insets.top + rh(20) }]}>
+          <View style={{ gap: rh(4) }}>
+            <CustomText size="xs" style={{ color: colors.beige200, letterSpacing: 0.5 }}>Panel de administración</CustomText>
+            <CustomText size="xl" weight="bold" style={{ color: colors.white100 }}>Membresías</CustomText>
+          </View>
+        </View>
+        <PlansListSkeleton />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { paddingBottom: insets.bottom }]}>
 
@@ -624,7 +646,7 @@ export default function AdminUsersPage() {
 
       {/* List */}
       {isLoading ? (
-        <AppLoading fullScreen />
+        <PlansListSkeleton />
       ) : filtered.length === 0 ? (
         <AppEmptyData message="No se encontraron clientes" />
       ) : (

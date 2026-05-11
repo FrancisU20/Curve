@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
+import { S3Image } from '@/components/common/S3Image';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { CustomButton } from '@/components/common/CustomButton';
 import { DatePickerField } from '@/components/common/DatePickerField';
@@ -338,7 +339,7 @@ function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
       <View style={styles.avatarSection}>
         <TouchableOpacity style={styles.avatarBtn} onPress={pickPhoto} activeOpacity={0.8}>
           {data.photo ? (
-            <Image source={{ uri: data.photo }} style={styles.avatar} />
+            <S3Image uri={data.photo} style={styles.avatar} />
           ) : (
             <View style={styles.avatarPlaceholder}>
               <Ionicons name="camera-outline" size={rw(36)} color={colors.brown200} />

@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { PlanStatusSkeleton } from '@/components/common/Skeleton';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userPlanService } from '@/services/userPlan.service';
@@ -327,7 +328,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
 
   // ── Pending plan ─────────────────────────────────────────────────────────────
   if (pendingPlan) {
-    if (nutrLoading) return <AppLoading />;
+    if (nutrLoading) return <PlanStatusSkeleton />;
 
     // No nutritional info → prompt to fill it first
     if (!nutritionalInfo) {
@@ -447,11 +448,11 @@ export default function DashboardPage() {
   const { user } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const { data: plans = [], isLoading, refetch } = useQuery({
+  const { data: plans = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['userPlans', user?.id],
     queryFn: () => userPlanService.getAll(user?.id),
     enabled: !!user?.id,
-    staleTime: 0,  // always fetch fresh data when query runs
+    staleTime: 0,
   });
 
   // Refetch every time the screen comes into focus
@@ -486,7 +487,20 @@ export default function DashboardPage() {
         </View>
 
         {/* Plan */}
-        {isLoading ? <AppLoading /> : <PlanStatus plans={plans} userId={user?.id ?? ''} />}
+        {isLoading ? (
+          <PlanStatusSkeleton />
+        ) : isError ? (
+          <View style={styles.errorRow}>
+            <CustomText size="sm" color="grey100" align="center">
+              No se pudo cargar tu plan
+            </CustomText>
+            <TouchableOpacity onPress={() => refetch()} style={styles.retryBtn} activeOpacity={0.8}>
+              <CustomText size="sm" weight="semibold" color="brown200">Reintentar</CustomText>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <PlanStatus plans={plans} userId={user?.id ?? ''} />
+        )}
 
         <View style={{ height: rh(16) }} />
       </ScrollView>
@@ -507,4 +521,12 @@ const styles = StyleSheet.create({
   },
   greetingRow:    { flexDirection: 'row', alignItems: 'center' },
   carouselSection: { paddingTop: rh(12), paddingBottom: rh(4) },
+  errorRow: {
+    alignItems: 'center', paddingVertical: rh(20), gap: rh(10),
+  },
+  retryBtn: {
+    paddingHorizontal: rw(24), paddingVertical: rh(10),
+    borderRadius: borderRadius.lg,
+    borderWidth: 1.5, borderColor: colors.brown200,
+  },
 });

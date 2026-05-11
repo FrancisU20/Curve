@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { AttendeeListSkeleton } from '@/components/common/Skeleton';
+import { ClassesListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
@@ -285,7 +287,7 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
 
       {/* List */}
       {isLoading ? (
-        <AppLoading fullScreen />
+        <AttendeeListSkeleton />
       ) : filtered.length === 0 ? (
         <AppEmptyData message={search ? 'Sin coincidencias' : 'Nadie ha agendado esta clase'} />
       ) : (
@@ -420,7 +422,7 @@ export default function AdminUserClassPage() {
       </View>
 
       {isLoading ? (
-        <AppLoading fullScreen />
+        <ClassesListSkeleton />
       ) : (
         <ClassPickerView
           classes={allClasses}

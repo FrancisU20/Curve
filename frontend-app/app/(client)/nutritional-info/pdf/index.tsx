@@ -15,6 +15,7 @@ import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomButton } from '@/components/common/CustomButton';
 import { AppLoading } from '@/components/common/AppLoading';
+import { NutritionalPdfSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
 import { useAuthStore } from '@/stores/auth.store';
@@ -171,7 +172,7 @@ export default function NutritionalPdfPage() {
       <CustomAppBar title="Ficha Nutricional" />
 
       {isLoading ? (
-        <AppLoading fullScreen />
+        <NutritionalPdfSkeleton />
       ) : !info ? (
         <AppEmptyData message="No tienes ficha nutricional. Completa el formulario primero." />
       ) : (

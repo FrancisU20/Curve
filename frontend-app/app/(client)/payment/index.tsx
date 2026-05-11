@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomButton } from '@/components/common/CustomButton';
 import { AppLoading } from '@/components/common/AppLoading';
+import { PaymentSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { planService } from '@/services/plan.service';
 import { userPlanService } from '@/services/userPlan.service';
@@ -204,7 +205,7 @@ export default function PaymentPage() {
     }
   };
 
-  if (isLoading) return <AppLoading fullScreen />;
+  if (isLoading) return <PaymentSkeleton />;
 
   // Block: client already has an active or pending plan — never allow duplicates
   if (hasActivePlan || hasPendingPlan) {

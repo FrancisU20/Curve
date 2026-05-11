@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { PlanGridSkeleton } from '@/components/common/Skeleton';
 import { planService } from '@/services/plan.service';
 import type { Plan } from '@/types';
 
@@ -48,7 +49,7 @@ export default function PlansPage() {
   return (
     <ScreenHeader title="Planes" subtitle="Conoce nuestros planes" icon="cube-outline">
       {isLoading ? (
-        <AppLoading fullScreen />
+        <PlanGridSkeleton />
       ) : !plans?.length ? (
         <View style={styles.empty}>
           <CustomText color="grey100" align="center">

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
+import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
@@ -56,7 +57,7 @@ export default function MyAccountPage() {
         {/* Avatar */}
         <View style={styles.avatarSection}>
           {user.photo
-            ? <Image source={{ uri: user.photo }} style={styles.avatar} />
+            ? <S3Image uri={user.photo} style={styles.avatar} />
             : (
               <View style={[styles.avatar, styles.avatarFallback]}>
                 <CustomText size="2xl" weight="bold" color="white100">

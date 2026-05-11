@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { AppLoading } from '@/components/common/AppLoading';
+import { ClassSlotsSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
@@ -507,7 +508,7 @@ export default function ClassPage() {
     })
     .sort((a, b) => parseMins(a.schedule.startHour) - parseMins(b.schedule.startHour));
 
-  if (!guardPassed) return <AppLoading fullScreen />;
+  if (!guardPassed) return <ClassSlotsSkeleton />;
 
   return (
     <View style={[root.container, { paddingBottom: insets.bottom }]}>
@@ -575,7 +576,7 @@ export default function ClassPage() {
 
       {/* Slot list */}
       {isLoading ? (
-        <AppLoading fullScreen />
+        <ClassSlotsSkeleton />
       ) : classesForDay.length === 0 ? (
         <View style={root.emptyWrap}>
           <View style={root.emptyIcon}>

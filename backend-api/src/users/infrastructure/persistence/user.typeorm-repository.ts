@@ -48,7 +48,7 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
       where: where.length > 0 ? where : undefined,
       skip,
       take: limit,
-      order: { name: 'ASC' },
+      order: { name: 'ASC', id: 'ASC' },
     });
 
     return { users, total, page, limit, pages: Math.ceil(total / limit) };

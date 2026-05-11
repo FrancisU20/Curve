@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { UserClassListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { userClassService } from '@/services/userClass.service';
 import { useAuthStore } from '@/stores/auth.store';
@@ -270,7 +271,7 @@ export default function UserClassPage() {
       </View>
 
       {isLoading ? (
-        <AppLoading fullScreen />
+        <UserClassListSkeleton />
       ) : displayed.length === 0 ? (
         <AppEmptyData message={tab === 'upcoming' ? 'No tienes clases próximas' : 'No hay historial'} />
       ) : (

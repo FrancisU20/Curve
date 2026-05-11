@@ -7,4 +7,21 @@ export { CustomAppBar } from './CustomAppBar';
 export { DatePickerField } from './DatePickerField';
 export { SnackBarProvider, useSnackBar } from './CustomSnackBar';
 export { ScreenHeader } from './ScreenHeader';
+export { S3Image } from './S3Image';
 export type { SnackBarType } from './CustomSnackBar';
+export {
+  SkeletonBlock,
+  DashboardSkeleton,
+  ClientsListSkeleton,
+  PlansListSkeleton,
+  ClassesListSkeleton,
+  PlanStatusSkeleton,
+  ClassSlotsSkeleton,
+  UserClassListSkeleton,
+  PlanGridSkeleton,
+  DigitalIdSkeleton,
+  PaymentSkeleton,
+  NutritionalInfoSkeleton,
+  AttendeeListSkeleton,
+  NutritionalPdfSkeleton,
+} from './Skeleton';

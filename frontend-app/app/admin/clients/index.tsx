@@ -9,6 +9,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
+import { S3Image } from '@/components/common/S3Image';
+import { ClientsListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
@@ -67,7 +69,7 @@ function UserDetailModal({ user, onClose, onEdit, onDelete }: {
               style={dm.avatarWrap}
             >
               {user.photo ? (
-                <Image source={{ uri: user.photo }} style={dm.avatarImg} />
+                <S3Image uri={user.photo} style={dm.avatarImg} />
               ) : (
                 <View style={dm.avatarFallback}>
                   <CustomText size="xl" weight="bold" color="white100">{initials(user)}</CustomText>
@@ -148,7 +150,7 @@ function UserDetailModal({ user, onClose, onEdit, onDelete }: {
       {photoVisible && user.photo && (
         <Modal visible animationType="fade" transparent onRequestClose={() => setPhotoVisible(false)}>
           <Pressable style={dm.photoOverlay} onPress={() => setPhotoVisible(false)}>
-            <Image source={{ uri: user.photo }} style={dm.fullPhoto} resizeMode="contain" />
+            <S3Image uri={user.photo} style={dm.fullPhoto} resizeMode="contain" />
           </Pressable>
         </Modal>
       )}
@@ -359,7 +361,7 @@ function UserCard({ user, onPress }: { user: User; onPress: () => void }) {
     <TouchableOpacity style={uc.card} onPress={onPress} activeOpacity={0.8}>
       {/* Avatar */}
       {user.photo ? (
-        <Image source={{ uri: user.photo }} style={uc.avatar} />
+        <S3Image uri={user.photo} style={uc.avatar} />
       ) : (
         <View style={uc.avatarFallback}>
           <CustomText size="sm" weight="bold" color="white100">{initials(user)}</CustomText>
@@ -501,7 +503,7 @@ export default function AdminClientsPage() {
 
       {/* List */}
       {isLoading ? (
-        <AppLoading fullScreen />
+        <ClientsListSkeleton />
       ) : users.length === 0 ? (
         <AppEmptyData message={debouncedSearch ? 'Sin resultados para tu búsqueda' : 'No hay usuarios'} />
       ) : (
