@@ -6,6 +6,10 @@ CDK_ENV     = AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) CDK_DEFAULT_RE
 
 FRONTEND_DIR = frontend-app
 BACKEND_DIR  = backend-api
+IOS_SCHEME            = Curve Pilates Studio
+ANDROID_STORE_PASSWORD ?= Studiopilates2024
+ANDROID_KEY_ALIAS      ?= curvepilateskey
+ANDROID_KEY_PASSWORD   ?= Studiopilates2024
 
 deploy:
 	@echo "🔨 Compilando backend (NestJS)..."
@@ -36,21 +40,21 @@ deploy-ios:
 	cd $(FRONTEND_DIR)/ios && pod install
 	@echo "📦 Archivando con Xcode..."
 	cd $(FRONTEND_DIR)/ios && xcodebuild \
-		-workspace CurvePilatesStudio.xcworkspace \
-		-scheme CurvePilatesStudio \
+		-workspace "$(IOS_SCHEME).xcworkspace" \
+		-scheme "$(IOS_SCHEME)" \
 		-configuration Release \
 		-destination generic/platform=iOS \
-		-archivePath ../build/CurvePilatesStudio.xcarchive \
+		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
 		archive | xcpretty
 	@echo "🚀 Subiendo a App Store Connect (TestFlight)..."
 	cd $(FRONTEND_DIR)/ios && xcodebuild \
 		-exportArchive \
-		-archivePath ../build/CurvePilatesStudio.xcarchive \
+		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
 		-exportOptionsPlist ExportOptions.plist \
-		-exportPath ../build/ios-export | xcpretty
+		-exportPath "../build/ios-export" | xcpretty
 	xcrun altool --upload-app \
 		--type ios \
-		--file $(FRONTEND_DIR)/build/ios-export/CurvePilatesStudio.ipa \
+		--file "$(FRONTEND_DIR)/build/ios-export/$(IOS_SCHEME).ipa" \
 		--apiKey $(ASC_API_KEY) \
 		--apiIssuer $(ASC_ISSUER_ID)
 	@echo "✅ iOS subido a TestFlight"
@@ -60,7 +64,11 @@ deploy-android:
 	cd $(FRONTEND_DIR) && npm install --silent
 	@echo "🔨 Generando proyecto nativo Android (prebuild)..."
 	cd $(FRONTEND_DIR) && npx expo prebuild --platform android --clean --no-install
-	@echo "🔨 Compilando App Bundle (.aab)..."
-	cd $(FRONTEND_DIR)/android && ./gradlew bundleRelease
-	@echo "✅ App Bundle generado en:"
+	@echo "🔨 Compilando y firmando App Bundle (.aab)..."
+	cd $(FRONTEND_DIR)/android && ./gradlew bundleRelease \
+		-Pandroid.injected.signing.store.file=$(CURDIR)/$(FRONTEND_DIR)/keys/curvepilateskey.jks \
+		-Pandroid.injected.signing.store.password=$(ANDROID_STORE_PASSWORD) \
+		-Pandroid.injected.signing.key.alias=$(ANDROID_KEY_ALIAS) \
+		-Pandroid.injected.signing.key.password=$(ANDROID_KEY_PASSWORD)
+	@echo "✅ App Bundle firmado generado en:"
 	@echo "   $(FRONTEND_DIR)/android/app/build/outputs/bundle/release/app-release.aab"
