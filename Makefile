@@ -6,7 +6,7 @@ CDK_ENV     = AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) CDK_DEFAULT_RE
 
 FRONTEND_DIR = frontend-app
 BACKEND_DIR  = backend-api
-IOS_SCHEME            = Curve Pilates Studio
+IOS_SCHEME            = CurvePilatesStudio
 ANDROID_STORE_PASSWORD ?= Studiopilates2024
 ANDROID_KEY_ALIAS      ?= curvepilateskey
 ANDROID_KEY_PASSWORD   ?= Studiopilates2024
@@ -45,19 +45,11 @@ deploy-ios:
 		-configuration Release \
 		-destination generic/platform=iOS \
 		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
-		archive | xcpretty
-	@echo "🚀 Subiendo a App Store Connect (TestFlight)..."
-	cd $(FRONTEND_DIR)/ios && xcodebuild \
-		-exportArchive \
-		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
-		-exportOptionsPlist ExportOptions.plist \
-		-exportPath "../build/ios-export" | xcpretty
-	xcrun altool --upload-app \
-		--type ios \
-		--file "$(FRONTEND_DIR)/build/ios-export/$(IOS_SCHEME).ipa" \
-		--apiKey $(ASC_API_KEY) \
-		--apiIssuer $(ASC_ISSUER_ID)
-	@echo "✅ iOS subido a TestFlight"
+		archive | (command -v xcpretty >/dev/null 2>&1 && xcpretty || cat)
+	@echo ""
+	@echo "✅ Archive listo en: $(FRONTEND_DIR)/build/$(IOS_SCHEME).xcarchive"
+	@echo "👉 Abre Xcode → Window → Organizer → selecciona el archive → Distribute App → TestFlight"
+	open $(FRONTEND_DIR)/build
 
 deploy-android:
 	@echo "📦 Instalando dependencias..."
