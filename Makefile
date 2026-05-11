@@ -1,4 +1,4 @@
-.PHONY: deploy
+.PHONY: deploy deploy-ios deploy-android
 
 AWS_PROFILE ?= curve
 AWS_REGION  ?= us-east-2
@@ -26,3 +26,41 @@ deploy:
 	@echo "🚀 Deployando infraestructura..."
 	$(CDK_ENV) npx cdk deploy --all --require-approval never
 	@echo "✅ Deploy completo"
+
+deploy-ios:
+	@echo "📦 Instalando dependencias..."
+	cd $(FRONTEND_DIR) && npm install --silent
+	@echo "🔨 Generando proyecto nativo iOS (prebuild)..."
+	cd $(FRONTEND_DIR) && npx expo prebuild --platform ios --clean --no-install
+	@echo "🔗 Instalando CocoaPods..."
+	cd $(FRONTEND_DIR)/ios && pod install
+	@echo "📦 Archivando con Xcode..."
+	cd $(FRONTEND_DIR)/ios && xcodebuild \
+		-workspace CurvePilatesStudio.xcworkspace \
+		-scheme CurvePilatesStudio \
+		-configuration Release \
+		-destination generic/platform=iOS \
+		-archivePath ../build/CurvePilatesStudio.xcarchive \
+		archive | xcpretty
+	@echo "🚀 Subiendo a App Store Connect (TestFlight)..."
+	cd $(FRONTEND_DIR)/ios && xcodebuild \
+		-exportArchive \
+		-archivePath ../build/CurvePilatesStudio.xcarchive \
+		-exportOptionsPlist ExportOptions.plist \
+		-exportPath ../build/ios-export | xcpretty
+	xcrun altool --upload-app \
+		--type ios \
+		--file $(FRONTEND_DIR)/build/ios-export/CurvePilatesStudio.ipa \
+		--apiKey $(ASC_API_KEY) \
+		--apiIssuer $(ASC_ISSUER_ID)
+	@echo "✅ iOS subido a TestFlight"
+
+deploy-android:
+	@echo "📦 Instalando dependencias..."
+	cd $(FRONTEND_DIR) && npm install --silent
+	@echo "🔨 Generando proyecto nativo Android (prebuild)..."
+	cd $(FRONTEND_DIR) && npx expo prebuild --platform android --clean --no-install
+	@echo "🔨 Compilando App Bundle (.aab)..."
+	cd $(FRONTEND_DIR)/android && ./gradlew bundleRelease
+	@echo "✅ App Bundle generado en:"
+	@echo "   $(FRONTEND_DIR)/android/app/build/outputs/bundle/release/app-release.aab"
