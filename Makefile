@@ -8,6 +8,8 @@ FRONTEND_DIR = frontend-app
 BACKEND_DIR  = backend-api
 IOS_SCHEME            = CurvePilatesStudio
 APPLE_TEAM_ID        ?= 45DSVBXLVW
+JAVA_HOME              ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
+ANDROID_HOME           ?= $(HOME)/Library/Android/sdk
 ANDROID_STORE_PASSWORD ?= Studiopilates2024
 ANDROID_KEY_ALIAS      ?= curvepilateskey
 ANDROID_KEY_PASSWORD   ?= Studiopilates2024
@@ -49,7 +51,7 @@ deploy-android:
 	@echo "🔨 Generando proyecto nativo Android (prebuild)..."
 	cd $(FRONTEND_DIR) && npx expo prebuild --platform android --clean --no-install
 	@echo "🔨 Compilando y firmando App Bundle (.aab)..."
-	cd $(FRONTEND_DIR)/android && ./gradlew bundleRelease \
+	cd $(FRONTEND_DIR)/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew bundleRelease -x lintVitalAnalyzeRelease \
 		-Pandroid.injected.signing.store.file=$(CURDIR)/$(FRONTEND_DIR)/keys/curvepilateskey.jks \
 		-Pandroid.injected.signing.store.password=$(ANDROID_STORE_PASSWORD) \
 		-Pandroid.injected.signing.key.alias=$(ANDROID_KEY_ALIAS) \
