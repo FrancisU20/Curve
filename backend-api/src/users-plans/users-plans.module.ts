@@ -1,0 +1,32 @@
+import { Module } from '@nestjs/common';
+import { UsersPlansService } from './users-plans.service';
+import { UsersPlansController } from './users-plans.controller';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersPlan } from './entities/users-plan.entity';
+import { USERS_PLAN_REPOSITORY } from './domain/ports/users-plan.repository.port';
+import { UsersPlanTypeOrmRepository } from './infrastructure/persistence/users-plan.typeorm-repository';
+import {
+  CreateUsersPlanUseCase,
+  FindAllUsersPlansUseCase,
+  FindUsersPlanUseCase,
+  RemoveUsersPlanUseCase,
+  UpdateUsersPlanUseCase,
+} from './application/use-cases';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([UsersPlan])],
+  controllers: [UsersPlansController],
+  providers: [
+    UsersPlansService,
+    CreateUsersPlanUseCase,
+    FindAllUsersPlansUseCase,
+    FindUsersPlanUseCase,
+    UpdateUsersPlanUseCase,
+    RemoveUsersPlanUseCase,
+    {
+      provide: USERS_PLAN_REPOSITORY,
+      useClass: UsersPlanTypeOrmRepository,
+    },
+  ],
+})
+export class UsersPlansModule {}

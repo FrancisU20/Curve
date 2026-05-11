@@ -1,0 +1,32 @@
+import { Module } from '@nestjs/common';
+import { SchedulesService } from './schedules.service';
+import { SchedulesController } from './schedules.controller';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Schedule } from './entities/schedule.entity';
+import { SCHEDULE_REPOSITORY } from './domain/ports/schedule.repository.port';
+import { ScheduleTypeOrmRepository } from './infrastructure/persistence/schedule.typeorm-repository';
+import {
+  CreateScheduleUseCase,
+  FindAllSchedulesUseCase,
+  FindScheduleUseCase,
+  RemoveScheduleUseCase,
+  UpdateScheduleUseCase,
+} from './application/use-cases';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([Schedule])],
+  controllers: [SchedulesController],
+  providers: [
+    SchedulesService,
+    CreateScheduleUseCase,
+    FindAllSchedulesUseCase,
+    FindScheduleUseCase,
+    UpdateScheduleUseCase,
+    RemoveScheduleUseCase,
+    {
+      provide: SCHEDULE_REPOSITORY,
+      useClass: ScheduleTypeOrmRepository,
+    },
+  ],
+})
+export class SchedulesModule {}

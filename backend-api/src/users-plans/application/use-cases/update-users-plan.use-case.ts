@@ -1,0 +1,57 @@
+import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
+import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UpdateUsersPlanDto } from '../../dto/update-users-plan.dto';
+import { UsersPlan } from '../../entities/users-plan.entity';
+import {
+  USERS_PLAN_REPOSITORY,
+  UsersPlanRepositoryPort,
+} from '../../domain/ports/users-plan.repository.port';
+import { getPlanUpdateMessage } from './users-plan-messages';
+
+@Injectable()
+export class UpdateUsersPlanUseCase {
+  constructor(
+    @Inject(USERS_PLAN_REPOSITORY)
+    private readonly usersPlanRepository: UsersPlanRepositoryPort,
+  ) {}
+
+  async execute(
+    id: string,
+    updateUsersPlanDto: UpdateUsersPlanDto,
+  ): Promise<StandardResponse<UsersPlan>> {
+    try {
+      const userPlan = await this.usersPlanRepository.findByIdWithRelations(id);
+
+      if (!userPlan) {
+        throw new NotFoundException('¡El plan del usuario no existe! 😅');
+      }
+
+      if (
+        updateUsersPlanDto.planStart &&
+        updateUsersPlanDto.planEnd &&
+        new Date(updateUsersPlanDto.planStart) >
+          new Date(updateUsersPlanDto.planEnd)
+      ) {
+        throw new BadRequestException('¡La fecha de inicio no puede ser mayor que la fecha de fin! 😅');
+      }
+
+      const updateUserPlan = await this.usersPlanRepository.update(
+        userPlan,
+        updateUsersPlanDto,
+      );
+      const updateMessage = getPlanUpdateMessage(updateUserPlan.status);
+
+      return new StandardResponse<UsersPlan>(
+        true,
+        updateMessage,
+        updateUserPlan,
+        200,
+      );
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      AppLogger.error('Error al actualizar el UsersPlan', error);
+      throw new InternalServerErrorException('¡Hubo un error al actualizar el plan del usuario! 😓');
+    }
+  }
+}

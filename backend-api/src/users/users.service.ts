@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common';
+import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { User } from './entities/user.entity';
+import {
+  CreateUserUseCase,
+  FindAllUsersUseCase,
+  FindUserUseCase,
+  LoginUserUseCase,
+  RemoveUserUseCase,
+  UpdateUserUseCase,
+  CompleteNewPasswordUseCase,
+  ConfirmEmailUseCase,
+  ConfirmForgotPasswordUseCase,
+  UpdateRegisterEmailUseCase,
+} from './application/use-cases';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    private readonly createUserUseCase: CreateUserUseCase,
+    private readonly findAllUsersUseCase: FindAllUsersUseCase,
+    private readonly findUserUseCase: FindUserUseCase,
+    private readonly updateUserUseCase: UpdateUserUseCase,
+    private readonly removeUserUseCase: RemoveUserUseCase,
+    private readonly loginUserUseCase: LoginUserUseCase,
+    private readonly completeNewPasswordUseCase: CompleteNewPasswordUseCase,
+    private readonly confirmEmailUseCase: ConfirmEmailUseCase,
+    private readonly confirmForgotPasswordUseCase: ConfirmForgotPasswordUseCase,
+    private readonly updateRegisterEmailUseCase: UpdateRegisterEmailUseCase,
+  ) {}
+
+  async create(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
+    return this.createUserUseCase.execute(createUserDto);
+  }
+
+  async findAll(status?: string): Promise<StandardResponse<User[]>> {
+    return this.findAllUsersUseCase.execute(status);
+  }
+
+  async findPaginated(page: number, limit: number, search?: string, status?: string) {
+    return this.findAllUsersUseCase.executePaginated(page, limit, search, status);
+  }
+
+  async findOne(id: string): Promise<StandardResponse<User>> {
+    return this.findUserUseCase.execute(id);
+  }
+
+  async update(id: string, updateUserDto: UpdateUserDto): Promise<StandardResponse<User>> {
+    return this.updateUserUseCase.execute(id, updateUserDto);
+  }
+
+  async remove(id: string): Promise<StandardResponse<User>> {
+    return this.removeUserUseCase.execute(id);
+  }
+
+  async login(email: string, password: string, deviceId: string): Promise<StandardResponse<any>> {
+    return this.loginUserUseCase.execute(email, password, deviceId);
+  }
+
+  async completeNewPassword(email: string, newPassword: string, session: string) {
+    return this.completeNewPasswordUseCase.execute(email, newPassword, session);
+  }
+
+  async confirmEmail(email: string, code: string) {
+    return this.confirmEmailUseCase.execute(email, code);
+  }
+
+  async resendConfirmation(email: string) {
+    return this.confirmEmailUseCase.resend(email);
+  }
+
+  async forgotPassword(email: string) {
+    return this.confirmForgotPasswordUseCase.sendOtp(email);
+  }
+
+  async confirmForgotPassword(email: string, code: string, newPassword: string) {
+    return this.confirmForgotPasswordUseCase.confirm(email, code, newPassword);
+  }
+
+  async updateRegisterEmail(oldEmail: string, newEmail: string, password: string) {
+    return this.updateRegisterEmailUseCase.execute(oldEmail, newEmail, password);
+  }
+}

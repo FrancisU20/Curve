@@ -1,0 +1,67 @@
+import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
+import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UpdateClassDto } from '../../dto/update-class.dto';
+import { Class } from '../../entities/class.entity';
+import {
+  CLASS_REPOSITORY,
+  ClassRepositoryPort,
+} from '../../domain/ports/class.repository.port';
+
+@Injectable()
+export class UpdateClassUseCase {
+  constructor(
+    @Inject(CLASS_REPOSITORY)
+    private readonly classRepository: ClassRepositoryPort,
+  ) {}
+
+  async execute(
+    id: string,
+    updateClassDto: UpdateClassDto,
+  ): Promise<StandardResponse<Class>> {
+    try {
+      const classFound = await this.classRepository.findById(id);
+
+      if (!classFound) {
+        throw new NotFoundException('¡Clase no encontrada! 😱');
+      }
+
+      if (updateClassDto.schedule) {
+        const schedule = await this.classRepository.findScheduleById(
+          updateClassDto.schedule,
+        );
+
+        if (!schedule) {
+          throw new BadRequestException('¡El horario proporcionado no existe! 😢');
+        }
+
+        updateClassDto.schedule = schedule.id;
+      }
+
+      const existingClass = await this.classRepository.findByDateAndSchedule(
+        updateClassDto.classDate || classFound.classDate,
+        updateClassDto.schedule || classFound.schedule.id,
+      );
+
+      if (existingClass) {
+        throw new BadRequestException('¡Ya existe una clase en esa fecha y horario! 😱');
+      }
+
+      const updatedClass = await this.classRepository.update(
+        classFound,
+        updateClassDto,
+      );
+
+      return new StandardResponse<Class>(
+        true,
+        '¡Clase actualizada con éxito! 🎉',
+        updatedClass,
+        200,
+      );
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      AppLogger.error('Error al actualizar la clase', error);
+      throw new InternalServerErrorException('¡Ha ocurrido un error al actualizar la clase! 😱');
+    }
+  }
+}
