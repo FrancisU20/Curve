@@ -24,4 +24,6 @@ export {
   NutritionalInfoSkeleton,
   AttendeeListSkeleton,
   NutritionalPdfSkeleton,
+  WeekStripSkeleton,
+  DaySummarySkeleton,
 } from './Skeleton';

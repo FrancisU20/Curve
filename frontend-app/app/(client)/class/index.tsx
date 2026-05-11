@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { AppLoading } from '@/components/common/AppLoading';
-import { ClassSlotsSkeleton } from '@/components/common/Skeleton';
+import { ClassSlotsSkeleton, WeekStripSkeleton, DaySummarySkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
@@ -539,7 +539,9 @@ export default function ClassPage() {
       />
 
       {/* Full calendar or week strip */}
-      {showCalendar ? (
+      {isLoading ? (
+        <WeekStripSkeleton />
+      ) : showCalendar ? (
         <Calendar
           onDayPress={(d: DateData) => { setSelectedDate(d.dateString); setShowCalendar(false); }}
           markedDates={markedDates}
@@ -568,11 +570,15 @@ export default function ClassPage() {
       )}
 
       {/* Day summary — only count classes with available spots */}
-      <DaySummary
-        dateStr={selectedDate}
-        count={classesForDay.filter((c) => c.availableClasses > 0).length}
-        maxW={maxW}
-      />
+      {isLoading ? (
+        <DaySummarySkeleton />
+      ) : (
+        <DaySummary
+          dateStr={selectedDate}
+          count={classesForDay.filter((c) => c.availableClasses > 0).length}
+          maxW={maxW}
+        />
+      )}
 
       {/* Slot list */}
       {isLoading ? (

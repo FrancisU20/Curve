@@ -36,7 +36,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const user = response as User;
       await AsyncStorage.setItem('auth_token', user.id);
       await AsyncStorage.setItem('auth_user', JSON.stringify(user));
-      set({ user, token: user.id, isLoading: false });
+      set({ user, token: user.id, isLoading: false, storageLoaded: true });
       return response;
     } catch (e) {
       set({ error: (e as Error).message, isLoading: false });
@@ -47,13 +47,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   setLoggedInUser: async (user) => {
     await AsyncStorage.setItem('auth_token', user.id);
     await AsyncStorage.setItem('auth_user', JSON.stringify(user));
-    set({ user, token: user.id });
+    set({ user, token: user.id, storageLoaded: true });
   },
 
   logout: async () => {
     await AsyncStorage.removeItem('auth_token');
     await AsyncStorage.removeItem('auth_user');
-    set({ user: null, token: null, storageLoaded: false });
+    set({ user: null, token: null, storageLoaded: true });
   },
 
   loadFromStorage: async () => {

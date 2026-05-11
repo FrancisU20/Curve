@@ -175,6 +175,36 @@ export function PlanStatusSkeleton() {
   );
 }
 
+// ─── Client: Week strip (class screen) ───────────────────────────────────────
+
+export function WeekStripSkeleton() {
+  return (
+    <View style={sk.weekRow}>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <View key={i} style={sk.weekItem}>
+          <SkeletonBlock width={rw(12)} height={rh(12)} radius={borderRadius.sm} />
+          <SkeletonBlock width={rw(24)} height={rh(22)} radius={borderRadius.md} />
+          <SkeletonBlock width={rw(5)} height={rw(5)} radius={rw(3)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ─── Client: Day summary (class screen) ──────────────────────────────────────
+
+export function DaySummarySkeleton() {
+  return (
+    <View style={sk.daySummary}>
+      <View style={{ flex: 1, gap: rh(6) }}>
+        <SkeletonBlock width="60%" height={rh(22)} />
+        <SkeletonBlock width="45%" height={rh(13)} />
+      </View>
+      <SkeletonBlock width={rw(44)} height={rw(44)} radius={rw(22)} />
+    </View>
+  );
+}
+
 // ─── Client: Class booking slots ─────────────────────────────────────────────
 
 export function ClassSlotsSkeleton() {
@@ -459,6 +489,21 @@ const sk = StyleSheet.create({
   },
   idBody:  { padding: rw(20), gap: rh(12) },
 
+  weekRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    backgroundColor: colors.white,
+  },
+  weekItem: {
+    flex: 1, alignItems: 'center', gap: rh(6),
+    paddingVertical: rh(12), paddingHorizontal: rw(4),
+  },
+  daySummary: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(12),
+    paddingHorizontal: rw(20), paddingVertical: rh(16),
+    backgroundColor: colors.white,
+    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+  },
   stepsRow: {
     flexDirection: 'row', justifyContent: 'space-around',
     paddingVertical: rh(16), paddingHorizontal: rw(16),
