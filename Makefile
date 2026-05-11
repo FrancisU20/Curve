@@ -39,20 +39,9 @@ deploy-ios:
 	cd $(FRONTEND_DIR) && npx expo prebuild --platform ios --clean --no-install
 	@echo "🔗 Instalando CocoaPods..."
 	cd $(FRONTEND_DIR)/ios && pod install
-	@echo "📦 Archivando con Xcode..."
-	set -o pipefail && cd $(FRONTEND_DIR)/ios && xcodebuild \
-		-workspace "$(IOS_SCHEME).xcworkspace" \
-		-scheme "$(IOS_SCHEME)" \
-		-configuration Release \
-		-destination generic/platform=iOS \
-		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
-		DEVELOPMENT_TEAM=$(APPLE_TEAM_ID) \
-		CODE_SIGN_STYLE=Automatic \
-		archive | (command -v xcpretty >/dev/null 2>&1 && xcpretty || cat)
 	@echo ""
-	@echo "✅ Archive listo en: $(FRONTEND_DIR)/build/$(IOS_SCHEME).xcarchive"
-	@echo "👉 Abre Xcode → Window → Organizer → selecciona el archive → Distribute App → TestFlight"
-	open "$(FRONTEND_DIR)/build"
+	@echo "✅ Proyecto listo. Abriendo en Xcode..."
+	open $(FRONTEND_DIR)/ios/$(IOS_SCHEME).xcworkspace
 
 deploy-android:
 	@echo "📦 Instalando dependencias..."

@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import {
   View, ScrollView, FlatList, TouchableOpacity, Pressable,
-  StyleSheet, Image, Linking, Modal,
+  StyleSheet, Image, Linking, Modal, Animated,
   NativeSyntheticEvent, NativeScrollEvent,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -119,8 +119,25 @@ const pill = StyleSheet.create({
 
 // ─── Home bar ─────────────────────────────────────────────────────────────────
 
-function HomeBar({ onMenu, onRefresh }: { onMenu: () => void; onRefresh: () => void }) {
-  const insets = useSafeAreaInsets();
+function HomeBar({ onMenu, onRefresh, isRefreshing }: { onMenu: () => void; onRefresh: () => void; isRefreshing: boolean }) {
+  const insets   = useSafeAreaInsets();
+  const rotation = useRef(new Animated.Value(0)).current;
+  const animRef  = useRef<Animated.CompositeAnimation | null>(null);
+
+  useEffect(() => {
+    if (isRefreshing) {
+      animRef.current = Animated.loop(
+        Animated.timing(rotation, { toValue: 1, duration: 700, useNativeDriver: true })
+      );
+      animRef.current.start();
+    } else {
+      animRef.current?.stop();
+      rotation.setValue(0);
+    }
+  }, [isRefreshing]);
+
+  const spin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
   return (
     <View style={[bar.root, { paddingTop: insets.top + rh(6) }]}>
       <TouchableOpacity onPress={onMenu} style={bar.btn} activeOpacity={0.7}>
@@ -133,8 +150,10 @@ function HomeBar({ onMenu, onRefresh }: { onMenu: () => void; onRefresh: () => v
 
       <Image source={assets.logoRectangle} style={bar.logo} resizeMode="contain" />
 
-      <TouchableOpacity onPress={onRefresh} style={bar.btn} activeOpacity={0.7}>
-        <Ionicons name="refresh-outline" size={rw(22)} color={colors.grey200} />
+      <TouchableOpacity onPress={onRefresh} style={bar.btn} activeOpacity={0.7} disabled={isRefreshing}>
+        <Animated.View style={{ transform: [{ rotate: spin }] }}>
+          <Ionicons name="refresh-outline" size={rw(22)} color={isRefreshing ? colors.brown200 : colors.grey200} />
+        </Animated.View>
       </TouchableOpacity>
     </View>
   );
@@ -448,7 +467,7 @@ export default function DashboardPage() {
   const { user } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const { data: plans = [], isLoading, isError, refetch } = useQuery({
+  const { data: plans = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: ['userPlans', user?.id],
     queryFn: () => userPlanService.getAll(user?.id),
     enabled: !!user?.id,
@@ -465,7 +484,7 @@ export default function DashboardPage() {
 
   return (
     <View style={styles.root}>
-      <HomeBar onMenu={() => setMenuOpen(true)} onRefresh={() => refetch()} />
+      <HomeBar onMenu={() => setMenuOpen(true)} onRefresh={() => refetch()} isRefreshing={isRefetching} />
       <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
