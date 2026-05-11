@@ -1,0 +1,452 @@
+import React, { useState, useMemo } from 'react';
+import {
+  View, ScrollView, StyleSheet,
+  TouchableOpacity, SectionList,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import { CustomText } from '@/components/common/CustomText';
+import { AppLoading } from '@/components/common/AppLoading';
+import { AppEmptyData } from '@/components/common/AppEmptyData';
+import { classService } from '@/services/class.service';
+import { userClassService } from '@/services/userClass.service';
+import { AdminSearchBar } from '@/components/admin';
+import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
+import type { ClassModel, UserClass } from '@/types';
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function fmtTime(t: string) { return (t ?? '').slice(0, 5); }
+
+function toLocalDate(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function dateSectionLabel(dateStr: string): string {
+  const d      = new Date(dateStr + 'T00:00:00');
+  const today  = new Date();
+  const tmr    = new Date(today); tmr.setDate(today.getDate() + 1);
+  if (dateStr === toLocalDate(today)) return 'Hoy';
+  if (dateStr === toLocalDate(tmr))   return 'Mañana';
+  const s = d.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function isPast(dateStr: string, endHour: string): boolean {
+  const [h, m] = (endHour ?? '00:00').split(':').map(Number);
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setHours(h, m ?? 0);
+  return d < new Date();
+}
+
+const STATUS_COLOR = { A: colors.green200, C: colors.blue200, X: colors.red300 };
+const STATUS_LABEL = { A: 'Reservada',    C: 'Completada',   X: 'Cancelada' };
+
+// ─── ClassCard ────────────────────────────────────────────────────────────────
+
+function ClassCard({ cls, booked, onSelect }: {
+  cls: ClassModel; booked: number; onSelect: () => void;
+}) {
+  const start    = fmtTime(cls.schedule.startHour);
+  const end      = fmtTime(cls.schedule.endHour);
+  const available = cls.availableClasses;
+  const past     = isPast(cls.classDate.slice(0, 10), cls.schedule.endHour);
+  const full     = available === 0;
+
+  return (
+    <TouchableOpacity
+      style={[cc.card, past && cc.cardPast]}
+      onPress={onSelect}
+      activeOpacity={0.8}
+    >
+      {/* Accent bar */}
+      <View style={[cc.accent, { backgroundColor: full ? colors.red300 : colors.brown200 }]} />
+
+      {/* Time */}
+      <View style={cc.timeCol}>
+        <CustomText size="lg" weight="bold" color={past ? 'grey100' : 'black100'}>{start}</CustomText>
+        <CustomText size="xs" color="grey100">a {end}</CustomText>
+      </View>
+
+      {/* Stats */}
+      <View style={{ flex: 1, gap: rh(6) }}>
+        <View style={cc.statRow}>
+          <Ionicons name="people-outline" size={rw(13)} color={colors.brown200} />
+          <CustomText size="sm" weight="semibold" color="black100">
+            {booked} agendada{booked !== 1 ? 's' : ''}
+          </CustomText>
+        </View>
+        <View style={cc.statRow}>
+          <View style={[cc.dot, { backgroundColor: full ? colors.red300 : colors.green200 }]} />
+          <CustomText size="xs" color={full ? 'red300' : 'grey100'}>
+            {full ? 'Sin cupos' : `${available} disponible${available !== 1 ? 's' : ''}`}
+          </CustomText>
+        </View>
+      </View>
+
+      <Ionicons name="chevron-forward" size={rw(18)} color={colors.beige200} />
+    </TouchableOpacity>
+  );
+}
+
+const cc = StyleSheet.create({
+  card: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(14),
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.xl,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    paddingRight: rw(14),
+  },
+  cardPast: { opacity: 0.55 },
+  accent:   { width: 4, alignSelf: 'stretch' },
+  timeCol:  { paddingVertical: rh(16), paddingLeft: rw(14), alignItems: 'center', gap: rh(2), minWidth: rw(56) },
+  statRow:  { flexDirection: 'row', alignItems: 'center', gap: rw(6) },
+  dot:      { width: rw(7), height: rw(7), borderRadius: rw(4) },
+});
+
+// ─── AttendeeRow ──────────────────────────────────────────────────────────────
+
+function AttendeeRow({ item, last }: { item: UserClass; last: boolean }) {
+  const sc = STATUS_COLOR[item.status];
+  return (
+    <View style={[ar.row, !last && ar.border]}>
+      <View style={ar.avatar}>
+        <CustomText size="xs" weight="bold" color="white100">
+          {item.user.name.charAt(0)}{item.user.lastname.charAt(0)}
+        </CustomText>
+      </View>
+      <View style={{ flex: 1, gap: rh(2) }}>
+        <CustomText size="sm" weight="semibold" color="black100">
+          {item.user.name} {item.user.lastname}
+        </CustomText>
+        <CustomText size="xs" color="grey100">CI: {item.user.dniNumber}</CustomText>
+      </View>
+      <View style={[ar.badge, { backgroundColor: sc + '18' }]}>
+        <CustomText size="xs" weight="semibold" style={{ color: sc }}>
+          {STATUS_LABEL[item.status]}
+        </CustomText>
+      </View>
+    </View>
+  );
+}
+
+const ar = StyleSheet.create({
+  row:    { flexDirection: 'row', alignItems: 'center', gap: rw(12), paddingVertical: rh(12), paddingHorizontal: rw(16) },
+  border: { borderBottomWidth: 1, borderBottomColor: colors.beige100 },
+  avatar: {
+    width: rw(40), height: rw(40), borderRadius: rw(20),
+    backgroundColor: colors.brown200,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  badge:  { paddingHorizontal: rw(10), paddingVertical: rh(4), borderRadius: borderRadius.full },
+});
+
+// ─── ClassPickerView ──────────────────────────────────────────────────────────
+
+function ClassPickerView({
+  classes, bookedByClass, onSelect,
+}: {
+  classes: ClassModel[];
+  bookedByClass: Record<string, number>;
+  onSelect: (cls: ClassModel) => void;
+}) {
+  const { width } = useResponsive();
+  const maxW = Math.min(width, 720);
+
+  // Group classes by date section
+  const sections = useMemo(() => {
+    const grouped: Record<string, ClassModel[]> = {};
+    [...classes]
+      .sort((a, b) => {
+        const ta = new Date(a.classDate + 'T' + a.schedule.startHour).getTime();
+        const tb = new Date(b.classDate + 'T' + b.schedule.startHour).getTime();
+        return ta - tb;
+      })
+      .forEach((c) => {
+        const key = c.classDate.slice(0, 10);
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(c);
+      });
+    return Object.entries(grouped).map(([date, data]) => ({
+      title: dateSectionLabel(date),
+      data,
+    }));
+  }, [classes]);
+
+  return (
+    <SectionList
+      sections={sections}
+      keyExtractor={(item) => item.id}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[picker.list, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}
+      renderSectionHeader={({ section }) => (
+        <View style={picker.sectionHeader}>
+          <CustomText size="sm" weight="bold" color="brown400">{section.title}</CustomText>
+        </View>
+      )}
+      renderItem={({ item }) => (
+        <ClassCard
+          cls={item}
+          booked={bookedByClass[item.id] ?? 0}
+          onSelect={() => onSelect(item)}
+        />
+      )}
+      SectionSeparatorComponent={() => <View style={{ height: rh(8) }} />}
+      ItemSeparatorComponent={() => <View style={{ height: rh(8) }} />}
+      ListEmptyComponent={<AppEmptyData message="No hay clases registradas" />}
+    />
+  );
+}
+
+const picker = StyleSheet.create({
+  list:          { padding: rw(16), paddingBottom: rh(32) },
+  sectionHeader: {
+    paddingVertical: rh(8), paddingHorizontal: rw(4),
+    backgroundColor: colors.white100,
+  },
+});
+
+// ─── AttendeeView ─────────────────────────────────────────────────────────────
+
+function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) {
+  const insets      = useSafeAreaInsets();
+  const { width } = useResponsive();
+  const maxW        = Math.min(width, 720);
+  const [search, setSearch] = useState('');
+
+  const start = fmtTime(cls.schedule.startHour);
+  const end   = fmtTime(cls.schedule.endHour);
+  const date  = dateSectionLabel(cls.classDate.slice(0, 10));
+
+  const { data: attendees = [], isLoading } = useQuery({
+    queryKey: ['classAttendees', cls.id],
+    queryFn:  () => userClassService.getAll(undefined, cls.id),
+    staleTime: 0,
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return attendees;
+    return attendees.filter((a) => {
+      const name = `${a.user.name} ${a.user.lastname}`.toLowerCase();
+      const dni  = (a.user.dniNumber ?? '').toLowerCase();
+      return name.includes(q) || dni.includes(q);
+    });
+  }, [attendees, search]);
+
+  const booked    = attendees.filter((a) => a.status === 'A').length;
+  const cancelled = attendees.filter((a) => a.status === 'X').length;
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Class header */}
+      <View style={[att.header, { paddingTop: insets.top + rh(16) }]}>
+        <TouchableOpacity onPress={onBack} style={att.backBtn} activeOpacity={0.7}>
+          <Ionicons name="chevron-back" size={rw(24)} color={colors.white100} />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <CustomText size="xs" style={{ color: colors.beige200 }}>{date}</CustomText>
+          <CustomText size="xl" weight="bold" style={{ color: colors.white100 }}>
+            {start} — {end}
+          </CustomText>
+          <View style={att.statsRow}>
+            <View style={att.statChip}>
+              <Ionicons name="people-outline" size={rw(12)} color={colors.white100} />
+              <CustomText size="xs" style={{ color: colors.white100 }}>{booked} agendadas</CustomText>
+            </View>
+            {cancelled > 0 && (
+              <View style={[att.statChip, { backgroundColor: colors.red300 + '40' }]}>
+                <CustomText size="xs" style={{ color: colors.white100 }}>{cancelled} canceladas</CustomText>
+              </View>
+            )}
+            <View style={[att.statChip, { backgroundColor: colors.green200 + '30' }]}>
+              <CustomText size="xs" style={{ color: colors.white100 }}>
+                {cls.availableClasses} libres
+              </CustomText>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {/* Search */}
+      <View style={{ maxWidth: maxW, alignSelf: 'center', width: '100%' }}>
+        <AdminSearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por nombre o cédula..."
+        />
+      </View>
+
+      {/* List */}
+      {isLoading ? (
+        <AppLoading fullScreen />
+      ) : filtered.length === 0 ? (
+        <AppEmptyData message={search ? 'Sin coincidencias' : 'Nadie ha agendado esta clase'} />
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[att.list, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}
+        >
+          <View style={att.card}>
+            {filtered.map((item, i) => (
+              <AttendeeRow key={item.id} item={item} last={i === filtered.length - 1} />
+            ))}
+          </View>
+          <View style={{ height: rh(24) }} />
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const att = StyleSheet.create({
+  header: {
+    backgroundColor: colors.brown400,
+    paddingHorizontal: rw(16),
+    paddingBottom: rh(20),
+    gap: rh(8),
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  backBtn: {
+    width: rw(36), height: rw(36), borderRadius: rw(18),
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    justifyContent: 'center', alignItems: 'center',
+    marginTop: rh(4),
+  },
+  statsRow: { flexDirection: 'row', gap: rw(8), marginTop: rh(6), flexWrap: 'wrap' },
+  statChip: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(4),
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: rw(10), paddingVertical: rh(4),
+    borderRadius: borderRadius.full,
+  },
+  list: { paddingHorizontal: rw(16) },
+  card: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.xl,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
+});
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
+export default function AdminUserClassPage() {
+  const insets = useSafeAreaInsets();
+  const [selectedClass, setSelectedClass] = useState<ClassModel | null>(null);
+
+  const { data: allClasses = [], isLoading: classesLoading } = useQuery({
+    queryKey: ['adminClassModels'],
+    queryFn:  classService.getAll,
+    staleTime: 0,
+  });
+
+  // All user-class entries to calculate booked count per class
+  const { data: allUserClasses = [], isLoading: ucLoading } = useQuery({
+    queryKey: ['adminUserClasses'],
+    queryFn:  () => userClassService.getAll(),
+    staleTime: 0,
+  });
+
+  const isLoading = classesLoading || ucLoading;
+
+  const bookedByClass = useMemo(() =>
+    allUserClasses.reduce<Record<string, number>>((acc, uc) => {
+      if (uc.status === 'A' && uc.classModel?.id) {
+        acc[uc.classModel.id] = (acc[uc.classModel.id] ?? 0) + 1;
+      }
+      return acc;
+    }, {}),
+  [allUserClasses]);
+
+  if (selectedClass) {
+    return (
+      <View style={[styles.root, { paddingBottom: insets.bottom }]}>
+        <AttendeeView cls={selectedClass} onBack={() => setSelectedClass(null)} />
+      </View>
+    );
+  }
+
+  const totalBooked = allUserClasses.filter((c) => c.status === 'A').length;
+  const todayCount  = allClasses.filter(
+    (c) => c.classDate.slice(0, 10) === toLocalDate(new Date())
+  ).length;
+
+  return (
+    <View style={[styles.root, { paddingBottom: insets.bottom }]}>
+
+      {/* Premium header — same style as dashboard */}
+      <View style={[styles.header, { paddingTop: insets.top + rh(20) }]}>
+        <View style={{ gap: rh(4) }}>
+          <CustomText size="xs" style={{ color: colors.beige200, letterSpacing: 0.5 }}>
+            Panel de administración
+          </CustomText>
+          <CustomText size="xl" weight="bold" style={{ color: colors.white100 }}>
+            Agenda de Clases
+          </CustomText>
+        </View>
+        <View style={styles.headerStats}>
+          <View style={styles.statPill}>
+            <Ionicons name="calendar-outline" size={rw(12)} color={colors.white100} />
+            <CustomText size="xs" style={{ color: colors.white100 }}>
+              {allClasses.length} clases
+            </CustomText>
+          </View>
+          <View style={[styles.statPill, { backgroundColor: colors.green200 + '30' }]}>
+            <Ionicons name="people-outline" size={rw(12)} color={colors.white100} />
+            <CustomText size="xs" style={{ color: colors.white100 }}>
+              {totalBooked} agendadas
+            </CustomText>
+          </View>
+          {todayCount > 0 && (
+            <View style={[styles.statPill, { backgroundColor: colors.gold100 + '35' }]}>
+              <CustomText size="xs" style={{ color: colors.white100 }}>
+                {todayCount} hoy
+              </CustomText>
+            </View>
+          )}
+        </View>
+      </View>
+
+      {isLoading ? (
+        <AppLoading fullScreen />
+      ) : (
+        <ClassPickerView
+          classes={allClasses}
+          bookedByClass={bookedByClass}
+          onSelect={setSelectedClass}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.white100 },
+  header: {
+    backgroundColor: colors.brown400,
+    paddingHorizontal: rw(20),
+    paddingBottom: rh(24),
+    gap: rh(14),
+  },
+  headerStats: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: rw(8),
+  },
+  statPill: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(5),
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: rw(12), paddingVertical: rh(6),
+    borderRadius: borderRadius.full,
+  },
+});

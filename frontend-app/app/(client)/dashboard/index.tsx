@@ -1,0 +1,510 @@
+import { useRef, useState, useEffect, useCallback } from 'react';
+import {
+  View, ScrollView, FlatList, TouchableOpacity, Pressable,
+  StyleSheet, Image, Linking, Modal,
+  NativeSyntheticEvent, NativeScrollEvent,
+} from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { CustomText } from '@/components/common/CustomText';
+import { AppLoading } from '@/components/common/AppLoading';
+import { useAuthStore } from '@/stores/auth.store';
+import { performLogout } from '@/utils/logout';
+import { userPlanService } from '@/services/userPlan.service';
+import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
+import { assets } from '@/constants/assets';
+import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
+import type { UserPlan } from '@/types';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const WHATSAPP       = '+593986163918';
+const CARD_W_PCT     = 0.82;   // 82% of width — 18% shows peek of next card
+const CARD_H_PCT     = 0.65;   // 65% of safe area height
+const AUTO_PLAY_MS   = 3500;
+
+const MENU_ITEMS = [
+  { label: 'Agendar Cita',     icon: 'calendar-outline'    as const, image: assets.menu.item1, route: '/(client)/class'       },
+  { label: 'Clases Agendadas', icon: 'journal-outline'     as const, image: assets.menu.item2, route: '/(client)/user-class'  },
+  { label: 'Contáctanos',      icon: 'chatbubble-outline'     as const, image: assets.menu.item3, route: '/(client)/contact'     },
+  { label: 'Mi Cuenta',        icon: 'person-outline'         as const, image: assets.menu.item4, route: '/(client)/my-account'  },
+];
+
+const PILL_ITEMS = [
+  { icon: 'nutrition-outline' as const, label: 'Nutrición',   route: '/(client)/nutritional-info' as const },
+  { icon: 'id-card-outline'   as const, label: 'Mi ID',       route: '/(client)/digital-id'       as const },
+];
+
+// ─── Hamburger pill menu ──────────────────────────────────────────────────────
+
+function HamburgerMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const router  = useRouter();
+
+  const handleLogout = async () => {
+    onClose();
+    const handled = await performLogout();
+    if (!handled) router.replace('/login');
+  };
+
+  const navigate = (route: string) => {
+    onClose();
+    router.push(route as any);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={pill.overlay} onPress={onClose}>
+        <Pressable style={pill.container} onPress={() => {}}>
+          {PILL_ITEMS.map((item) => (
+            <TouchableOpacity
+              key={item.label}
+              style={pill.item}
+              onPress={() => navigate(item.route)}
+              activeOpacity={0.7}
+            >
+              <Ionicons name={item.icon} size={rw(24)} color={colors.white100} />
+              <CustomText size="xs" color="white100" align="center">{item.label}</CustomText>
+            </TouchableOpacity>
+          ))}
+
+          <View style={pill.divider} />
+
+          <TouchableOpacity style={pill.item} onPress={handleLogout} activeOpacity={0.7}>
+            <Ionicons name="log-out-outline" size={rw(24)} color={colors.red300} />
+            <CustomText size="xs" color="red300" align="center">Salir</CustomText>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const pill = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(49,48,49,0.35)',
+  },
+  container: {
+    position: 'absolute',
+    top: rh(90),
+    left: rw(16),
+    backgroundColor: colors.black100,
+    borderRadius: rw(20),
+    paddingVertical: rh(8),
+    paddingHorizontal: rw(4),
+    gap: rh(2),
+    elevation: 12,
+    shadowColor: colors.black,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: rw(8),
+    minWidth: rw(72),
+  },
+  item: {
+    alignItems: 'center',
+    gap: rh(3),
+    paddingVertical: rh(10),
+    paddingHorizontal: rw(10),
+    borderRadius: rw(16),
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.grey200,
+    marginHorizontal: rw(8),
+  },
+});
+
+// ─── Home bar ─────────────────────────────────────────────────────────────────
+
+function HomeBar({ onMenu, onRefresh }: { onMenu: () => void; onRefresh: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[bar.root, { paddingTop: insets.top + rh(6) }]}>
+      <TouchableOpacity onPress={onMenu} style={bar.btn} activeOpacity={0.7}>
+        <View style={bar.hamburger}>
+          <View style={bar.line} />
+          <View style={[bar.line, { width: rw(14) }]} />
+          <View style={bar.line} />
+        </View>
+      </TouchableOpacity>
+
+      <Image source={assets.logoRectangle} style={bar.logo} resizeMode="contain" />
+
+      <TouchableOpacity onPress={onRefresh} style={bar.btn} activeOpacity={0.7}>
+        <Ionicons name="refresh-outline" size={rw(22)} color={colors.grey200} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const bar = StyleSheet.create({
+  root: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.white100,
+    paddingHorizontal: rw(16),
+    paddingBottom: rh(10),
+  },
+  btn:  { padding: rw(6), minWidth: rw(40), alignItems: 'center' },
+  logo: { width: rw(130), height: rh(34) },
+  hamburger: { gap: rh(4), alignItems: 'flex-start' },
+  line: {
+    width: rw(20), height: rh(2),
+    backgroundColor: colors.black100,
+    borderRadius: rh(1),
+  },
+});
+
+// ─── Dots indicator ───────────────────────────────────────────────────────────
+
+function Dots({ count, active }: { count: number; active: number }) {
+  return (
+    <View style={dots.row}>
+      {Array.from({ length: count }).map((_, i) => (
+        <View key={i} style={[dots.dot, i === active && dots.dotActive]} />
+      ))}
+    </View>
+  );
+}
+
+const dots = StyleSheet.create({
+  row:      { flexDirection: 'row', justifyContent: 'center', gap: rw(6), marginTop: rh(10) },
+  dot:      { width: rw(6), height: rw(6), borderRadius: rw(3), backgroundColor: colors.beige200 },
+  dotActive:{ width: rw(18), backgroundColor: colors.brown200, borderRadius: rw(3) },
+});
+
+// ─── Carousel ─────────────────────────────────────────────────────────────────
+
+function MenuCarousel() {
+  const router      = useRouter();
+  const { width, height } = useResponsive();
+  const insets      = useSafeAreaInsets();
+  const safeH       = height - insets.top - insets.bottom;
+  const CARD_W      = width * CARD_W_PCT;
+  const CARD_H      = safeH * CARD_H_PCT;
+  const CARD_GAP    = width * 0.03;  // 3% of live width — consistent with CARD_W
+  const SNAP        = CARD_W + CARD_GAP;
+  const PADDING_H   = (width - CARD_W) / 2;
+
+  const [activeIdx, setActiveIdx] = useState(0);
+  const listRef    = useRef<FlatList>(null);
+  const timerRef   = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const isMounted  = useRef(true);
+
+  useEffect(() => {
+    return () => { isMounted.current = false; };
+  }, []);
+
+  const scrollTo = useCallback((index: number) => {
+    listRef.current?.scrollToOffset({ offset: index * SNAP, animated: true });
+  }, [SNAP]);
+
+  const startAutoPlay = useCallback(() => {
+    clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      if (!isMounted.current) return;
+      setActiveIdx((prev) => {
+        const next = (prev + 1) % MENU_ITEMS.length;
+        scrollTo(next);
+        return next;
+      });
+    }, AUTO_PLAY_MS);
+  }, [scrollTo]);
+
+  useEffect(() => {
+    startAutoPlay();
+    return () => clearInterval(timerRef.current);
+  }, [startAutoPlay]);
+
+  // Fired on native (momentum) and web (drag end) — keeps dots in sync
+  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const idx = Math.round(e.nativeEvent.contentOffset.x / SNAP);
+    const clamped = Math.max(0, Math.min(idx, MENU_ITEMS.length - 1));
+    setActiveIdx(clamped);
+    startAutoPlay(); // reset timer so auto-play doesn't fire immediately after manual swipe
+  };
+
+  return (
+    <View>
+      <FlatList
+        ref={listRef}
+        data={MENU_ITEMS}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={SNAP}
+        snapToAlignment="center"
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingHorizontal: PADDING_H, gap: CARD_GAP }}
+        keyExtractor={(item) => item.label}
+        onMomentumScrollEnd={onScrollEnd}
+        onScrollEndDrag={onScrollEnd}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={[carousel.card, { width: CARD_W, height: CARD_H }]}
+            onPress={() => router.push(item.route as any)}
+            activeOpacity={0.9}
+          >
+            <Image source={item.image} style={{ width: CARD_W, height: CARD_H }} resizeMode="cover" />
+            <View style={carousel.overlay} />
+            <View style={carousel.labelRow}>
+              <Ionicons name={item.icon} size={rw(16)} color={colors.black100} />
+              <CustomText size="sm" weight="semibold" color="black100">{item.label}</CustomText>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+      <Dots count={MENU_ITEMS.length} active={activeIdx} />
+    </View>
+  );
+}
+
+const carousel = StyleSheet.create({
+  card: {
+    borderRadius: borderRadius.xl,
+    overflow: 'hidden',
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(49,48,49,0.18)',
+  },
+  labelRow: {
+    position: 'absolute',
+    bottom: 0, left: 0, right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rw(8),
+    backgroundColor: 'rgba(247,247,241,0.88)',
+    paddingVertical: rh(12),
+    paddingHorizontal: rw(16),
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+  },
+});
+
+// ─── Plan status ──────────────────────────────────────────────────────────────
+
+function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
+  const router      = useRouter();
+  const activePlan  = plans.find((p) => p.status === 'A');
+  const pendingPlan = plans.find((p) => p.status === 'I');
+
+  // Only query nutritional info when there's a pending plan (avoids unnecessary calls)
+  const { data: nutritionalInfo, isLoading: nutrLoading } = useQuery({
+    queryKey: ['nutritionalInfo', userId],
+    queryFn: () => nutritionalInfoService.getByUser(userId),
+    enabled: !!pendingPlan,
+    staleTime: 0,
+  });
+
+  // ── Active plan: show progress bar ───────────────────────────────────────────
+  if (activePlan) {
+    const total     = activePlan.plan.classesCount;
+    const used      = activePlan.scheduledClasses;
+    const remaining = total - used;
+    const ratio     = total > 0 ? remaining / total : 0;
+    const low       = ratio <= 0.25;
+
+    return (
+      <View style={plan.section}>
+        <CustomText size="lg" weight="semibold" color={low ? 'red300' : 'brown200'} align="center">
+          {remaining}{' '}
+          <CustomText size="sm" weight="normal" color="grey100">de {total} clases</CustomText>
+        </CustomText>
+        <View style={plan.track}>
+          <View style={[plan.fill, {
+            width: `${Math.max(ratio * 100, 2)}%` as any,
+            backgroundColor: low ? colors.red300 : colors.brown200,
+          }]} />
+        </View>
+        <CustomText size="xs" color="grey100" align="center">Clases disponibles</CustomText>
+      </View>
+    );
+  }
+
+  // ── Pending plan ─────────────────────────────────────────────────────────────
+  if (pendingPlan) {
+    if (nutrLoading) return <AppLoading />;
+
+    // No nutritional info → prompt to fill it first
+    if (!nutritionalInfo) {
+      return (
+        <View style={plan.section}>
+          <View style={plan.pendingCard}>
+            <Ionicons name="time-outline" size={rw(22)} color={colors.brown300} />
+            <CustomText size="sm" weight="semibold" color="brown400" align="center">
+              Plan en proceso de activación
+            </CustomText>
+            <CustomText size="xs" color="grey100" align="center">
+              Mientras se activa tu plan, completa tu ficha nutricional.
+            </CustomText>
+          </View>
+          <TouchableOpacity
+            style={plan.fillNutrBtn}
+            onPress={() => router.push('/(client)/nutritional-info')}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="nutrition-outline" size={rw(18)} color={colors.white100} />
+            <CustomText size="sm" weight="semibold" color="white100">
+              Llenar ficha nutricional
+            </CustomText>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // Has nutritional info → waiting for admin activation
+    return (
+      <View style={plan.section}>
+        <View style={plan.pendingCard}>
+          <Ionicons name="hourglass-outline" size={rw(22)} color={colors.brown300} />
+          <CustomText size="sm" weight="semibold" color="brown400" align="center">
+            Plan en activación
+          </CustomText>
+          <CustomText size="xs" color="grey100" align="center">
+            Estamos verificando tu pago. Te notificaremos cuando esté activo.
+          </CustomText>
+        </View>
+        <TouchableOpacity
+          style={plan.whatsapp}
+          onPress={() => Linking.openURL(
+            `https://wa.me/${WHATSAPP.replace(/\D/g, '')}?text=Hola,%20necesito%20ayuda%20con%20la%20activaci%C3%B3n%20de%20mi%20plan.`
+          )}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
+          <CustomText size="sm" weight="semibold" color="white100">Informar pago</CustomText>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // ── No plan ──────────────────────────────────────────────────────────────────
+  return (
+    <View style={plan.section}>
+      <TouchableOpacity
+        style={plan.acquireRow}
+        onPress={() => router.push('/(client)/plans')}
+        activeOpacity={0.8}
+      >
+        <CustomText size="md" weight="medium" color="red300">Adquiere un plan</CustomText>
+        <Ionicons name="chevron-forward" size={rw(18)} color={colors.red300} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const plan = StyleSheet.create({
+  section: {
+    alignItems: 'center',
+    paddingHorizontal: rw(32),
+    paddingVertical: rh(16),
+    gap: rh(10),
+  },
+  track: {
+    width: '100%',
+    height: rh(8),
+    backgroundColor: colors.beige100,
+    borderRadius: borderRadius.full,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: borderRadius.full,
+  },
+  pendingCard: {
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.lg,
+    paddingVertical: rh(14),
+    paddingHorizontal: rw(20),
+    alignItems: 'center',
+    gap: rh(6),
+    width: '100%',
+    borderLeftWidth: 3,
+    borderLeftColor: colors.brown300,
+  },
+  fillNutrBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(8),
+    backgroundColor: colors.brown200,
+    paddingHorizontal: rw(20), paddingVertical: rh(12),
+    borderRadius: borderRadius.lg,
+  },
+  whatsapp: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(8),
+    backgroundColor: '#25D366',
+    paddingHorizontal: rw(20), paddingVertical: rh(12),
+    borderRadius: borderRadius.lg,
+  },
+  acquireRow: { flexDirection: 'row', alignItems: 'center', gap: rw(8) },
+});
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
+export default function DashboardPage() {
+  const { user } = useAuthStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const { data: plans = [], isLoading, refetch } = useQuery({
+    queryKey: ['userPlans', user?.id],
+    queryFn: () => userPlanService.getAll(user?.id),
+    enabled: !!user?.id,
+    staleTime: 0,  // always fetch fresh data when query runs
+  });
+
+  // Refetch every time the screen comes into focus
+  // (e.g. returning from payment, plans, or any other screen)
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.id) refetch();
+    }, [user?.id, refetch])
+  );
+
+  return (
+    <View style={styles.root}>
+      <HomeBar onMenu={() => setMenuOpen(true)} onRefresh={() => refetch()} />
+      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+
+      <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+
+        {/* Greeting */}
+        <View style={styles.greeting}>
+          <View style={styles.greetingRow}>
+            <CustomText size="2xl" weight="normal" color="brown400">Hola,</CustomText>
+            <CustomText size="2xl" weight="normal" color="brown200"> {user?.name}!</CustomText>
+          </View>
+          <CustomText size="sm" weight="medium" color="brown400">
+            ¿Qué te gustaría hacer hoy?
+          </CustomText>
+        </View>
+
+        {/* Carousel */}
+        <View style={styles.carouselSection}>
+          <MenuCarousel />
+        </View>
+
+        {/* Plan */}
+        {isLoading ? <AppLoading /> : <PlanStatus plans={plans} userId={user?.id ?? ''} />}
+
+        <View style={{ height: rh(16) }} />
+      </ScrollView>
+    </View>
+  );
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
+const styles = StyleSheet.create({
+  root:    { flex: 1, backgroundColor: colors.white100 },
+  scroll:  { flex: 1 },
+  greeting: {
+    paddingHorizontal: rw(20),
+    paddingTop: rh(8),
+    paddingBottom: rh(4),
+    gap: rh(2),
+  },
+  greetingRow:    { flexDirection: 'row', alignItems: 'center' },
+  carouselSection: { paddingTop: rh(12), paddingBottom: rh(4) },
+});

@@ -1,0 +1,492 @@
+import { useState } from 'react';
+import {
+  View, ScrollView, StyleSheet,
+  TouchableOpacity, Alert, Clipboard, Linking,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { CustomText } from '@/components/common/CustomText';
+import { CustomButton } from '@/components/common/CustomButton';
+import { AppLoading } from '@/components/common/AppLoading';
+import { useSnackBar } from '@/components/common/CustomSnackBar';
+import { planService } from '@/services/plan.service';
+import { userPlanService } from '@/services/userPlan.service';
+import { useAuthStore } from '@/stores/auth.store';
+import { colors, borderRadius, rw, rh } from '@/theme';
+
+// ─── Bank data (Produbanco — Curve Experience S.A.S.) ────────────────────────
+
+const BANK_ROWS: { label: string; value: string; copyable?: boolean }[] = [
+  { label: 'Banco',          value: 'Produbanco'              },
+  { label: 'Tipo de cuenta', value: 'Cuenta Corriente'        },
+  { label: 'Cuenta',         value: '02005333063',  copyable: true  },
+  { label: 'Razón social',   value: 'Curve Experience S.A.S.' },
+  { label: 'RUC',            value: '1091798469001', copyable: true },
+  { label: 'Teléfono',       value: '0958983470'              },
+  { label: 'Email',          value: 'curvexperiencegomlop@gmail.com' },
+];
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data']> }) {
+  const now   = new Date();
+  const end   = new Date(now);
+  end.setDate(end.getDate() + (plan.classesValidityPeriod ?? 30));
+
+  const fmt = (d: Date) =>
+    d.toLocaleDateString('es-EC', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  const rows = [
+    { label: 'Plan',            value: plan.name },
+    { label: 'Descripción',     value: plan.description },
+    { label: 'Clases',          value: `${plan.classesCount} clases` },
+    { label: 'Precio por clase', value: `$${plan.pricePerClass.toFixed(2)}` },
+    { label: 'Vigencia desde',  value: fmt(now) },
+    { label: 'Vigencia hasta',  value: fmt(end) },
+  ];
+
+  return (
+    <View style={s.planCard}>
+      {/* Price hero */}
+      <View style={s.planHero}>
+        <View>
+          <CustomText size="xl" weight="bold" color="white100">{plan.name}</CustomText>
+          <CustomText size="sm" color="white200">{plan.description}</CustomText>
+        </View>
+        <View style={s.priceBadge}>
+          <CustomText size="2xl" weight="bold" color="white100">
+            ${plan.basePrice.toFixed(2)}
+          </CustomText>
+          <CustomText size="xs" color="white200">/ mes</CustomText>
+        </View>
+      </View>
+
+      {/* Details */}
+      <View style={s.planDetails}>
+        {rows.map((r) => (
+          <View key={r.label} style={s.planRow}>
+            <CustomText size="sm" color="brown300" weight="medium" style={s.planLabel}>
+              {r.label}
+            </CustomText>
+            <CustomText size="sm" color="black100" weight="semibold" style={s.planValue}>
+              {r.value}
+            </CustomText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function BankCard() {
+  const { show } = useSnackBar();
+
+  const copy = (value: string, label: string) => {
+    Clipboard.setString(value);
+    show(`${label} copiado al portapapeles`, 'info');
+  };
+
+  return (
+    <View style={s.bankCard}>
+      <View style={s.bankHeader}>
+        <Ionicons name="business-outline" size={rw(20)} color={colors.white100} />
+        <CustomText size="md" weight="semibold" color="white100">
+          Datos de la cuenta
+        </CustomText>
+      </View>
+
+      <View style={s.bankDivider} />
+
+      {BANK_ROWS.map((row) => (
+        <View key={row.label} style={s.bankRow}>
+          <CustomText size="sm" color="white200" style={s.bankLabel}>{row.label}</CustomText>
+          <TouchableOpacity
+            style={s.bankValueRow}
+            onPress={row.copyable ? () => copy(row.value, row.label) : undefined}
+            disabled={!row.copyable}
+            activeOpacity={row.copyable ? 0.7 : 1}
+          >
+            <CustomText size="sm" weight={row.copyable ? 'bold' : 'normal'} color="white100">
+              {row.value}
+            </CustomText>
+            {!!row.copyable && (
+              <Ionicons name="copy-outline" size={rw(14)} color={colors.white200} style={{ marginLeft: rw(4) }} />
+            )}
+          </TouchableOpacity>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ─── Hook alias for type inference ───────────────────────────────────────────
+function usePlan(planId: string | undefined) {
+  return useQuery({
+    queryKey: ['plan', planId],
+    queryFn: () => planService.getById(planId!),
+    enabled: !!planId,
+  });
+}
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
+export default function PaymentPage() {
+  const router       = useRouter();
+  const insets       = useSafeAreaInsets();
+  const { planId }   = useLocalSearchParams<{ planId: string }>();
+  const { user }     = useAuthStore();
+  const queryClient  = useQueryClient();
+  const { show }     = useSnackBar();
+  const [photoUri, setPhotoUri]   = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const { data: plan, isLoading: planLoading } = usePlan(planId);
+
+  // Guard: check for existing active or pending plan before allowing payment
+  const { data: existingPlans = [], isLoading: plansLoading } = useQuery({
+    queryKey: ['userPlans', user?.id],
+    queryFn: () => userPlanService.getAll(user?.id),
+    enabled: !!user?.id,
+    staleTime: 0,
+  });
+
+  const isLoading = planLoading || plansLoading;
+
+  const hasActivePlan  = existingPlans.some((p) => p.status === 'A');
+  const hasPendingPlan = existingPlans.some((p) => p.status === 'I');
+
+  const createPlanMutation = useMutation({
+    mutationFn: async (paymentPhotoUrl: string) => {
+      const now = new Date();
+      const end = new Date(now);
+      end.setDate(end.getDate() + (plan?.classesValidityPeriod ?? 30));
+      return userPlanService.create({
+        userId: user!.id,
+        planId: planId!,
+        planStart: now.toISOString(),
+        planEnd:   end.toISOString(),
+        paymentPhoto: paymentPhotoUrl,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['userPlans'] });
+      setSubmitted(true);
+    },
+    onError: (e: Error) => Alert.alert('Error', e.message),
+  });
+
+  const pickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+    });
+    if (!result.canceled) setPhotoUri(result.assets[0].uri);
+  };
+
+  const handleSubmit = async () => {
+    if (!photoUri) {
+      Alert.alert('Comprobante requerido', 'Adjunta el comprobante de pago para continuar.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await userPlanService.uploadPaymentPhoto(photoUri, user?.dniNumber);
+      createPlanMutation.mutate(url);
+    } catch (e) {
+      Alert.alert('Error', (e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (isLoading) return <AppLoading fullScreen />;
+
+  // Block: client already has an active or pending plan — never allow duplicates
+  if (hasActivePlan || hasPendingPlan) {
+    return (
+      <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
+        <View style={s.blockWrap}>
+          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={colors.brown200} />
+          <CustomText size="lg" weight="semibold" color="brown400" align="center">
+            {hasActivePlan ? 'Ya tienes un plan activo' : 'Ya tienes un plan en proceso'}
+          </CustomText>
+          <CustomText size="sm" color="grey100" align="center">
+            {hasActivePlan
+              ? 'Tu plan actual está activo. Cuando lo hayas consumido podrás adquirir uno nuevo.'
+              : 'Tu plan está siendo verificado. Una vez activado podrás adquirir uno nuevo.'}
+          </CustomText>
+          <TouchableOpacity
+            style={s.backBtn}
+            onPress={() => router.replace('/(client)/dashboard')}
+            activeOpacity={0.85}
+          >
+            <CustomText size="sm" weight="semibold" color="white100">Volver al inicio</CustomText>
+          </TouchableOpacity>
+        </View>
+      </ScreenHeader>
+    );
+  }
+
+  return (
+    <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
+      <ScrollView
+        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + rh(24) }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {submitted ? (
+          /* ── Post-submission view ── */
+          <>
+            {/* Success banner */}
+            <View style={s.successBanner}>
+              <Ionicons name="checkmark-circle" size={rw(36)} color={colors.white100} />
+              <CustomText size="lg" weight="semibold" color="white100" align="center">
+                ¡Plan creado con éxito!
+              </CustomText>
+            </View>
+
+            {/* Disclaimer */}
+            <View style={s.disclaimerCard}>
+              <CustomText size="sm" color="green200" align="justify">
+                Estamos validando tu transferencia. Mientras tanto, tu plan permanecerá en estado
+                inactivo. Una vez que confirmemos el pago, activaremos tu suscripción. Si tienes
+                alguna duda, pulsa el botón de abajo para comunicarte con nosotros a través de
+                WhatsApp. ¡Estamos aquí para ayudarte!
+              </CustomText>
+            </View>
+
+            {/* WhatsApp — only after submission */}
+            <TouchableOpacity
+              style={s.waRow}
+              onPress={() => Linking.openURL(
+                `https://wa.me/593958983470?text=Hola,%20acabo%20de%20realizar%20el%20pago%20del%20plan%20y%20adjunto%20el%20comprobante.%20C%C3%A9dula:%20${user?.dniNumber}`
+              )}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
+              <CustomText size="sm" weight="semibold" color="white100">Informar pago</CustomText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => router.replace('/(client)/dashboard')}
+              activeOpacity={0.7}
+              style={{ alignSelf: 'center', paddingVertical: rh(8) }}
+            >
+              <CustomText size="sm" color="brown200">Volver al inicio</CustomText>
+            </TouchableOpacity>
+          </>
+        ) : (
+          /* ── Form view ── */
+          <>
+            {/* Plan card */}
+            {plan && <PlanCard plan={plan} />}
+
+            {/* Bank data */}
+            <BankCard />
+
+            {/* Upload */}
+            <View style={s.uploadSection}>
+              <CustomText size="sm" weight="semibold" color="black100">
+                Comprobante de pago *
+              </CustomText>
+
+              {photoUri ? (
+                /* ── File attached card ── */
+                <View style={s.attachedCard}>
+                  <View style={s.attachedIcon}>
+                    <Ionicons name="checkmark-circle" size={rw(28)} color={colors.white100} />
+                  </View>
+                  <View style={{ flex: 1, gap: rh(2) }}>
+                    <CustomText size="sm" weight="semibold" color="black100">
+                      Comprobante adjunto
+                    </CustomText>
+                    <CustomText size="xs" color="grey100">
+                      Archivo listo para enviar
+                    </CustomText>
+                  </View>
+                  <TouchableOpacity
+                    style={s.changeBtn}
+                    onPress={pickPhoto}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="refresh-outline" size={rw(14)} color={colors.brown200} />
+                    <CustomText size="xs" weight="semibold" color="brown200">Cambiar</CustomText>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                /* ── Empty upload zone ── */
+                <TouchableOpacity style={s.uploadBtn} onPress={pickPhoto} activeOpacity={0.8}>
+                  <View style={s.uploadPlaceholder}>
+                    <View style={s.uploadIconBg}>
+                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={colors.brown200} />
+                    </View>
+                    <CustomText size="sm" weight="medium" color="black100">
+                      Subir comprobante
+                    </CustomText>
+                    <CustomText size="xs" color="grey100" align="center">
+                      Toca para seleccionar la captura{'\n'}o foto de tu transferencia
+                    </CustomText>
+                  </View>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Submit */}
+            <CustomButton
+              label="Enviar comprobante"
+              onPress={handleSubmit}
+              loading={uploading || createPlanMutation.isPending}
+              style={{ backgroundColor: colors.brown200 }}
+            />
+
+            {/* Pre-submission info */}
+            <View style={s.infoRow}>
+              <Ionicons name="information-circle-outline" size={rw(16)} color={colors.grey100} />
+              <CustomText size="xs" color="grey100" style={{ flex: 1 }}>
+                Adjunta la captura o foto de tu comprobante de transferencia. Tu plan será
+                revisado y activado en un plazo de 24 horas hábiles.
+              </CustomText>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </ScreenHeader>
+  );
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
+const s = StyleSheet.create({
+  content: { padding: rw(16), gap: rh(16) },
+
+  // Plan card
+  planCard: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.xl,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 6,
+  },
+  planHero: {
+    backgroundColor: colors.brown200,
+    padding: rw(18),
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: rw(12),
+  },
+  priceBadge: { alignItems: 'flex-end' },
+  planDetails: { padding: rw(16), gap: rh(10) },
+  planRow:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: rw(8) },
+  planLabel:{ flex: 1, color: colors.grey100 },
+  planValue:{ flex: 1.5, textAlign: 'right' },
+
+  // Bank card
+  bankCard: {
+    backgroundColor: colors.green200,
+    borderRadius: borderRadius.xl,
+    padding: rw(18),
+    gap: rh(8),
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.10,
+    shadowRadius: 4,
+  },
+  bankHeader:   { flexDirection: 'row', alignItems: 'center', gap: rw(8) },
+  bankDivider:  { height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginVertical: rh(2) },
+  bankRow:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bankLabel:    { flex: 1, opacity: 0.85 },
+  bankValueRow: { flexDirection: 'row', alignItems: 'center' },
+
+  // Upload — empty state
+  uploadSection: { gap: rh(8) },
+  uploadBtn: {
+    borderWidth: 2, borderColor: colors.beige100, borderStyle: 'dashed',
+    borderRadius: borderRadius.lg, overflow: 'hidden',
+  },
+  uploadPlaceholder: {
+    paddingVertical: rh(32), paddingHorizontal: rw(20),
+    justifyContent: 'center', alignItems: 'center', gap: rh(10),
+    backgroundColor: colors.white200,
+  },
+  uploadIconBg: {
+    width: rw(56), height: rw(56), borderRadius: rw(28),
+    backgroundColor: colors.beige100,
+    justifyContent: 'center', alignItems: 'center',
+  },
+
+  // Upload — attached state
+  attachedCard: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(14),
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1.5, borderColor: colors.green200,
+    padding: rw(16),
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+  },
+  attachedIcon: {
+    width: rw(44), height: rw(44), borderRadius: rw(22),
+    backgroundColor: colors.green200,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  changeBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(4),
+    paddingVertical: rh(6), paddingHorizontal: rw(10),
+    borderRadius: borderRadius.md,
+    borderWidth: 1, borderColor: colors.beige200,
+  },
+
+  // Post-submission
+  successBanner: {
+    backgroundColor: colors.green200,
+    borderRadius: borderRadius.xl,
+    padding: rw(20),
+    alignItems: 'center',
+    gap: rh(10),
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 4,
+  },
+  disclaimerCard: {
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.lg,
+    padding: rw(18),
+    borderLeftWidth: 4,
+    borderLeftColor: colors.green200,
+  },
+  waRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: rw(8), backgroundColor: '#25D366',
+    paddingVertical: rh(14), paddingHorizontal: rw(20),
+    borderRadius: borderRadius.lg,
+  },
+
+  // Pre-submission info
+  infoRow: { flexDirection: 'row', gap: rw(8), alignItems: 'flex-start' },
+
+  // Block screen
+  blockWrap: {
+    flex: 1, alignItems: 'center', justifyContent: 'center',
+    padding: rw(32), gap: rh(16),
+  },
+  backBtn: {
+    backgroundColor: colors.brown200,
+    paddingVertical: rh(12), paddingHorizontal: rw(32),
+    borderRadius: borderRadius.lg,
+    marginTop: rh(8),
+  },
+});
