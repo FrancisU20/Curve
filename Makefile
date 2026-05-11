@@ -7,6 +7,7 @@ CDK_ENV     = AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) CDK_DEFAULT_RE
 FRONTEND_DIR = frontend-app
 BACKEND_DIR  = backend-api
 IOS_SCHEME            = CurvePilatesStudio
+APPLE_TEAM_ID        ?= 45DSVBXLVW
 ANDROID_STORE_PASSWORD ?= Studiopilates2024
 ANDROID_KEY_ALIAS      ?= curvepilateskey
 ANDROID_KEY_PASSWORD   ?= Studiopilates2024
@@ -39,17 +40,19 @@ deploy-ios:
 	@echo "🔗 Instalando CocoaPods..."
 	cd $(FRONTEND_DIR)/ios && pod install
 	@echo "📦 Archivando con Xcode..."
-	cd $(FRONTEND_DIR)/ios && xcodebuild \
+	set -o pipefail && cd $(FRONTEND_DIR)/ios && xcodebuild \
 		-workspace "$(IOS_SCHEME).xcworkspace" \
 		-scheme "$(IOS_SCHEME)" \
 		-configuration Release \
 		-destination generic/platform=iOS \
 		-archivePath "../build/$(IOS_SCHEME).xcarchive" \
+		DEVELOPMENT_TEAM=$(APPLE_TEAM_ID) \
+		CODE_SIGN_STYLE=Automatic \
 		archive | (command -v xcpretty >/dev/null 2>&1 && xcpretty || cat)
 	@echo ""
 	@echo "✅ Archive listo en: $(FRONTEND_DIR)/build/$(IOS_SCHEME).xcarchive"
 	@echo "👉 Abre Xcode → Window → Organizer → selecciona el archive → Distribute App → TestFlight"
-	open $(FRONTEND_DIR)/build
+	open "$(FRONTEND_DIR)/build"
 
 deploy-android:
 	@echo "📦 Instalando dependencias..."
