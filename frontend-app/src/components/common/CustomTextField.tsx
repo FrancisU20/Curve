@@ -130,6 +130,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.black100,
     paddingVertical: rh(10),
+    fontFamily: 'Montserrat_400Regular',
   },
   multiline: {
     height: rh(100),

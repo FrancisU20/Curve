@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     color: colors.black100,
-    fontFamily: Platform.OS === 'ios' ? 'System' : undefined,
+    fontFamily: 'Montserrat_400Regular',
   },
   clearBtn: {
     width: rw(28),

@@ -9,7 +9,12 @@
       "runtimeArgs": ["run", "android", "--prefix", "frontend-app"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen"
+      "internalConsoleOptions": "neverOpen",
+      "env": {
+        "JAVA_HOME": "/Applications/Android Studio.app/Contents/jbr/Contents/Home",
+        "ANDROID_HOME": "${env:HOME}/Library/Android/sdk",
+        "PATH": "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin:${env:HOME}/Library/Android/sdk/platform-tools:${env:HOME}/Library/Android/sdk/tools:${env:PATH}"
+      }
     },
     {
       "name": "Frontend: iOS",

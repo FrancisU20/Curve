@@ -537,7 +537,7 @@ const meas = StyleSheet.create({
   },
   input: {
     color: colors.black100,
-    fontWeight: '600',
+    fontFamily: 'Montserrat_600SemiBold',
     padding: 0,
     marginTop: rh(4),
   },

@@ -1,14 +1,13 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View, ScrollView, StyleSheet, TextInput,
-  TouchableOpacity, Modal, Pressable, Image, InteractionManager,
+  TouchableOpacity, Modal, Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
-import { AppLoading } from '@/components/common/AppLoading';
 import { S3Image } from '@/components/common/S3Image';
 import { PlansListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
@@ -210,7 +209,7 @@ const cpm = StyleSheet.create({
   numInput: {
     borderWidth: 1.5, borderColor: colors.beige100, borderRadius: borderRadius.lg,
     paddingHorizontal: rw(14), paddingVertical: rh(10),
-    color: colors.black100, fontWeight: '600',
+    color: colors.black100, fontFamily: 'Montserrat_600SemiBold',
   },
   actions: { flexDirection: 'row', gap: rw(10), marginTop: rh(4) },
   btnCancel: {
@@ -512,8 +511,8 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    const interaction = InteractionManager.runAfterInteractions(() => setScreenReady(true));
-    return () => interaction.cancel();
+    const timer = setTimeout(() => setScreenReady(true), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Modals
@@ -525,7 +524,7 @@ export default function AdminUsersPage() {
   const [editUserTarget, setEditUserTarget]     = useState<UserPlan | null>(null);
 
   // Queries
-  const { data: allPlans = [], isLoading, refetch } = useQuery({
+  const { data: allPlans = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['adminPlans'],
     queryFn:  () => userPlanService.getAll(),
     staleTime: 0,
@@ -647,6 +646,14 @@ export default function AdminUsersPage() {
       {/* List */}
       {isLoading ? (
         <PlansListSkeleton />
+      ) : isError ? (
+        <View style={styles.errorContainer}>
+          <Ionicons name="cloud-offline-outline" size={rw(44)} color={colors.grey100} />
+          <CustomText size="sm" color="grey100" align="center">No se pudo cargar la información</CustomText>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()} activeOpacity={0.8}>
+            <CustomText size="sm" weight="semibold" color="white100">Reintentar</CustomText>
+          </TouchableOpacity>
+        </View>
       ) : filtered.length === 0 ? (
         <AppEmptyData message="No se encontraron clientes" />
       ) : (
@@ -748,6 +755,15 @@ export default function AdminUsersPage() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
+  errorContainer: {
+    flex: 1, justifyContent: 'center', alignItems: 'center', gap: rh(12),
+    paddingHorizontal: rw(32),
+  },
+  retryBtn: {
+    backgroundColor: colors.brown200,
+    paddingHorizontal: rw(32), paddingVertical: rh(12),
+    borderRadius: borderRadius.lg, marginTop: rh(4),
+  },
 
   header: {
     backgroundColor: colors.brown400,
