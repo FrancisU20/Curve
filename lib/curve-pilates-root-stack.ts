@@ -525,8 +525,7 @@ export class CurvePilatesRootStack extends Stack {
         apiFunction,
       ),
       corsPreflight: {
-        // Restrict to the actual frontend origin instead of wildcard
-        allowOrigins: [`https://${frontendDomainName}`],
+        allowOrigins: [`https://${frontendDomainName}`, `https://${wwwDomainName}`],
         allowMethods: [apigatewayv2.CorsHttpMethod.ANY],
         allowHeaders: ['Authorization', 'Content-Type'],
         maxAge: Duration.hours(12),
