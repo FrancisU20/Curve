@@ -45,7 +45,7 @@ export class ConfirmForgotPasswordUseCase {
 
         await this.sms.sendSms(
           user.phone,
-          `Tu código de recuperación de Curve Pilates es: ${otp}. Válido por 15 minutos.`,
+          `Codigo Curve Pilates: ${otp}. Valido 15 min.`,
         );
 
         return new StandardResponse(

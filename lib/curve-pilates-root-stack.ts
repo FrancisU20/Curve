@@ -19,16 +19,17 @@ import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
+import * as cr from 'aws-cdk-lib/custom-resources';
 
 import { Construct } from 'constructs';
 
 // ─── Infrastructure constants ──────────────────────────────────────────────────
-const projectRoot          = path.join(__dirname, '..');
-const apiDomainName        = 'api.curvexperience.com';
-const frontendDomainName   = 'curvexperience.com';
-const wwwDomainName        = 'www.curvexperience.com';
-const hostedZoneId         = 'Z05548489G2F9DSWW4MS';
-const hostedZoneName       = 'curvexperience.com';
+const projectRoot = path.join(__dirname, '..');
+const apiDomainName = 'api.curvexperience.com';
+const frontendDomainName = 'curvexperience.com';
+const wwwDomainName = 'www.curvexperience.com';
+const hostedZoneId = 'Z05548489G2F9DSWW4MS';
+const hostedZoneName = 'curvexperience.com';
 // CloudFront certificate MUST be in us-east-1 (global requirement).
 // The cert must cover BOTH curvexperience.com AND www.curvexperience.com.
 // Update this ARN after adding www as a SAN in ACM.
@@ -149,7 +150,7 @@ export class CurvePilatesRootStack extends Stack {
         email: { required: true, mutable: true },
       },
       customAttributes: {
-        role:      new cognito.StringAttribute({ mutable: true }),
+        role: new cognito.StringAttribute({ mutable: true }),
         dniNumber: new cognito.StringAttribute({ mutable: true }),
       },
       passwordPolicy: {
@@ -184,8 +185,8 @@ export class CurvePilatesRootStack extends Stack {
         custom: false,
       },
       preventUserExistenceErrors: true,
-      accessTokenValidity:  Duration.hours(8),
-      idTokenValidity:      Duration.hours(8),
+      accessTokenValidity: Duration.hours(8),
+      idTokenValidity: Duration.hours(8),
       refreshTokenValidity: Duration.days(30),
     });
 
@@ -211,17 +212,86 @@ export class CurvePilatesRootStack extends Stack {
     );
 
     apiFunction.addEnvironment('COGNITO_USER_POOL_ID', userPool.userPoolId);
-    apiFunction.addEnvironment('COGNITO_CLIENT_ID',    userPoolClient.userPoolClientId);
+    apiFunction.addEnvironment('COGNITO_CLIENT_ID', userPoolClient.userPoolClientId);
 
     // ==========================================
     // SNS SMS (sandbox — solicitar producción cuando esté listo)
     // ==========================================
+
+    // Permite a la Lambda publicar SMS directamente con Amazon SNS.
+    // Para SMS directo a número telefónico, SNS requiere Resource "*".
     apiFunction.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ['sns:Publish'],
-        resources: ['*'], // Direct SMS publish requiere resource *
+        resources: ['*'],
       }),
     );
+
+    // Role que Amazon SNS usará para escribir logs de entrega SMS en CloudWatch Logs.
+    // Esto permite ver si el SMS fue entregado, falló, fue rechazado por carrier,
+    // tuvo timeout, número inválido, sandbox, opt-out, etc.
+    const snsSmsDeliveryStatusRole = new iam.Role(this, 'CurvePilatesSnsSmsDeliveryStatusRole', {
+      assumedBy: new iam.ServicePrincipal('sns.amazonaws.com'),
+      description: 'Allows Amazon SNS SMS to write delivery status logs to CloudWatch Logs',
+    });
+
+    snsSmsDeliveryStatusRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: [
+          'logs:CreateLogGroup',
+          'logs:CreateLogStream',
+          'logs:PutLogEvents',
+          'logs:PutMetricFilter',
+          'logs:PutRetentionPolicy',
+        ],
+        resources: ['*'],
+      }),
+    );
+
+    // Configuración regional de SNS SMS.
+    // DefaultSMSType Transactional prioriza mensajes críticos como OTP,
+    // verificación de cuenta, recuperación de contraseña o confirmaciones importantes.
+    // DeliveryStatusIAMRole habilita logs de entrega SMS en CloudWatch.
+    new cr.AwsCustomResource(this, 'CurvePilatesSnsSmsAttributes', {
+      onCreate: {
+        service: 'SNS',
+        action: 'setSMSAttributes',
+        parameters: {
+          attributes: {
+            DefaultSMSType: 'Transactional',
+            DeliveryStatusIAMRole: snsSmsDeliveryStatusRole.roleArn,
+
+            // 100 registra también entregas exitosas.
+            // Cuando ya esté estable en producción, puedes bajarlo a "0" o "10"
+            // si solo quieres registrar fallos o reducir logs.
+            DeliveryStatusSuccessSamplingRate: '100',
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of('CurvePilatesSnsSmsAttributes'),
+      },
+      onUpdate: {
+        service: 'SNS',
+        action: 'setSMSAttributes',
+        parameters: {
+          attributes: {
+            DefaultSMSType: 'Transactional',
+            DeliveryStatusIAMRole: snsSmsDeliveryStatusRole.roleArn,
+            DeliveryStatusSuccessSamplingRate: '100',
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of('CurvePilatesSnsSmsAttributes'),
+      },
+      policy: cr.AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({
+          actions: ['sns:SetSMSAttributes'],
+          resources: ['*'],
+        }),
+        new iam.PolicyStatement({
+          actions: ['iam:PassRole'],
+          resources: [snsSmsDeliveryStatusRole.roleArn],
+        }),
+      ]),
+    });
 
     // ==========================================
     // EXPIRATION LAMBDA (Python)
@@ -367,13 +437,13 @@ export class CurvePilatesRootStack extends Stack {
         cachePolicyName: 'CurvePilatesImmutableAssets',
         comment: 'Long-lived cache for content-hashed Expo bundles',
         defaultTtl: Duration.days(365),
-        maxTtl:     Duration.days(365),
-        minTtl:     Duration.seconds(0),
-        enableAcceptEncodingGzip:    true,
-        enableAcceptEncodingBrotli:  true,
+        maxTtl: Duration.days(365),
+        minTtl: Duration.seconds(0),
+        enableAcceptEncodingGzip: true,
+        enableAcceptEncodingBrotli: true,
         queryStringBehavior: cloudfront.CacheQueryStringBehavior.none(),
-        cookieBehavior:      cloudfront.CacheCookieBehavior.none(),
-        headerBehavior:      cloudfront.CacheHeaderBehavior.none(),
+        cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+        headerBehavior: cloudfront.CacheHeaderBehavior.none(),
       },
     );
 
@@ -418,14 +488,14 @@ export class CurvePilatesRootStack extends Stack {
     // Content-hashed Expo JS bundles — safe to cache at the edge for a full year
     frontendDistribution.addBehavior('/_expo/*', s3Origin, {
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-      cachePolicy:          immutableCachePolicy,
+      cachePolicy: immutableCachePolicy,
       responseHeadersPolicy: securityHeadersPolicy,
     });
 
     // Static assets (images, fonts bundled by Expo)
     frontendDistribution.addBehavior('/assets/*', s3Origin, {
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-      cachePolicy:          cloudfront.CachePolicy.CACHING_OPTIMIZED,
+      cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
       responseHeadersPolicy: securityHeadersPolicy,
     });
 
@@ -464,33 +534,33 @@ export class CurvePilatesRootStack extends Stack {
     // Deployment 1: content-hashed assets → long-lived cache headers on S3 objects.
     // prune:false — HTML deployment is responsible for the CloudFront invalidation.
     new s3deploy.BucketDeployment(this, 'CurvePilatesStaticAssetsDeployment', {
-        sources: [buildFrontendSource(['index.html', 'metadata.json'])],
-        destinationBucket: frontendBucket,
-        cacheControl: [
-          s3deploy.CacheControl.maxAge(Duration.days(365)),
-          s3deploy.CacheControl.setPublic(),
-          s3deploy.CacheControl.immutable(),
-        ],
-        prune: false,
-        memoryLimit: 1024,
-      });
+      sources: [buildFrontendSource(['index.html', 'metadata.json'])],
+      destinationBucket: frontendBucket,
+      cacheControl: [
+        s3deploy.CacheControl.maxAge(Duration.days(365)),
+        s3deploy.CacheControl.setPublic(),
+        s3deploy.CacheControl.immutable(),
+      ],
+      prune: false,
+      memoryLimit: 1024,
+    });
 
-      // Deployment 2: HTML + root files → no-store so browsers never cache them.
-      // Triggers the CloudFront invalidation after upload.
-      new s3deploy.BucketDeployment(this, 'CurvePilatesHtmlDeployment', {
-        sources: [buildFrontendSource(['_expo/**', 'assets/**'])],
-        destinationBucket: frontendBucket,
-        cacheControl: [
-          s3deploy.CacheControl.noStore(),
-          s3deploy.CacheControl.noCache(),
-          s3deploy.CacheControl.mustRevalidate(),
-        ],
-        distribution: frontendDistribution,
-        distributionPaths: ['/*'],
-        prune: false,
-        memoryLimit: 512,
-        waitForDistributionInvalidation: true,
-      });
+    // Deployment 2: HTML + root files → no-store so browsers never cache them.
+    // Triggers the CloudFront invalidation after upload.
+    new s3deploy.BucketDeployment(this, 'CurvePilatesHtmlDeployment', {
+      sources: [buildFrontendSource(['_expo/**', 'assets/**'])],
+      destinationBucket: frontendBucket,
+      cacheControl: [
+        s3deploy.CacheControl.noStore(),
+        s3deploy.CacheControl.noCache(),
+        s3deploy.CacheControl.mustRevalidate(),
+      ],
+      distribution: frontendDistribution,
+      distributionPaths: ['/*'],
+      prune: false,
+      memoryLimit: 512,
+      waitForDistributionInvalidation: true,
+    });
 
     // ── DNS records ───────────────────────────────────────────────────────────
     const cfAlias = new route53Targets.CloudFrontTarget(frontendDistribution);
