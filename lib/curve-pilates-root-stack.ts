@@ -19,6 +19,7 @@ import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
+
 import { Construct } from 'constructs';
 
 // ─── Infrastructure constants ──────────────────────────────────────────────────
@@ -192,6 +193,7 @@ export class CurvePilatesRootStack extends Stack {
       new iam.PolicyStatement({
         actions: [
           'cognito-idp:AdminCreateUser',
+          'cognito-idp:AdminConfirmSignUp',
           'cognito-idp:AdminSetUserPassword',
           'cognito-idp:AdminInitiateAuth',
           'cognito-idp:AdminRespondToAuthChallenge',
@@ -210,6 +212,16 @@ export class CurvePilatesRootStack extends Stack {
 
     apiFunction.addEnvironment('COGNITO_USER_POOL_ID', userPool.userPoolId);
     apiFunction.addEnvironment('COGNITO_CLIENT_ID',    userPoolClient.userPoolClientId);
+
+    // ==========================================
+    // SNS SMS (sandbox — solicitar producción cuando esté listo)
+    // ==========================================
+    apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['sns:Publish'],
+        resources: ['*'], // Direct SMS publish requiere resource *
+      }),
+    );
 
     // ==========================================
     // EXPIRATION LAMBDA (Python)

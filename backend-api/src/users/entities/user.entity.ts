@@ -55,6 +55,12 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true })
   deviceId: string;
 
+  @Column({ name: 'sms_otp', type: 'varchar', length: 6, nullable: true })
+  smsOtp: string | null;
+
+  @Column({ name: 'sms_otp_expires_at', type: 'timestamp', nullable: true })
+  smsOtpExpiresAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at' }) // Marca la fecha de creación
   createdAt: Date;
 

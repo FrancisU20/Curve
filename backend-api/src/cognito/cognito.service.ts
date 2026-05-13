@@ -5,6 +5,7 @@ import {
   AdminRespondToAuthChallengeCommand,
   AdminCreateUserCommand,
   AdminSetUserPasswordCommand,
+  AdminConfirmSignUpCommand,
   AdminGetUserCommand,
   AdminDeleteUserCommand,
   AdminUpdateUserAttributesCommand,
@@ -23,6 +24,16 @@ export interface CognitoAuthResult {
   challengeName?: string;
   session?: string;
 }
+
+export type CognitoUserStatus =
+  | 'UNCONFIRMED'
+  | 'CONFIRMED'
+  | 'ARCHIVED'
+  | 'COMPROMISED'
+  | 'UNKNOWN'
+  | 'RESET_REQUIRED'
+  | 'FORCE_CHANGE_PASSWORD'
+  | 'EXTERNAL_PROVIDER';
 
 @Injectable()
 export class CognitoService {
@@ -67,7 +78,7 @@ export class CognitoService {
     );
   }
 
-  async signUp(email: string, password: string, role: string, dniNumber: string): Promise<void> {
+  async signUp(email: string, password: string, role: string, dniNumber: string, phone?: string): Promise<void> {
     await this.client.send(
       new SignUpCommand({
         ClientId: this.clientId,
@@ -75,6 +86,7 @@ export class CognitoService {
         Password: password,
         UserAttributes: [
           { Name: 'email',               Value: email     },
+          ...(phone ? [{ Name: 'phone_number', Value: this.formatPhone(phone) }] : []),
           { Name: 'custom:role',          Value: role      },
           { Name: 'custom:dniNumber',     Value: dniNumber },
         ],
@@ -88,6 +100,15 @@ export class CognitoService {
         ClientId:         this.clientId,
         Username:         email,
         ConfirmationCode: code,
+      }),
+    );
+  }
+
+  async adminConfirmSignUp(email: string): Promise<void> {
+    await this.client.send(
+      new AdminConfirmSignUpCommand({
+        UserPoolId: this.poolId,
+        Username:   email,
       }),
     );
   }
@@ -133,6 +154,17 @@ export class CognitoService {
     );
   }
 
+  async adminSetPermanentPassword(email: string, password: string): Promise<void> {
+    await this.client.send(
+      new AdminSetUserPasswordCommand({
+        UserPoolId: this.poolId,
+        Username:   email,
+        Password:   password,
+        Permanent:  true,
+      }),
+    );
+  }
+
   /** Set a permanent password — used after adminCreateUser to keep FORCE_CHANGE_PASSWORD state */
   async adminSetTemporaryPassword(email: string, temporaryPassword: string): Promise<void> {
     await this.client.send(
@@ -167,6 +199,18 @@ export class CognitoService {
     }
   }
 
+  async adminGetUserStatus(email: string): Promise<CognitoUserStatus | null> {
+    try {
+      const res = await this.client.send(
+        new AdminGetUserCommand({ UserPoolId: this.poolId, Username: email }),
+      );
+      return (res.UserStatus as CognitoUserStatus | undefined) ?? null;
+    } catch (e: any) {
+      if (e.name === 'UserNotFoundException') return null;
+      throw e;
+    }
+  }
+
   async adminUpdateUserAttributes(email: string, role: string, dniNumber: string): Promise<void> {
     await this.client.send(
       new AdminUpdateUserAttributesCommand({
@@ -178,5 +222,27 @@ export class CognitoService {
         ],
       }),
     );
+  }
+
+  async adminMarkEmailAndPhoneVerified(email: string, phone: string): Promise<void> {
+    await this.client.send(
+      new AdminUpdateUserAttributesCommand({
+        UserPoolId: this.poolId,
+        Username:   email,
+        UserAttributes: [
+          { Name: 'email_verified',        Value: 'true' },
+          { Name: 'phone_number',          Value: this.formatPhone(phone) },
+          { Name: 'phone_number_verified', Value: 'true' },
+        ],
+      }),
+    );
+  }
+
+  private formatPhone(phone: string): string {
+    const value = phone.trim().replace(/\s/g, '');
+    if (value.startsWith('+')) return value;
+    if (value.startsWith('0')) return `+593${value.slice(1)}`;
+    if (value.startsWith('593')) return `+${value}`;
+    return value;
   }
 }

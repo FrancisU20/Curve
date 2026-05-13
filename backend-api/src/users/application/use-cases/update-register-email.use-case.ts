@@ -32,7 +32,7 @@ export class UpdateRegisterEmailUseCase {
       // SignUp with new email → triggers OTP email
       let cognitoError: string | null = null;
       try {
-        await this.cognito.signUp(newEmail, password, user.role, user.dniNumber);
+        await this.cognito.signUp(newEmail, password, user.role, user.dniNumber, user.phone);
       } catch (e: any) {
         cognitoError = e?.message ?? 'Error al enviar el correo de verificación';
       }

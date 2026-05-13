@@ -16,6 +16,7 @@ export type FieldType =
   | 'email'
   | 'password'
   | 'phone'
+  | 'phoneIntl'
   | 'number'
   | 'date'
   | 'dni'
@@ -35,6 +36,10 @@ function sanitize(text: string, type: FieldType): string {
     case 'password': return text.replace(/\s/g, '');
     case 'dni':      return text.replace(/\D/g, '').slice(0, 10);
     case 'phone':    return text.replace(/\D/g, '').slice(0, 10);
+    case 'phoneIntl': {
+      const cleaned = text.replace(/[^\d+]/g, '');
+      return (cleaned.startsWith('+') ? `+${cleaned.slice(1).replace(/\+/g, '')}` : cleaned.replace(/\+/g, '')).slice(0, 13);
+    }
     case 'number':   return text.replace(/\D/g, '');
     default:         return text;
   }
@@ -57,7 +62,7 @@ export function CustomTextField({
   const keyboardType: TextInputProps['keyboardType'] =
     type === 'email'
       ? 'email-address'
-      : type === 'phone'
+      : type === 'phone' || type === 'phoneIntl'
       ? 'phone-pad'
       : type === 'number' || type === 'dni'
       ? 'numeric'
@@ -66,7 +71,7 @@ export function CustomTextField({
   // Smart default: no-auto-cap for fields where case doesn't apply
   const defaultCapitalize: TextInputProps['autoCapitalize'] =
     type === 'email' || type === 'password' || type === 'dni' ||
-    type === 'phone' || type === 'number' || type === 'date'
+    type === 'phone' || type === 'phoneIntl' || type === 'number' || type === 'date'
       ? 'none'
       : 'sentences';
 

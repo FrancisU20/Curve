@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Or, Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import { CreateUserDto } from '../../dto/create-user.dto';
 import { UpdateUserDto } from '../../dto/update-user.dto';
 import { User } from '../../entities/user.entity';
@@ -60,6 +60,10 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
 
   findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { email } });
+  }
+
+  findByPhone(phone: string): Promise<User | null> {
+    return this.userRepository.findOne({ where: { phone } });
   }
 
   async updateById(id: string, updateUserDto: UpdateUserDto): Promise<void> {

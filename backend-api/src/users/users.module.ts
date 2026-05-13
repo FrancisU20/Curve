@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { SmsModule } from 'src/sms/sms.module';
 import { User } from './entities/user.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -16,10 +17,11 @@ import {
   ConfirmEmailUseCase,
   ConfirmForgotPasswordUseCase,
   UpdateRegisterEmailUseCase,
+  NotifyNewPasswordUseCase,
 } from './application/use-cases';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User]), SmsModule],
   controllers: [UsersController],
   providers: [
     UsersService,
@@ -33,6 +35,7 @@ import {
     ConfirmEmailUseCase,
     ConfirmForgotPasswordUseCase,
     UpdateRegisterEmailUseCase,
+    NotifyNewPasswordUseCase,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],
 })

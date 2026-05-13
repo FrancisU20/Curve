@@ -396,29 +396,37 @@ function SuccessScreen({ onLogin }: { onLogin: () => void }) {
 
 // ─── OtpVerificationScreen ────────────────────────────────────────────────────
 
-function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpCode, setOtpCode, loading, error, cardW }: {
+function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChange, onPhoneConfirmed, otpCode, setOtpCode, loading, error, cardW }: {
   email: string; password: string;
+  phone: string;
   onConfirm: () => void;
   onEmailChange: (newEmail: string) => void;
+  onPhoneConfirmed: () => void;
   otpCode: string; setOtpCode: (v: string) => void;
   loading: boolean; error: string; cardW: number;
 }) {
-  const [editMode,    setEditMode]    = useState(false);
+  const [editMode,    setEditMode]    = useState<'email' | 'phone' | null>(null);
+  const [mode,        setMode]        = useState<'email' | 'phone'>('email');
   const [newEmail,    setNewEmail]    = useState(email);
+  const [currentPhone, setCurrentPhone] = useState(phone);
+  const [newPhone,    setNewPhone]    = useState(phone);
   const [emailError,  setEmailError]  = useState('');
+  const [phoneError,  setPhoneError]  = useState('');
   const [changing,    setChanging]    = useState(false);
   const [resending,   setResending]   = useState(false);
+  const [phoneLoading, setPhoneLoading] = useState(false);
+  const [maskedPhone, setMaskedPhone] = useState('');
   const [feedback,    setFeedback]    = useState('');
 
   const handleChangeEmail = async () => {
     if (!EMAIL_RE.test(newEmail.trim())) { setEmailError('Correo inválido'); return; }
-    if (newEmail.trim().toLowerCase() === email.toLowerCase()) { setEditMode(false); return; }
+    if (newEmail.trim().toLowerCase() === email.toLowerCase()) { setEditMode(null); return; }
     setEmailError('');
     setChanging(true);
     try {
       await authService.updateRegisterEmail(email, newEmail.trim().toLowerCase(), password);
       onEmailChange(newEmail.trim().toLowerCase());
-      setEditMode(false);
+      setEditMode(null);
       setFeedback('Código enviado al nuevo correo.');
     } catch (e) {
       setEmailError((e as Error).message);
@@ -440,6 +448,56 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
     }
   };
 
+  const handleSendPhoneCode = async () => {
+    setPhoneLoading(true);
+    setFeedback('');
+    try {
+      const result = await authService.sendPhoneConfirmation(email, currentPhone);
+      setMaskedPhone(result.maskedPhone);
+      setOtpCode('');
+      setMode('phone');
+      setFeedback('Código enviado a tu celular.');
+    } catch (e) {
+      setFeedback((e as Error).message);
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleChangePhone = async () => {
+    const normalized = newPhone.trim();
+    if (!normalized) { setPhoneError('Ingresa tu número de teléfono'); return; }
+    setPhoneError('');
+    setPhoneLoading(true);
+    setFeedback('');
+    try {
+      const result = await authService.sendPhoneConfirmation(email, normalized);
+      setCurrentPhone(normalized);
+      setMaskedPhone(result.maskedPhone);
+      setOtpCode('');
+      setEditMode(null);
+      setFeedback('Código enviado al nuevo celular.');
+    } catch (e) {
+      setPhoneError((e as Error).message);
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
+  const handleConfirmPhone = async () => {
+    if (!otpCode.trim()) { setFeedback('Ingresa el código de tu celular.'); return; }
+    setPhoneLoading(true);
+    setFeedback('');
+    try {
+      await authService.confirmPhone(email, otpCode.trim());
+      onPhoneConfirmed();
+    } catch (e) {
+      setFeedback((e as Error).message);
+    } finally {
+      setPhoneLoading(false);
+    }
+  };
+
   return (
     <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
       <View style={[styles.flex, { justifyContent: 'center', alignItems: 'center', padding: rw(24) }]}>
@@ -447,11 +505,10 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
           <Ionicons name="mail-outline" size={rw(48)} color={colors.brown200} style={{ alignSelf: 'center' }} />
 
           <CustomText size="xl" weight="bold" color="black100" align="center">
-            Confirma tu correo
+            {mode === 'phone' ? 'Confirma tu celular' : 'Confirma tu correo'}
           </CustomText>
 
-          {/* Email display / edit toggle */}
-          {editMode ? (
+          {mode === 'email' && editMode === 'email' && (
             <View style={{ gap: rh(8) }}>
               <CustomTextField
                 label="Nuevo correo electrónico"
@@ -463,7 +520,7 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
               <View style={{ flexDirection: 'row', gap: rw(8) }}>
                 <TouchableOpacity
                   style={[styles.otpBtn, { flex: 1, backgroundColor: colors.beige200 }, changing && { opacity: 0.6 }]}
-                  onPress={() => setEditMode(false)} disabled={changing} activeOpacity={0.8}
+                  onPress={() => setEditMode(null)} disabled={changing} activeOpacity={0.8}
                 >
                   <CustomText size="sm" weight="semibold" color="grey100">Cancelar</CustomText>
                 </TouchableOpacity>
@@ -478,13 +535,15 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
                 </TouchableOpacity>
               </View>
             </View>
-          ) : (
+          )}
+
+          {mode === 'email' && !editMode && (
             <View style={{ gap: rh(4) }}>
               <CustomText size="sm" color="grey100" align="center">
                 Código enviado a{' '}
                 <CustomText size="sm" weight="bold" color="brown200">{email}</CustomText>
               </CustomText>
-              <TouchableOpacity onPress={() => { setEditMode(true); setNewEmail(email); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
+              <TouchableOpacity onPress={() => { setEditMode('email'); setNewEmail(email); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
                 <CustomText size="xs" color="brown200" align="center">
                   ¿Correo incorrecto? Editarlo
                 </CustomText>
@@ -492,8 +551,51 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
             </View>
           )}
 
+          {mode === 'phone' && editMode === 'phone' && (
+            <View style={{ gap: rh(8) }}>
+              <CustomTextField
+                label="Nuevo número de teléfono"
+                type="phoneIntl"
+                value={newPhone}
+                onChangeText={setNewPhone}
+                error={phoneError}
+              />
+              <View style={{ flexDirection: 'row', gap: rw(8) }}>
+                <TouchableOpacity
+                  style={[styles.otpBtn, { flex: 1, backgroundColor: colors.beige200 }, phoneLoading && { opacity: 0.6 }]}
+                  onPress={() => setEditMode(null)} disabled={phoneLoading} activeOpacity={0.8}
+                >
+                  <CustomText size="sm" weight="semibold" color="grey100">Cancelar</CustomText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.otpBtn, { flex: 1.6 }, phoneLoading && { opacity: 0.6 }]}
+                  onPress={handleChangePhone} disabled={phoneLoading} activeOpacity={0.85}
+                >
+                  {phoneLoading
+                    ? <ActivityIndicator color={colors.white100} size="small" />
+                    : <CustomText size="sm" weight="semibold" color="white100">Guardar y reenviar</CustomText>
+                  }
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {mode === 'phone' && !editMode && (
+            <View style={{ gap: rh(4) }}>
+              <CustomText size="sm" color="grey100" align="center">
+                Código enviado al celular{' '}
+                <CustomText size="sm" weight="bold" color="brown200">{maskedPhone || currentPhone}</CustomText>
+              </CustomText>
+              <TouchableOpacity onPress={() => { setEditMode('phone'); setNewPhone(currentPhone); setPhoneError(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
+                <CustomText size="xs" color="brown200" align="center">
+                  ¿Celular incorrecto? Editarlo
+                </CustomText>
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* OTP input + verify */}
-          {!editMode && (
+          {!editMode && mode === 'email' && (
             <>
               <CustomTextField
                 label="Código de verificación"
@@ -520,8 +622,62 @@ function OtpVerificationScreen({ email, password, onConfirm, onEmailChange, otpC
                 </CustomText>
               </TouchableOpacity>
 
+              <TouchableOpacity
+                onPress={handleSendPhoneCode}
+                disabled={phoneLoading}
+                activeOpacity={0.7}
+                style={{ alignItems: 'center', paddingTop: rh(2) }}
+              >
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                  {phoneLoading ? 'Enviando SMS...' : '¿No te llegó el correo? Verificar con teléfono'}
+                </CustomText>
+              </TouchableOpacity>
+
               {!!feedback && (
                 <CustomText size="xs" color="green200" align="center">{feedback}</CustomText>
+              )}
+            </>
+          )}
+
+          {!editMode && mode === 'phone' && (
+            <>
+              <CustomTextField
+                label="Código de verificación"
+                value={otpCode}
+                onChangeText={setOtpCode}
+                placeholder="123456"
+                type="dni"
+              />
+
+              <TouchableOpacity
+                style={[styles.otpBtn, phoneLoading && { opacity: 0.6 }]}
+                onPress={handleConfirmPhone}
+                disabled={phoneLoading}
+                activeOpacity={0.85}
+              >
+                {phoneLoading
+                  ? <ActivityIndicator color={colors.white100} />
+                  : <CustomText size="md" weight="semibold" color="white100" align="center">Verificar</CustomText>
+                }
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleSendPhoneCode}
+                disabled={phoneLoading}
+                activeOpacity={0.7}
+                style={{ alignItems: 'center' }}
+              >
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                  {phoneLoading ? 'Enviando SMS...' : '¿No recibiste el código? Reenviar'}
+                </CustomText>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => { setMode('email'); setOtpCode(''); setFeedback(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
+                <CustomText size="sm" color="brown200" align="center">Verificar con correo</CustomText>
+              </TouchableOpacity>
+
+              {!!feedback && (
+                <CustomText size="xs" color={feedback.includes('enviado') ? 'green200' : 'red300'} align="center">{feedback}</CustomText>
               )}
             </>
           )}
@@ -541,6 +697,7 @@ export default function RegisterPage() {
   const { step, setStep, data, reset, isLoading, error, setLoading, setError } = useRegisterStore();
   const [success,          setSuccess]          = useState(false);
   const [pendingEmail,     setPendingEmail]     = useState<string | null>(null);
+  const [pendingPhone,     setPendingPhone]     = useState<string | null>(null);
   const [pendingPassword,  setPendingPassword]  = useState<string | null>(null);
   const [otpCode,          setOtpCode]          = useState('');
   const [otpLoading,       setOtpLoading]       = useState(false);
@@ -574,9 +731,10 @@ export default function RegisterPage() {
         photo:     photoUrl,
       });
       if (!isMounted.current) return;
-      reset();
       setPendingEmail(data.email!);
+      setPendingPhone(data.phone!);
       setPendingPassword(data.password!); // kept only in memory for email-change flow
+      reset();
     } catch (e) {
       if (!isMounted.current) return;
       setError((e as Error).message);
@@ -592,6 +750,7 @@ export default function RegisterPage() {
     try {
       await authService.confirmEmail(pendingEmail!, otpCode.trim());
       setPendingEmail(null);
+      setPendingPhone(null);
       setSuccess(true);
     } catch (e) {
       setOtpError((e as Error).message);
@@ -605,9 +764,11 @@ export default function RegisterPage() {
     return (
       <OtpVerificationScreen
         email={pendingEmail}
+        phone={pendingPhone ?? ''}
         password={pendingPassword ?? ''}
         onConfirm={handleConfirmOtp}
         onEmailChange={(newEmail) => { setPendingEmail(newEmail); setOtpCode(''); setOtpError(''); }}
+        onPhoneConfirmed={() => { setPendingEmail(null); setPendingPhone(null); setSuccess(true); }}
         otpCode={otpCode}
         setOtpCode={setOtpCode}
         loading={otpLoading}

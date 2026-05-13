@@ -36,7 +36,21 @@ export interface NewPasswordChallenge {
   challengeName: 'NEW_PASSWORD_REQUIRED';
   session: string;
   email: string;
+  smsSent?: boolean;
 }
+
+export interface ForgotPasswordResponse {
+  channel: 'email' | 'sms';
+  maskedPhone?: string;
+}
+
+export type ForgotPasswordRequest =
+  | { channel: 'email'; email: string }
+  | { channel: 'sms'; phone: string };
+
+export type ConfirmForgotPasswordRequest =
+  | { channel: 'email'; email: string; code: string; newPassword: string }
+  | { channel: 'sms'; phone: string; code: string; newPassword: string };
 
 // Login returns either the User or a password-change challenge
 export type LoginResponse = User | NewPasswordChallenge;

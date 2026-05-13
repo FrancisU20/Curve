@@ -8,3 +8,4 @@ export { CompleteNewPasswordUseCase } from './complete-new-password.use-case';
 export { ConfirmEmailUseCase } from './confirm-email.use-case';
 export { ConfirmForgotPasswordUseCase } from './confirm-forgot-password.use-case';
 export { UpdateRegisterEmailUseCase } from './update-register-email.use-case';
+export { NotifyNewPasswordUseCase } from './notify-new-password.use-case';

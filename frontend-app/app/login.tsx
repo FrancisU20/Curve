@@ -158,9 +158,25 @@ function NewPasswordForm({ challenge, onDone }: {
 }) {
   const { show } = useSnackBar();
   const { setLoggedInUser } = useAuthStore();
-  const [password, setPassword]     = useState('');
-  const [confirm,  setConfirm]      = useState('');
-  const [loading,  setLoading]      = useState(false);
+  const [password,       setPassword]       = useState('');
+  const [confirm,        setConfirm]        = useState('');
+  const [loading,        setLoading]        = useState(false);
+  const [notifyChannel,  setNotifyChannel]  = useState<'email' | 'sms'>('sms');
+  const [notifyLoading,  setNotifyLoading]  = useState(false);
+  const [notifySent,     setNotifySent]     = useState(challenge.smsSent ?? false);
+
+  const handleNotify = async () => {
+    setNotifyLoading(true);
+    try {
+      await authService.notifyNewPassword(challenge.email, notifyChannel);
+      setNotifySent(true);
+      show(notifyChannel === 'sms' ? 'Instrucciones enviadas a tu celular.' : 'OK', 'success');
+    } catch (e) {
+      show((e as Error).message, 'error');
+    } finally {
+      setNotifyLoading(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (password.length < 8) { show('Mínimo 8 caracteres', 'error'); return; }
@@ -182,6 +198,50 @@ function NewPasswordForm({ challenge, onDone }: {
       <CustomText size="sm" color="grey100" align="center">
         Es tu primer inicio de sesión. Por seguridad debes crear tu propia contraseña.
       </CustomText>
+
+      {/* Notify section */}
+      <View style={styles.notifyBox}>
+        <CustomText size="xs" color="grey100" style={{ marginBottom: rh(6) }}>
+          Recibir instrucciones por:
+        </CustomText>
+        <View style={styles.channelRow}>
+          {(['sms', 'email'] as const).map((ch) => (
+            <TouchableOpacity
+              key={ch}
+              style={[styles.channelBtn, notifyChannel === ch && styles.channelBtnActive]}
+              onPress={() => setNotifyChannel(ch)}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={ch === 'sms' ? 'phone-portrait-outline' : 'mail-outline'}
+                size={rw(16)}
+                color={notifyChannel === ch ? colors.brown200 : colors.grey100}
+              />
+              <CustomText
+                size="xs"
+                weight={notifyChannel === ch ? 'semibold' : 'normal'}
+                color={notifyChannel === ch ? 'brown200' : 'grey100'}
+              >
+                {ch === 'sms' ? 'Celular' : 'Correo'}
+              </CustomText>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TouchableOpacity
+          style={[styles.notifyBtn, (notifyLoading || notifySent) && styles.loginBtnDisabled]}
+          onPress={handleNotify}
+          disabled={notifyLoading || notifySent}
+          activeOpacity={0.85}
+        >
+          {notifyLoading
+            ? <ActivityIndicator color={colors.white100} size="small" />
+            : <CustomText size="sm" weight="semibold" color="white100" align="center">
+                {notifySent ? '✓ Instrucciones enviadas' : 'Enviar instrucciones'}
+              </CustomText>
+          }
+        </TouchableOpacity>
+      </View>
+
       <CustomTextField label="Nueva contraseña" type="password" value={password} onChangeText={setPassword} />
       <CustomTextField label="Confirmar contraseña" type="password" value={confirm} onChangeText={setConfirm} />
       <TouchableOpacity
@@ -394,6 +454,38 @@ const styles = StyleSheet.create({
   textLink: {
     alignItems: 'center',
     paddingVertical: rh(4),
+  },
+  notifyBox: {
+    gap: rh(8),
+    padding: rw(12),
+    backgroundColor: colors.beige100,
+    borderRadius: borderRadius.md,
+  },
+  channelRow: {
+    flexDirection: 'row',
+    gap: rw(8),
+  },
+  channelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rw(5),
+    paddingVertical: rh(8),
+    borderWidth: 1.5,
+    borderColor: colors.beige200,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.white100,
+  },
+  channelBtnActive: {
+    borderColor: colors.brown200,
+    backgroundColor: colors.brown200 + '10',
+  },
+  notifyBtn: {
+    backgroundColor: colors.brown200,
+    paddingVertical: rh(10),
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
   },
   biometricSection: {
     gap: rh(14),

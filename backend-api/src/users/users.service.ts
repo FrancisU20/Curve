@@ -14,6 +14,7 @@ import {
   ConfirmEmailUseCase,
   ConfirmForgotPasswordUseCase,
   UpdateRegisterEmailUseCase,
+  NotifyNewPasswordUseCase,
 } from './application/use-cases';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class UsersService {
     private readonly confirmEmailUseCase: ConfirmEmailUseCase,
     private readonly confirmForgotPasswordUseCase: ConfirmForgotPasswordUseCase,
     private readonly updateRegisterEmailUseCase: UpdateRegisterEmailUseCase,
+    private readonly notifyNewPasswordUseCase: NotifyNewPasswordUseCase,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
@@ -71,12 +73,30 @@ export class UsersService {
     return this.confirmEmailUseCase.resend(email);
   }
 
-  async forgotPassword(email: string) {
-    return this.confirmForgotPasswordUseCase.sendOtp(email);
+  async sendPhoneConfirmation(email: string, phone: string) {
+    return this.confirmEmailUseCase.sendPhoneCode(email, phone);
   }
 
-  async confirmForgotPassword(email: string, code: string, newPassword: string) {
-    return this.confirmForgotPasswordUseCase.confirm(email, code, newPassword);
+  async confirmPhone(email: string, code: string) {
+    return this.confirmEmailUseCase.confirmPhone(email, code);
+  }
+
+  async forgotPassword(email: string, channel: 'email' | 'sms' = 'email', phone?: string) {
+    return this.confirmForgotPasswordUseCase.sendOtp(email, channel, phone);
+  }
+
+  async notifyNewPassword(email: string, channel: 'sms' | 'email') {
+    return this.notifyNewPasswordUseCase.execute(email, channel);
+  }
+
+  async confirmForgotPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+    channel: 'email' | 'sms' = 'email',
+    phone?: string,
+  ) {
+    return this.confirmForgotPasswordUseCase.confirm(email, code, newPassword, channel, phone);
   }
 
   async updateRegisterEmail(oldEmail: string, newEmail: string, password: string) {

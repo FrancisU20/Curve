@@ -19,6 +19,7 @@ export interface UserRepositoryPort {
   findPaginated(page: number, limit: number, search?: string, status?: string): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  findByPhone(phone: string): Promise<User | null>;
   updateById(id: string, updateUserDto: UpdateUserDto): Promise<void>;
   deleteById(id: string): Promise<void>;
 }

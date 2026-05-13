@@ -1,5 +1,12 @@
 import { api } from './api';
-import type { LoginRequest, LoginResponse, User } from '@/types';
+import type {
+  ConfirmForgotPasswordRequest,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  LoginRequest,
+  LoginResponse,
+  User,
+} from '@/types';
 
 export const authService = {
   login: async (data: LoginRequest): Promise<LoginResponse> => {
@@ -22,16 +29,30 @@ export const authService = {
     await api.post('/users/resend-confirmation', { email });
   },
 
+  sendPhoneConfirmation: async (email: string, phone: string): Promise<{ maskedPhone: string }> => {
+    const res = await api.post('/users/send-phone-confirmation', { email, phone });
+    return res.data.data ?? res.data;
+  },
+
+  confirmPhone: async (email: string, code: string): Promise<void> => {
+    await api.post('/users/confirm-phone', { email, code });
+  },
+
   updateRegisterEmail: async (oldEmail: string, newEmail: string, password: string): Promise<{ email: string; cognitoError: string | null }> => {
     const res = await api.post('/users/update-register-email', { oldEmail, newEmail, password });
     return res.data.data ?? res.data;
   },
 
-  forgotPassword: async (email: string): Promise<void> => {
-    await api.post('/users/forgot-password', { email });
+  forgotPassword: async (data: ForgotPasswordRequest): Promise<ForgotPasswordResponse> => {
+    const res = await api.post('/users/forgot-password', data);
+    return (res.data.data ?? res.data) as ForgotPasswordResponse;
   },
 
-  confirmForgotPassword: async (email: string, code: string, newPassword: string): Promise<void> => {
-    await api.post('/users/confirm-forgot-password', { email, code, newPassword });
+  notifyNewPassword: async (email: string, channel: 'sms' | 'email'): Promise<void> => {
+    await api.post('/users/notify-new-password', { email, channel });
+  },
+
+  confirmForgotPassword: async (data: ConfirmForgotPasswordRequest): Promise<void> => {
+    await api.post('/users/confirm-forgot-password', data);
   },
 };

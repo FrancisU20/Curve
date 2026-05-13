@@ -54,6 +54,26 @@ export class UsersController {
     return await this.usersService.resendConfirmation(email);
   }
 
+  /** Send registration OTP by SMS if email OTP did not arrive */
+  @Post('/send-phone-confirmation')
+  @HttpCode(200)
+  async sendPhoneConfirmation(
+    @Body('email') email: string,
+    @Body('phone') phone: string,
+  ) {
+    return await this.usersService.sendPhoneConfirmation(email, phone);
+  }
+
+  /** Confirm registration using SMS OTP */
+  @Post('/confirm-phone')
+  @HttpCode(200)
+  async confirmPhone(
+    @Body('email') email: string,
+    @Body('code')  code: string,
+  ) {
+    return await this.usersService.confirmPhone(email, code);
+  }
+
   /** Change email during registration (before OTP confirmation) + resend OTP */
   @Post('/update-register-email')
   @HttpCode(200)
@@ -65,11 +85,25 @@ export class UsersController {
     return await this.usersService.updateRegisterEmail(oldEmail, newEmail, password);
   }
 
-  /** Step 1 — trigger forgot-password OTP email */
+  /** Step 1 — trigger forgot-password OTP (channel: 'email' | 'sms') */
   @Post('/forgot-password')
   @HttpCode(200)
-  async forgotPassword(@Body('email') email: string) {
-    return await this.usersService.forgotPassword(email);
+  async forgotPassword(
+    @Body('email')   email: string,
+    @Body('phone')   phone: string,
+    @Body('channel') channel: 'email' | 'sms' = 'email',
+  ) {
+    return await this.usersService.forgotPassword(email, channel, phone);
+  }
+
+  /** Send new-password notification (SMS or email) for NEW_PASSWORD_REQUIRED flow */
+  @Post('/notify-new-password')
+  @HttpCode(200)
+  async notifyNewPassword(
+    @Body('email')   email: string,
+    @Body('channel') channel: 'sms' | 'email',
+  ) {
+    return await this.usersService.notifyNewPassword(email, channel);
   }
 
   /** Step 2 — confirm OTP + set new password */
@@ -77,10 +111,12 @@ export class UsersController {
   @HttpCode(200)
   async confirmForgotPassword(
     @Body('email')       email: string,
+    @Body('phone')       phone: string,
+    @Body('channel')     channel: 'email' | 'sms' = 'email',
     @Body('code')        code: string,
     @Body('newPassword') newPassword: string,
   ) {
-    return await this.usersService.confirmForgotPassword(email, code, newPassword);
+    return await this.usersService.confirmForgotPassword(email, code, newPassword, channel, phone);
   }
 
   @Get()

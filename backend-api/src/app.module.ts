@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CognitoModule } from './cognito/cognito.module';
+import { SmsModule } from './sms/sms.module';
 import { UsersModule } from './users/users.module';
 import { ClassesModule } from './classes/classes.module';
 import { PlansModule } from './plans/plans.module';
@@ -16,6 +17,7 @@ import { S3Module } from './s3/s3.module';
 @Module({
   imports: [
     CognitoModule,
+    SmsModule,
     UsersModule,
     ClassesModule,
     PlansModule,
