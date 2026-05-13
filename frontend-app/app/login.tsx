@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { authService } from '@/services/auth.service';
 import { assets } from '@/constants/assets';
+import { OTP_ENABLED } from '@/config/auth';
 import { isNewPasswordChallenge, type NewPasswordChallenge } from '@/types';
 import { colors, borderRadius, rw, rh, useResponsive } from '@/theme';
 
@@ -139,9 +140,11 @@ function EmailForm({ isLoading, onSubmit, onForgotPassword, onRegister }: EmailF
         }
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={onForgotPassword} style={styles.textLink}>
-        <CustomText size="sm" color="brown200" align="center">¿Olvidaste tu contraseña?</CustomText>
-      </TouchableOpacity>
+      {OTP_ENABLED && (
+        <TouchableOpacity onPress={onForgotPassword} style={styles.textLink}>
+          <CustomText size="sm" color="brown200" align="center">¿Olvidaste tu contraseña?</CustomText>
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity onPress={onRegister} style={styles.textLink}>
         <CustomText size="sm" color="brown200" align="center">¿Aún no tienes cuenta? Regístrate</CustomText>
@@ -161,22 +164,6 @@ function NewPasswordForm({ challenge, onDone }: {
   const [password,       setPassword]       = useState('');
   const [confirm,        setConfirm]        = useState('');
   const [loading,        setLoading]        = useState(false);
-  const [notifyChannel,  setNotifyChannel]  = useState<'email' | 'sms'>('sms');
-  const [notifyLoading,  setNotifyLoading]  = useState(false);
-  const [notifySent,     setNotifySent]     = useState(challenge.smsSent ?? false);
-
-  const handleNotify = async () => {
-    setNotifyLoading(true);
-    try {
-      await authService.notifyNewPassword(challenge.email, notifyChannel);
-      setNotifySent(true);
-      show(notifyChannel === 'sms' ? 'Instrucciones enviadas a tu celular.' : 'OK', 'success');
-    } catch (e) {
-      show((e as Error).message, 'error');
-    } finally {
-      setNotifyLoading(false);
-    }
-  };
 
   const handleSubmit = async () => {
     if (password.length < 8) { show('Mínimo 8 caracteres', 'error'); return; }
@@ -196,51 +183,8 @@ function NewPasswordForm({ challenge, onDone }: {
   return (
     <View style={styles.form}>
       <CustomText size="sm" color="grey100" align="center">
-        Es tu primer inicio de sesión. Por seguridad debes crear tu propia contraseña.
+        Ingresa una nueva contraseña para continuar.
       </CustomText>
-
-      {/* Notify section */}
-      <View style={styles.notifyBox}>
-        <CustomText size="xs" color="grey100" style={{ marginBottom: rh(6) }}>
-          Recibir instrucciones por:
-        </CustomText>
-        <View style={styles.channelRow}>
-          {(['sms', 'email'] as const).map((ch) => (
-            <TouchableOpacity
-              key={ch}
-              style={[styles.channelBtn, notifyChannel === ch && styles.channelBtnActive]}
-              onPress={() => setNotifyChannel(ch)}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={ch === 'sms' ? 'phone-portrait-outline' : 'mail-outline'}
-                size={rw(16)}
-                color={notifyChannel === ch ? colors.brown200 : colors.grey100}
-              />
-              <CustomText
-                size="xs"
-                weight={notifyChannel === ch ? 'semibold' : 'normal'}
-                color={notifyChannel === ch ? 'brown200' : 'grey100'}
-              >
-                {ch === 'sms' ? 'Celular' : 'Correo'}
-              </CustomText>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <TouchableOpacity
-          style={[styles.notifyBtn, (notifyLoading || notifySent) && styles.loginBtnDisabled]}
-          onPress={handleNotify}
-          disabled={notifyLoading || notifySent}
-          activeOpacity={0.85}
-        >
-          {notifyLoading
-            ? <ActivityIndicator color={colors.white100} size="small" />
-            : <CustomText size="sm" weight="semibold" color="white100" align="center">
-                {notifySent ? '✓ Instrucciones enviadas' : 'Enviar instrucciones'}
-              </CustomText>
-          }
-        </TouchableOpacity>
-      </View>
 
       <CustomTextField label="Nueva contraseña" type="password" value={password} onChangeText={setPassword} />
       <CustomTextField label="Confirmar contraseña" type="password" value={confirm} onChangeText={setConfirm} />

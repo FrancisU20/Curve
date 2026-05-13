@@ -13,6 +13,10 @@ import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.rep
 // PostgreSQL unique/FK constraint codes
 const DB_CONSTRAINT_CODES = new Set(['23505', '23503']);
 
+function isOtpEnabled(): boolean {
+  return process.env.OTP_ENABLED !== 'false';
+}
+
 function normalizeEcuadorPhone(phone: string): string {
   const value = phone.trim().replace(/\s/g, '');
   if (value.startsWith('+593')) return `0${value.slice(4)}`;
@@ -29,6 +33,7 @@ export class CreateUserUseCase {
 
   async execute(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
     const plainPassword = createUserDto.password;
+    const otpEnabled = isOtpEnabled();
     createUserDto.phone = normalizeEcuadorPhone(createUserDto.phone);
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────
@@ -61,17 +66,31 @@ export class CreateUserUseCase {
         let cognitoError: string | null = null;
         try {
           await this.cognito.adminDeleteUser(savedUser.email);
-          await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+          if (otpEnabled) {
+            await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+          } else {
+            await this.cognito.adminCreateConfirmedUser(
+              savedUser.email,
+              plainPassword,
+              savedUser.role,
+              savedUser.dniNumber,
+              savedUser.phone,
+            );
+          }
         } catch (e: any) {
-          cognitoError = e?.message ?? 'Error al reenviar verificación';
+          cognitoError = e?.message ?? (otpEnabled ? 'Error al reenviar verificación' : 'Error al activar la cuenta');
         }
 
         return new StandardResponse(
           true,
-          cognitoError
-            ? `Actualizamos tu cuenta pendiente, pero no pudimos reenviar el código: ${cognitoError}`
-            : 'Actualizamos tu cuenta pendiente. Revisa tu correo para confirmar.',
-          { userId: savedUser.id, email: savedUser.email, requiresVerification: true, cognitoError },
+          otpEnabled
+            ? cognitoError
+              ? `Actualizamos tu cuenta pendiente, pero no pudimos reenviar el código: ${cognitoError}`
+              : 'Actualizamos tu cuenta pendiente. Revisa tu correo para confirmar.'
+            : cognitoError
+            ? `Actualizamos tu cuenta pendiente, pero no pudimos activar la cuenta: ${cognitoError}`
+            : 'Cuenta actualizada y activada. Ya puedes iniciar sesión.',
+          { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled, cognitoError },
           HttpStatus.OK,
         );
       }
@@ -84,23 +103,37 @@ export class CreateUserUseCase {
       const newUser   = this.userRepository.create(createUserDto);
       const savedUser = await this.userRepository.save(newUser);
 
-      // ── Register in Cognito — triggers OTP verification email ───────────
+      // ── Register in Cognito. OTP can be disabled globally for automatic signup.
       let cognitoError: string | null = null;
       try {
-        await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+        if (otpEnabled) {
+          await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+        } else {
+          await this.cognito.adminCreateConfirmedUser(
+            savedUser.email,
+            plainPassword,
+            savedUser.role,
+            savedUser.dniNumber,
+            savedUser.phone,
+          );
+        }
       } catch (cognitoErr: any) {
-        cognitoError = cognitoErr?.message ?? 'Error al enviar el correo de verificación';
+        cognitoError = cognitoErr?.message ?? (otpEnabled ? 'Error al enviar el correo de verificación' : 'Error al activar la cuenta');
         console.error('Cognito signUp error:', cognitoErr.name, cognitoErr.message);
       }
 
-      const message = cognitoError
-        ? `Cuenta creada, pero no pudimos enviar el correo: ${cognitoError}`
-        : '¡Cuenta creada! Revisa tu correo para confirmar.';
+      const message = otpEnabled
+        ? cognitoError
+          ? `Cuenta creada, pero no pudimos enviar el correo: ${cognitoError}`
+          : '¡Cuenta creada! Revisa tu correo para confirmar.'
+        : cognitoError
+        ? `Cuenta creada, pero no pudimos activar la cuenta: ${cognitoError}`
+        : '¡Cuenta creada! Ya puedes iniciar sesión.';
 
       return new StandardResponse(
         true,
         message,
-        { userId: savedUser.id, email: savedUser.email, requiresVerification: true, cognitoError },
+        { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled, cognitoError },
         HttpStatus.CREATED,
       );
     } catch (error: any) {

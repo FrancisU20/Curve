@@ -71,6 +71,13 @@ export interface UserRegisterRequest {
   photo?: string;
 }
 
+export interface UserRegisterResponse {
+  userId: string;
+  email: string;
+  requiresVerification: boolean;
+  cognitoError: string | null;
+}
+
 export interface UserUpdateRequest {
   name?: string;
   lastname?: string;

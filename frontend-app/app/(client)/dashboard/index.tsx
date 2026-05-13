@@ -405,13 +405,22 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
   // ── No plan ──────────────────────────────────────────────────────────────────
   return (
     <View style={plan.section}>
+      <View style={plan.pendingCard}>
+        <Ionicons name="cube-outline" size={rw(22)} color={colors.brown300} />
+        <CustomText size="sm" weight="semibold" color="brown400" align="center">
+          Contrata un plan
+        </CustomText>
+        <CustomText size="xs" color="grey100" align="center">
+          Elige un plan para activar tus beneficios y agendar tus clases.
+        </CustomText>
+      </View>
       <TouchableOpacity
-        style={plan.acquireRow}
+        style={plan.viewPlansBtn}
         onPress={() => router.push('/(client)/plans')}
-        activeOpacity={0.8}
+        activeOpacity={0.85}
       >
-        <CustomText size="md" weight="medium" color="red300">Adquiere un plan</CustomText>
-        <Ionicons name="chevron-forward" size={rw(18)} color={colors.red300} />
+        <Ionicons name="cube-outline" size={rw(18)} color={colors.white100} />
+        <CustomText size="sm" weight="semibold" color="white100">Ver planes</CustomText>
       </TouchableOpacity>
     </View>
   );
@@ -459,6 +468,12 @@ const plan = StyleSheet.create({
     borderRadius: borderRadius.lg,
   },
   acquireRow: { flexDirection: 'row', alignItems: 'center', gap: rw(8) },
+  viewPlansBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: rw(8),
+    backgroundColor: colors.brown200,
+    paddingHorizontal: rw(24), paddingVertical: rh(12),
+    borderRadius: borderRadius.lg,
+  },
 });
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
@@ -469,7 +484,15 @@ export default function DashboardPage() {
 
   const { data: plans = [], isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: ['userPlans', user?.id],
-    queryFn: () => userPlanService.getAll(user?.id),
+    queryFn: async () => {
+      try {
+        return await userPlanService.getAll(user!.id);
+      } catch (error) {
+        const message = (error as Error).message ?? '';
+        if (message.includes('No se encontraron planes')) return [];
+        throw error;
+      }
+    },
     enabled: !!user?.id,
     staleTime: 0,
   });

@@ -49,11 +49,17 @@ const EDITABLE_ROLES = ['client', 'promoter', 'admin'] as const;
 
 // ─── UserDetailModal ──────────────────────────────────────────────────────────
 
-function UserDetailModal({ user, onClose, onEdit, onDelete }: {
-  user: User; onClose: () => void; onEdit: () => void; onDelete: () => void;
+function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, resetLoading }: {
+  user: User;
+  onClose: () => void;
+  onEdit: () => void;
+  onResetPassword: () => Promise<void>;
+  onDelete: () => void;
+  resetLoading?: boolean;
 }) {
   const [photoVisible, setPhotoVisible]       = useState(false);
   const [confirmDelete, setConfirmDelete]     = useState(false);
+  const [confirmReset, setConfirmReset]       = useState(false);
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
@@ -111,6 +117,10 @@ function UserDetailModal({ user, onClose, onEdit, onDelete }: {
               <Ionicons name="create-outline" size={rw(16)} color={colors.white100} />
               <CustomText size="sm" weight="bold" color="white100">Editar</CustomText>
             </TouchableOpacity>
+            <TouchableOpacity style={dm.btnReset} onPress={() => setConfirmReset(true)} activeOpacity={0.85}>
+              <Ionicons name="key-outline" size={rw(16)} color={colors.brown200} />
+              <CustomText size="sm" weight="semibold" color="brown200">Clave</CustomText>
+            </TouchableOpacity>
             <TouchableOpacity style={dm.btnClose} onPress={onClose} activeOpacity={0.8}>
               <CustomText size="sm" weight="semibold" color="brown200">Cerrar</CustomText>
             </TouchableOpacity>
@@ -139,6 +149,46 @@ function UserDetailModal({ user, onClose, onEdit, onDelete }: {
                 </TouchableOpacity>
                 <TouchableOpacity style={dm.confirmDelete} onPress={() => { setConfirmDelete(false); onDelete(); }} activeOpacity={0.85}>
                   <CustomText size="sm" weight="bold" color="white100">Eliminar</CustomText>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
+
+      {/* Reset password confirm */}
+      {confirmReset && (
+        <Modal visible animationType="fade" transparent onRequestClose={() => setConfirmReset(false)}>
+          <Pressable style={dm.confirmOverlay} onPress={() => setConfirmReset(false)}>
+            <Pressable style={dm.confirmCard} onPress={() => {}}>
+              <Ionicons name="key-outline" size={rw(36)} color={colors.brown200} />
+              <CustomText size="lg" weight="bold" color="black100" align="center">
+                Resetear contraseña
+              </CustomText>
+              <CustomText size="sm" color="grey100" align="center">
+                Se asignará la contraseña temporal Curve1234# a {user.name} {user.lastname}. Al iniciar sesión deberá crear una nueva contraseña.
+              </CustomText>
+              <View style={dm.confirmActions}>
+                <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmReset(false)} activeOpacity={0.8}>
+                  <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[dm.confirmReset, resetLoading && { opacity: 0.6 }]}
+                  onPress={async () => {
+                    try {
+                      await onResetPassword();
+                      setConfirmReset(false);
+                      onClose();
+                    } catch {
+                      // Error feedback is handled by the mutation toast.
+                    }
+                  }}
+                  disabled={resetLoading}
+                  activeOpacity={0.85}
+                >
+                  <CustomText size="sm" weight="bold" color="white100">
+                    {resetLoading ? 'Procesando...' : 'Resetear'}
+                  </CustomText>
                 </TouchableOpacity>
               </View>
             </Pressable>
@@ -209,8 +259,13 @@ const dm = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: rw(8) },
   btnEdit: {
-    flex: 1.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: rw(6),
+    flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: rw(6),
     backgroundColor: colors.brown200, borderRadius: borderRadius.lg, paddingVertical: rh(13),
+  },
+  btnReset: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: rw(6),
+    borderWidth: 1.5, borderColor: colors.beige200,
+    borderRadius: borderRadius.lg, paddingVertical: rh(13),
   },
   btnClose: {
     flex: 1, borderWidth: 1.5, borderColor: colors.beige200,
@@ -234,6 +289,10 @@ const dm = StyleSheet.create({
   },
   confirmDelete: {
     flex: 1, backgroundColor: colors.red300,
+    borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
+  },
+  confirmReset: {
+    flex: 1, backgroundColor: colors.brown200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   photoOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', padding: rw(16) },
@@ -437,6 +496,11 @@ export default function AdminClientsPage() {
     onError: () => show('Error al eliminar el usuario', 'error'),
   });
 
+  const resetPasswordMutation = useMutation({
+    mutationFn: (id: string) => userService.resetPassword(id),
+    onError: (e: Error) => show(e.message, 'error'),
+  });
+
   const handleSearchChange = useCallback((v: string) => {
     setSearch(v);
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -555,7 +619,12 @@ export default function AdminClientsPage() {
           user={detailUser}
           onClose={() => setDetailUser(null)}
           onEdit={() => { setEditUser(detailUser); setDetailUser(null); }}
+          onResetPassword={async () => {
+            await resetPasswordMutation.mutateAsync(detailUser.id);
+            setTimeout(() => show('Contraseña temporal: Curve1234#', 'success'), 0);
+          }}
           onDelete={() => { deleteMutation.mutate(detailUser.id); setDetailUser(null); }}
+          resetLoading={resetPasswordMutation.isPending}
         />
       )}
 

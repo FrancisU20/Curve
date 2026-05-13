@@ -1,5 +1,5 @@
 import { api, uploadFile } from './api';
-import type { User, UserRegisterRequest, UserUpdateRequest } from '@/types';
+import type { User, UserRegisterRequest, UserRegisterResponse, UserUpdateRequest } from '@/types';
 
 export interface PaginatedUsersResponse {
   users: User[];
@@ -16,7 +16,7 @@ export const userService = {
     return { ...body, users: (body.users ?? []) as User[] };
   },
 
-  register: async (data: UserRegisterRequest): Promise<User> => {
+  register: async (data: UserRegisterRequest): Promise<UserRegisterResponse> => {
     const res = await api.post('/users', data);
     return res.data.data ?? res.data;
   },
@@ -29,6 +29,11 @@ export const userService = {
   update: async (id: string, data: UserUpdateRequest & { dniNumber?: string }): Promise<User> => {
     const res = await api.patch(`/users/${id}`, data);
     return (res.data.data ?? res.data) as User;
+  },
+
+  resetPassword: async (id: string): Promise<{ temporaryPassword: string }> => {
+    const res = await api.post(`/users/${id}/reset-password`);
+    return res.data.data ?? res.data;
   },
 
   deleteAccount: async (id: string): Promise<void> => {

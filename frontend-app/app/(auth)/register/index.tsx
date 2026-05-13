@@ -719,7 +719,7 @@ export default function RegisterPage() {
       if (data.photo) {
         photoUrl = await userService.uploadPhoto(data.photo, data.dniNumber);
       }
-      await userService.register({
+      const registerResult = await userService.register({
         email:     data.email!,
         password:  data.password!,
         name:      data.name!,
@@ -731,6 +731,11 @@ export default function RegisterPage() {
         photo:     photoUrl,
       });
       if (!isMounted.current) return;
+      if (!registerResult.requiresVerification) {
+        reset();
+        setSuccess(true);
+        return;
+      }
       setPendingEmail(data.email!);
       setPendingPhone(data.phone!);
       setPendingPassword(data.password!); // kept only in memory for email-change flow

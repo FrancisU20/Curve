@@ -139,6 +139,12 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
+  @Post(':id/reset-password')
+  @HttpCode(200)
+  resetPassword(@Param('id') id: string) {
+    return this.usersService.resetPassword(id);
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);

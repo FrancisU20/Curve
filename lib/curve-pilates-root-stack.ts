@@ -41,6 +41,7 @@ const apiCertificateArn =
 const appSecretsArn =
   'arn:aws:secretsmanager:us-east-2:588738589669:secret:curve-api-prod-secrets-kXkXHs';
 const bucketName = 'curvepilates-bucket';
+const otpEnabled = 'false';
 
 export class CurvePilatesRootStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -122,6 +123,7 @@ export class CurvePilatesRootStack extends Stack {
         DB_USER: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_USER' }).unsafeUnwrap(),
         DB_PORT: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_PORT' }).unsafeUnwrap(),
         SECRET_KEY: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'SECRET_KEY' }).unsafeUnwrap(),
+        OTP_ENABLED: otpEnabled,
         NODE_OPTIONS: '--enable-source-maps',
       },
     });
@@ -521,6 +523,7 @@ export class CurvePilatesRootStack extends Stack {
               execFileSync('npx', ['expo', 'export', '--platform', 'web'], {
                 cwd: appPath,
                 stdio: 'inherit',
+                env: { ...process.env, EXPO_PUBLIC_OTP_ENABLED: otpEnabled },
               });
               fs.cpSync(path.join(appPath, 'dist'), outputDir, { recursive: true });
               return true;

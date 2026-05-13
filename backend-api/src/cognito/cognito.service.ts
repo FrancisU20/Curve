@@ -137,7 +137,13 @@ export class CognitoService {
   }
 
   /** Used by the migration script and admin user creation */
-  async adminCreateUser(email: string, temporaryPassword: string, role: string, dniNumber: string): Promise<void> {
+  async adminCreateUser(
+    email: string,
+    temporaryPassword: string,
+    role: string,
+    dniNumber: string,
+    phone?: string,
+  ): Promise<void> {
     await this.client.send(
       new AdminCreateUserCommand({
         UserPoolId:        this.poolId,
@@ -147,11 +153,28 @@ export class CognitoService {
         UserAttributes: [
           { Name: 'email',               Value: email     },
           { Name: 'email_verified',       Value: 'true'   },
+          ...(phone
+            ? [
+              { Name: 'phone_number',          Value: this.formatPhone(phone) },
+              { Name: 'phone_number_verified', Value: 'true' },
+            ]
+            : []),
           { Name: 'custom:role',          Value: role      },
           { Name: 'custom:dniNumber',     Value: dniNumber },
         ],
       }),
     );
+  }
+
+  async adminCreateConfirmedUser(
+    email: string,
+    password: string,
+    role: string,
+    dniNumber: string,
+    phone?: string,
+  ): Promise<void> {
+    await this.adminCreateUser(email, password, role, dniNumber, phone);
+    await this.adminSetPermanentPassword(email, password);
   }
 
   async adminSetPermanentPassword(email: string, password: string): Promise<void> {
