@@ -346,7 +346,11 @@ const att = StyleSheet.create({
 
 export default function AdminUserClassPage() {
   const insets = useSafeAreaInsets();
+  const { width } = useResponsive();
+  const maxW = Math.min(width, 720);
+
   const [selectedClass, setSelectedClass] = useState<ClassModel | null>(null);
+  const [dniSearch,     setDniSearch]     = useState('');
 
   const { data: allClasses = [], isLoading: classesLoading } = useQuery({
     queryKey: ['adminClassModels'],
@@ -354,7 +358,6 @@ export default function AdminUserClassPage() {
     staleTime: 0,
   });
 
-  // All user-class entries to calculate booked count per class
   const { data: allUserClasses = [], isLoading: ucLoading } = useQuery({
     queryKey: ['adminUserClasses'],
     queryFn:  () => userClassService.getAll(),
@@ -372,6 +375,22 @@ export default function AdminUserClassPage() {
     }, {}),
   [allUserClasses]);
 
+  // Filtro por cédula: IDs de clases donde la usuaria tiene reserva
+  const { filteredClasses, matchedUser } = useMemo(() => {
+    const q = dniSearch.trim().toLowerCase();
+    if (!q) return { filteredClasses: allClasses, matchedUser: null };
+
+    const matches = allUserClasses.filter(
+      (uc) => (uc.user.dniNumber ?? '').toLowerCase().includes(q),
+    );
+    const user = matches[0]?.user ?? null;
+    const classIds = new Set(matches.map((uc) => uc.classModel?.id).filter(Boolean));
+    return {
+      filteredClasses: allClasses.filter((c) => classIds.has(c.id)),
+      matchedUser: user,
+    };
+  }, [dniSearch, allClasses, allUserClasses]);
+
   if (selectedClass) {
     return (
       <View style={[styles.root, { paddingBottom: insets.bottom }]}>
@@ -384,11 +403,12 @@ export default function AdminUserClassPage() {
   const todayCount  = allClasses.filter(
     (c) => c.classDate.slice(0, 10) === toLocalDate(new Date())
   ).length;
+  const isFiltering = dniSearch.trim().length > 0;
 
   return (
     <View style={[styles.root, { paddingBottom: insets.bottom }]}>
 
-      {/* Premium header — same style as dashboard */}
+      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + rh(20) }]}>
         <View style={{ gap: rh(4) }}>
           <CustomText size="xs" style={{ color: colors.beige200, letterSpacing: 0.5 }}>
@@ -421,11 +441,44 @@ export default function AdminUserClassPage() {
         </View>
       </View>
 
+      {/* Buscador por cédula */}
+      <View style={[styles.searchWrapper, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
+        <AdminSearchBar
+          value={dniSearch}
+          onChange={setDniSearch}
+          placeholder="Buscar clases por cédula..."
+        />
+
+        {/* Chip con resultado del filtro */}
+        {isFiltering && (
+          <View style={styles.filterChip}>
+            {matchedUser ? (
+              <>
+                <Ionicons name="person-circle-outline" size={rw(14)} color={colors.brown200} />
+                <CustomText size="xs" weight="semibold" color="brown200">
+                  {matchedUser.name} {matchedUser.lastname}
+                </CustomText>
+                <CustomText size="xs" color="grey100">
+                  · {filteredClasses.length} clase{filteredClasses.length !== 1 ? 's' : ''}
+                </CustomText>
+              </>
+            ) : (
+              <>
+                <Ionicons name="search-outline" size={rw(14)} color={colors.grey100} />
+                <CustomText size="xs" color="grey100">
+                  Sin clases para esta cédula
+                </CustomText>
+              </>
+            )}
+          </View>
+        )}
+      </View>
+
       {isLoading ? (
         <ClassesListSkeleton />
       ) : (
         <ClassPickerView
-          classes={allClasses}
+          classes={filteredClasses}
           bookedByClass={bookedByClass}
           onSelect={setSelectedClass}
         />
@@ -450,5 +503,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
     paddingHorizontal: rw(12), paddingVertical: rh(6),
     borderRadius: borderRadius.full,
+  },
+  searchWrapper: {
+    paddingHorizontal: rw(16),
+    paddingTop: rh(4),
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rw(6),
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(6),
+    marginTop: rh(4),
+    backgroundColor: colors.beige100 + '80',
+    borderRadius: borderRadius.full,
+    alignSelf: 'flex-start',
   },
 });
