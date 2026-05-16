@@ -63,7 +63,7 @@ export class CurvePilatesRootStack extends Stack {
     });
 
     const apiFunction = new lambda.Function(this, 'CurvePilatesApiFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.X86_64,
       handler: 'dist/lambda.handler',
       memorySize: 1024,
@@ -101,7 +101,7 @@ export class CurvePilatesRootStack extends Stack {
               return true;
             },
           },
-          image: lambda.Runtime.NODEJS_20_X.bundlingImage,
+          image: lambda.Runtime.NODEJS_22_X.bundlingImage,
           command: [
             'bash', '-c',
             [
@@ -348,9 +348,9 @@ export class CurvePilatesRootStack extends Stack {
     // Reuse the same appSecret reference — no need for a separate import
     appSecret.grantRead(expirationFunction);
 
-    // Fire every hour at :00 → cron(0 * * * ? *)
+    // Fire every 5 minutes → rate(5 minutes)
     new events.Rule(this, 'CurvePilatesExpirationScheduleRule', {
-      schedule: events.Schedule.cron({ minute: '0' }),
+      schedule: events.Schedule.rate(Duration.minutes(5)),
       description: 'Scheduled expiration processor for plans and classes',
     }).addTarget(new targets.LambdaFunction(expirationFunction));
 
@@ -529,7 +529,7 @@ export class CurvePilatesRootStack extends Stack {
               return true;
             },
           },
-          image: lambda.Runtime.NODEJS_20_X.bundlingImage,
+          image: lambda.Runtime.NODEJS_22_X.bundlingImage,
         },
       });
     };

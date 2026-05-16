@@ -22,7 +22,13 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message = error.response?.data?.message ?? error.message;
+    const data = error.response?.data;
+    const rawMessage = data?.message ?? data?.error ?? error.message;
+    const message = Array.isArray(rawMessage)
+      ? rawMessage.join('\n')
+      : typeof rawMessage === 'string'
+      ? rawMessage
+      : 'Error inesperado. Intenta nuevamente.';
     return Promise.reject(new Error(message));
   }
 );

@@ -24,7 +24,7 @@ export class UsersPlansController {
 
   @Get()
   async findAll(
-    @Query('status') status?: 'A' | 'I' | 'C' | 'E',
+    @Query('status') status?: 'A' | 'I' | 'C',
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('userId') userId?: string,

@@ -37,7 +37,7 @@ export class LoginUserUseCase {
         UserNotFoundException:     '¡No encontramos tu cuenta en Curve Pilates! 🤷‍♀️',
         UserNotConfirmedException: 'Debes confirmar tu correo electrónico antes de iniciar sesión.',
       };
-      const msg = cognitoErrors[error.name] ?? error.message ?? 'Error inesperado al iniciar sesión.';
+      const msg = cognitoErrors[error.name] ?? 'Error inesperado al iniciar sesión. Intenta de nuevo.';
       throw new UnauthorizedException(msg);
     }
   }

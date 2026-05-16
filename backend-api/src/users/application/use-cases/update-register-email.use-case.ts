@@ -30,21 +30,21 @@ export class UpdateRegisterEmailUseCase {
       await this.cognito.adminDeleteUser(oldEmail);
 
       // SignUp with new email → triggers OTP email
-      let cognitoError: string | null = null;
+      let cognitoError: boolean = false;
       try {
         await this.cognito.signUp(newEmail, password, user.role, user.dniNumber, user.phone);
-      } catch (e: any) {
-        cognitoError = e?.message ?? 'Error al enviar el correo de verificación';
+      } catch {
+        cognitoError = true;
       }
 
       const message = cognitoError
-        ? `Correo actualizado, pero hubo un error al enviar el OTP: ${cognitoError}`
+        ? 'Correo actualizado, pero no se pudo enviar el código de verificación. Solicita uno nuevo desde la app.'
         : '¡Correo actualizado! Revisa tu bandeja de entrada.';
 
       return new StandardResponse(true, message, { email: newEmail, cognitoError }, HttpStatus.OK);
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
-      throw new InternalServerErrorException(error.message ?? 'Error al actualizar el correo.');
+      throw new InternalServerErrorException('Error interno al actualizar el correo. Intenta de nuevo.');
     }
   }
 }

@@ -26,7 +26,8 @@ export class CreateUsersClassUseCase {
       );
     } catch (error) {
       AppLogger.error('Error al reservar la clase', error);
-      throw new BadRequestException(error.message ?? 'Error interno del servidor.');
+      if (error?.status) throw error;
+      throw new BadRequestException('No se pudo reservar la clase. Intenta de nuevo.');
     }
   }
 }

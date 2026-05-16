@@ -24,7 +24,7 @@ export class FindAllSchedulesUseCase {
         200,
       );
     } catch (error) {
-      throw new InternalServerErrorException(error.message ?? 'Error interno del servidor.');
+      throw new InternalServerErrorException('Error interno al obtener los horarios.');
     }
   }
 }

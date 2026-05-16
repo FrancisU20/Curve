@@ -1,6 +1,6 @@
 import json
 import os
-import psycopg2
+import pg8000.native
 from datetime import datetime, timedelta
 
 
@@ -9,69 +9,67 @@ def lambda_handler(event, context):
     if not secret_value:
         raise ValueError('Missing required environment variable EXPIRATION_SECRET')
 
-    # Obtener secretos desde el valor inyectado por Lambda Secrets Manager
     secret_data = json.loads(secret_value)
+    conn = None
 
     try:
-        conn = psycopg2.connect(
+        conn = pg8000.native.Connection(
             host=secret_data["DB_HOST"],
-            dbname=secret_data["DB_NAME"],
+            database=secret_data["DB_NAME"],
             user=secret_data["DB_USER"],
             password=secret_data["DB_PASSWORD"],
-            port=secret_data["DB_PORT"],
+            port=int(secret_data["DB_PORT"]),
+            ssl_context=True,
         )
-        cursor = conn.cursor()
 
-        # Hora actual UTC-5 (Ecuador)
         now = datetime.utcnow() - timedelta(hours=5)
         today = now.strftime("%Y-%m-%d")
-        time_now = now.strftime("%H:%M:%S") 
-
-        # 🔁 Actualizar planes vencidos
-        cursor.execute(
-            """
-            UPDATE public.users_plans
-            SET status = 'E'
-            WHERE status = 'A' AND plan_end < %s;
-        """,
-            (today,),
-        )
-
-        print("Planes afectados:", cursor.rowcount)
-
-        print("==============")
+        time_now = now.strftime("%H:%M:%S")
 
         print("Hoy:", today)
         print("Hora actual Ecuador:", time_now)
+        print("==============")
 
-        cursor.execute(
+        conn.run("BEGIN")
+
+        conn.run(
+            "UPDATE public.users_plans SET status = 'C' WHERE status = 'A' AND plan_end < :today",
+            today=today,
+        )
+        print("Planes afectados:", conn.row_count)
+
+        conn.run(
             """
             UPDATE users_classes uc
-            SET status = 'E'
+            SET status = 'C'
             FROM classes c
             INNER JOIN schedules s ON c.schedule_id = s.id
             WHERE uc.class_id = c.id
-            AND uc.status = 'A'
-            AND (
-                c.class_date < %s
-                OR (c.class_date = %s AND s.end_hour <= %s::time)
-            );
-        """,
-            (today, today, time_now),
+              AND uc.status = 'A'
+              AND (
+                  c.class_date < :today
+                  OR (c.class_date = :today AND s.end_hour <= :time_now::time)
+              )
+            """,
+            today=today,
+            time_now=time_now,
         )
+        print("Clases afectadas:", conn.row_count)
 
-        print("Clases afectadas:", cursor.rowcount)
-
-        conn.commit()
+        conn.run("COMMIT")
         return {
             "statusCode": 200,
             "body": json.dumps("✅ Actualización de planes y clases completada."),
         }
 
     except Exception as e:
-        conn.rollback()
+        if conn:
+            try:
+                conn.run("ROLLBACK")
+            except Exception:
+                pass
         return {"statusCode": 500, "body": json.dumps(f"❌ Error: {str(e)}")}
 
     finally:
-        cursor.close()
-        conn.close()
+        if conn:
+            conn.close()

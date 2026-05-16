@@ -27,14 +27,16 @@ export class ConfirmEmailUseCase {
         await this.cognito.adminMarkEmailAndPhoneVerified(user.email, user.phone);
       }
       return new StandardResponse(true, '¡Cuenta confirmada! Ya puedes iniciar sesión.', null, HttpStatus.OK);
-    } catch (error) {
+    } catch (error: any) {
       const cognitorErrors: Record<string, string> = {
-        CodeMismatchException:   'Código incorrecto. Verifica e intenta de nuevo.',
-        ExpiredCodeException:    'El código ha expirado. Solicita uno nuevo.',
+        CodeMismatchException:    'Código incorrecto. Verifica e intenta de nuevo.',
+        ExpiredCodeException:     'El código ha expirado. Solicita uno nuevo.',
         AliasExistsException:    'Este correo ya está confirmado.',
         NotAuthorizedException:  'Este correo ya fue confirmado.',
+        LimitExceededException:  'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+        TooManyRequestsException: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
       };
-      const msg = cognitorErrors[error.name] ?? error.message ?? 'Error al confirmar el correo.';
+      const msg = cognitorErrors[error?.name] ?? 'Error al confirmar el correo.';
       throw new BadRequestException(msg);
     }
   }
@@ -43,8 +45,15 @@ export class ConfirmEmailUseCase {
     try {
       await this.cognito.resendConfirmationCode(email);
       return new StandardResponse(true, 'Código reenviado. Revisa tu correo.', null, HttpStatus.OK);
-    } catch (error) {
-      throw new BadRequestException(error.message ?? 'Error al reenviar el código.');
+    } catch (error: any) {
+      const cognitoErrors: Record<string, string> = {
+        UserNotFoundException:    'No encontramos una cuenta con ese correo.',
+        NotAuthorizedException:   'Esta cuenta ya fue confirmada.',
+        LimitExceededException:   'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+        TooManyRequestsException: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+      };
+      const msg = cognitoErrors[error?.name] ?? 'Error al reenviar el código. Intenta de nuevo.';
+      throw new BadRequestException(msg);
     }
   }
 
@@ -85,9 +94,9 @@ export class ConfirmEmailUseCase {
         { maskedPhone: this.sms.maskPhone(user.phone) },
         HttpStatus.OK,
       );
-    } catch (error) {
-      if (error.status) throw error;
-      throw new BadRequestException(error.message ?? 'Error al enviar el código por teléfono.');
+    } catch (error: any) {
+      if (error?.status) throw error;
+      throw new BadRequestException('Error al enviar el código por teléfono. Intenta de nuevo.');
     }
   }
 
@@ -115,9 +124,9 @@ export class ConfirmEmailUseCase {
       await this.userRepository.save(user);
 
       return new StandardResponse(true, '¡Cuenta confirmada! Ya puedes iniciar sesión.', null, HttpStatus.OK);
-    } catch (error) {
-      if (error.status) throw error;
-      throw new BadRequestException(error.message ?? 'Error al confirmar el teléfono.');
+    } catch (error: any) {
+      if (error?.status) throw error;
+      throw new BadRequestException('Error al confirmar el teléfono. Intenta de nuevo.');
     }
   }
 }

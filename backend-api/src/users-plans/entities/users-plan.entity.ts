@@ -8,9 +8,11 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 
-@Entity('users_plans') // Nombre de la tabla en la base de datos
+@Index('UQ_one_active_plan_per_user', ['user'], { unique: true, where: "status = 'A'" })
+@Entity('users_plans')
 export class UsersPlan {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID
   id: string;
@@ -40,10 +42,10 @@ export class UsersPlan {
     type: 'char',
     length: 1,
     name: 'status',
-    comment: 'A (Active), I (Inactive), C (Completed), E (Expired)',
-    default: 'I', // Valor inicial predeterminado
-  }) // Estado del plan (activo, inactivo, completado, expirado)
-  status: 'A' | 'I' | 'C' | 'E';
+    comment: 'A (Active), I (Inactive), C (Completed)',
+    default: 'I',
+  })
+  status: 'A' | 'I' | 'C';
 
   @Column({ type: 'varchar', name: 'payment_photo', length: 255 })
   paymentPhoto: string;

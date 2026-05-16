@@ -28,7 +28,7 @@ export class UsersPlansService {
   }
 
   async findAll(
-    status?: 'A' | 'I' | 'C' | 'E',
+    status?: 'A' | 'I' | 'C',
     startDate?: string,
     endDate?: string,
     userId?: string,

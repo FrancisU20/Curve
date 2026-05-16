@@ -26,7 +26,7 @@ export class NotifyNewPasswordUseCase {
       return new StandardResponse(true, 'Instrucciones enviadas por SMS.', null, HttpStatus.OK);
     } catch (error) {
       if (error.status) throw error;
-      throw new BadRequestException(error.message ?? 'Error al enviar la notificación.');
+      throw new BadRequestException('No se pudo enviar la notificación por SMS. Intenta de nuevo.');
     }
   }
 }

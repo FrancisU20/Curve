@@ -10,6 +10,6 @@ export class CreateUsersClassDto {
   classId: string; // ID de la clase
 
   @IsOptional()
-  @IsEnum(['A', 'E', 'C', 'X'])
-  status?: 'A' | 'E' | 'C' | 'X'; // Estado de la clase (opcional, predeterminado según la lógica del servicio)
+  @IsEnum(['A', 'C', 'X'])
+  status?: 'A' | 'C' | 'X';
 }

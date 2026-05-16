@@ -78,6 +78,9 @@ export class CreateUsersPlanUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      if (error?.code === '23505' && error?.constraint === 'UQ_one_active_plan_per_user') {
+        throw new BadRequestException('¡La clienta ya tiene un plan activo! No puede adquirir otro hasta completarlo.');
+      }
       AppLogger.error('Error al crear el UsersPlan', error);
       throw new InternalServerErrorException('¡Hubo un error al crear el plan del usuario! 😓');
     }

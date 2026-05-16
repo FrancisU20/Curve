@@ -27,6 +27,18 @@ export class UpdateUsersPlanUseCase {
         throw new NotFoundException('¡El plan del usuario no existe! 😅');
       }
 
+      if (updateUsersPlanDto.status === 'A') {
+        const existingActive = await this.usersPlanRepository.findByUserIdAndStatus(
+          userPlan.user.id,
+          'A',
+        );
+        if (existingActive && existingActive.id !== id) {
+          throw new BadRequestException(
+            'Esta clienta ya tiene un plan activo. Debe completarse antes de activar uno nuevo.',
+          );
+        }
+      }
+
       if (
         updateUsersPlanDto.planStart &&
         updateUsersPlanDto.planEnd &&

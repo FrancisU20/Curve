@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, FindOptionsWhere, In, Repository } from 'typeorm';
+import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
 import { Class } from 'src/classes/entities/class.entity';
 import { User } from 'src/users/entities/user.entity';
 import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
@@ -153,34 +153,25 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
       }
 
       if (updateUsersClassDto.status === 'X') {
-        // Accept A (active) or C (completed) — a completed plan can still
-        // have a class cancelled if the user filled all slots then cancels one
-        const userPlan = await usersPlansRepo.findOne({
-          where: {
-            user: { id: userClass.user.id },
-            status: In(['A', 'C']),
-          },
-          lock: { mode: 'pessimistic_write' },
-        });
-
-        if (!userPlan) {
-          throw new Error(
-            '¡No se encontró un plan asociado para cancelar la cita! 😓',
-          );
+        if (userClass.status !== 'A') {
+          throw new Error('Solo se pueden cancelar clases con estado activo.');
         }
 
-        // Always return the slot to the class
+        // El cupo siempre se devuelve a la clase para que otra clienta pueda tomarlo
         await classRepo.update(userClass.class.id, {
           availableClasses: userClass.class.availableClasses + 1,
         });
 
-        // Decrement scheduled classes and restore plan status if it was completed
-        if (userPlan.scheduledClasses > 0) {
-          const newCount = userPlan.scheduledClasses - 1;
-          await usersPlansRepo.update(userPlan.id, {
-            scheduledClasses: newCount,
-            // If plan was marked completed, returning a class makes it active again
-            ...(userPlan.status === 'C' ? { status: 'A' } : {}),
+        // Solo se restaura el crédito si la clienta tiene un plan activo ('A')
+        // Si el plan está completado ('C'), ese plan ya está cerrado y no se toca
+        const activePlan = await usersPlansRepo.findOne({
+          where: { user: { id: userClass.user.id }, status: 'A' },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (activePlan && activePlan.scheduledClasses > 0) {
+          await usersPlansRepo.update(activePlan.id, {
+            scheduledClasses: activePlan.scheduledClasses - 1,
           });
         }
       }

@@ -48,7 +48,7 @@ export class UpdateScheduleUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
-      throw new InternalServerErrorException(error.message ?? 'Error interno del servidor.');
+      throw new InternalServerErrorException('Error interno al actualizar el horario.');
     }
   }
 }

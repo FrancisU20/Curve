@@ -33,8 +33,7 @@ export class UserClass {
     type: 'char',
     length: 1,
     name: 'status',
-    comment:
-      'Status of the class: A (Scheduled), E (Expired), C (Completed), X (Cancelled)',
-  }) // Estado de la clase
-  status: 'A' | 'E' | 'C' | 'X';
+    comment: 'A (Scheduled), C (Completed), X (Cancelled)',
+  })
+  status: 'A' | 'C' | 'X';
 }

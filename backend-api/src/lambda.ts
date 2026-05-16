@@ -236,7 +236,7 @@ async function bootstrap(): Promise<Handler> {
   const app = await NestFactory.create(
     AppModule,
     new ExpressAdapter(expressApp),
-    { logger: ['error', 'warn', 'log'] },
+    { logger: ['error', 'warn'] },
   );
 
   app.enableCors();

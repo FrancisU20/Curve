@@ -29,7 +29,7 @@ export class FindScheduleUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException(error.message ?? 'Error interno del servidor.');
+      throw new InternalServerErrorException('Error interno al obtener el horario.');
     }
   }
 }

@@ -26,7 +26,7 @@ export class UsersClassesController {
   async findAll(
     @Query('userId')  userId?:  string,
     @Query('classId') classId?: string,
-    @Query('status')  status?:  'A' | 'I' | 'C' | 'E',
+    @Query('status')  status?:  'A' | 'C' | 'X',
     @Query('startAt') startAt?: string,
   ): Promise<StandardResponse<any>> {
     return await this.usersClassesService.findAll(userId, status, startAt, classId);

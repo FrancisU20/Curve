@@ -27,7 +27,7 @@ export class UsersClassesService {
 
   async findAll(
     userId?:  string,
-    status?:  'A' | 'I' | 'C' | 'E',
+    status?:  'A' | 'C' | 'X',
     startAt?: string,
     classId?: string,
   ): Promise<StandardResponse<UserClass[]>> {

@@ -16,7 +16,7 @@ export class FindAllUsersPlansUseCase {
   ) {}
 
   async execute(
-    status?: 'A' | 'I' | 'C' | 'E',
+    status?: 'A' | 'I' | 'C',
     startDate?: string,
     endDate?: string,
     userId?: string,
@@ -24,7 +24,7 @@ export class FindAllUsersPlansUseCase {
     try {
       const queryFilters: FindOptionsWhere<UsersPlan> = {};
 
-      if (status && !['A', 'I', 'C', 'E'].includes(status)) {
+      if (status && !['A', 'I', 'C'].includes(status)) {
         throw new BadRequestException('¡El estado proporcionado no es válido! 😅');
       }
 
@@ -74,10 +74,8 @@ export class FindAllUsersPlansUseCase {
             : status == 'I'
               ? 'inactivos'
               : status == 'C'
-                ? 'completos'
-                : status == 'E'
-                  ? 'expirados'
-                  : '';
+                ? 'completados'
+                : '';
         throw new NotFoundException('¡No se encontraron planes ' + statusString + '!');
       }
 

@@ -63,9 +63,16 @@ export class ConfirmForgotPasswordUseCase {
 
       await this.cognito.forgotPassword(email);
       return new StandardResponse(true, 'Código enviado. Revisa tu correo.', { channel: 'email' }, HttpStatus.OK);
-    } catch (error) {
-      if (error.status) throw error;
-      throw new BadRequestException(error.message ?? 'Error al enviar el código.');
+    } catch (error: any) {
+      if (error?.status) throw error;
+      const cognitoErrors: Record<string, string> = {
+        LimitExceededException:   'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+        TooManyRequestsException: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.',
+        NotAuthorizedException:   'La cuenta está deshabilitada o no puede restablecer la contraseña.',
+        UserNotFoundException:    'No encontramos una cuenta con ese correo.',
+      };
+      const msg = cognitoErrors[error?.name] ?? 'Error al enviar el código. Intenta de nuevo.';
+      throw new BadRequestException(msg);
     }
   }
 
@@ -113,14 +120,14 @@ export class ConfirmForgotPasswordUseCase {
         await this.userRepository.save(user);
       }
       return new StandardResponse(true, '¡Contraseña restablecida con éxito!', null, HttpStatus.OK);
-    } catch (error) {
-      if (error.status) throw error;
+    } catch (error: any) {
+      if (error?.status) throw error;
       const cognitoErrors: Record<string, string> = {
         CodeMismatchException:    'Código incorrecto. Verifica e intenta de nuevo.',
         ExpiredCodeException:     'El código ha expirado. Solicita uno nuevo.',
-        InvalidPasswordException: 'La contraseña no cumple los requisitos mínimos.',
+        InvalidPasswordException: 'La contraseña no cumple los requisitos mínimos: debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un símbolo especial.',
       };
-      const msg = cognitoErrors[error.name] ?? error.message ?? 'Error al restablecer la contraseña.';
+      const msg = cognitoErrors[error?.name] ?? 'Error al restablecer la contraseña. Intenta de nuevo.';
       throw new BadRequestException(msg);
     }
   }

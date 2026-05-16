@@ -35,6 +35,6 @@ export class CreateUsersPlanDto {
   paymentPhoto: string; // Foto del comprobante de pago
 
   @IsOptional()
-  @IsEnum(['A', 'I', 'C', 'E'])
-  status?: 'A' | 'I' | 'C' | 'E'; // Estado del plan (opcional)
+  @IsEnum(['A', 'I', 'C'])
+  status?: 'A' | 'I' | 'C';
 }
