@@ -110,3 +110,39 @@ jobs:
         run: npx cdk deploy --all --require-approval never
         env:
           AWS_PROFILE: ""
+
+      - name: Resumen del deploy
+        if: always()
+        run: |
+          echo "## Resumen del deploy 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Proyecto | Cambió | Acción |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ needs.detect.outputs.backend }}" == "true" ]; then
+            echo "| Backend (NestJS API) | ✅ Sí | Compilado y deployado |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Backend (NestJS API) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.detect.outputs.frontend }}" == "true" ]; then
+            echo "| Frontend (Expo Web) | ✅ Sí | Compilado y deployado |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Frontend (Expo Web) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.detect.outputs.expiration }}" == "true" ]; then
+            echo "| Expiration Processor (Python) | ✅ Sí | Deployado via CDK |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Expiration Processor (Python) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          if [ "${{ needs.detect.outputs.cdk }}" == "true" ]; then
+            echo "| Infraestructura (CDK) | ✅ Sí | Stack actualizado |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Infraestructura (CDK) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Por:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
