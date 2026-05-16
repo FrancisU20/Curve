@@ -134,8 +134,10 @@ jobs:
               lines.append(f'| {name} | {status} |')
           lines += ['',
                     f"**Commit:** `{os.getenv('SHA','')[:7]}`  **Por:** {os.getenv('ACTOR','')}"]
+          output = '\n'.join(lines) + '\n'
+          print(output)
           with open(os.getenv('GITHUB_STEP_SUMMARY',''), 'a') as fp:
-              fp.write('\n'.join(lines) + '\n')
+              fp.write(output)
         env:
           BACKEND:    ${{ needs.detect.outputs.backend }}
           FRONTEND:   ${{ needs.detect.outputs.frontend }}
