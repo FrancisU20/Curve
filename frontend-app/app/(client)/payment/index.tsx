@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   View, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, Clipboard, Linking,
+  TouchableOpacity, Alert, Clipboard, Linking, Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -185,14 +185,25 @@ export default function PaymentPage() {
   });
 
   const pickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 1,
-    });
-    if (!result.canceled) {
-      const asset = result.assets[0];
-      setCropUri(asset.uri);
-      setCropSize({ w: asset.width, h: asset.height });
+    if (Platform.OS !== 'web') {
+      // Nativo (iOS / Android): cropper libre del sistema
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.85,
+      });
+      if (!result.canceled) setPhotoUri(result.assets[0].uri);
+    } else {
+      // Web: modal custom
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 1,
+      });
+      if (!result.canceled) {
+        const asset = result.assets[0];
+        setCropUri(asset.uri);
+        setCropSize({ w: asset.width, h: asset.height });
+      }
     }
   };
 

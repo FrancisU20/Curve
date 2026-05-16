@@ -1,6 +1,6 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
 import React, { useState } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,23 +33,11 @@ export default function MyAccountPage() {
   const [cropSize,       setCropSize]       = useState<{ w: number; h: number } | null>(null);
   const [photoVersion,   setPhotoVersion]   = useState(0);
 
-  const handlePickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 1,
-    });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    setCropUri(asset.uri);
-    setCropSize({ w: asset.width, h: asset.height });
-  };
-
-  const handleCropDone = async (croppedUri: string) => {
-    setCropUri(null);
+  const uploadPhoto = async (uri: string) => {
     if (!user) return;
     setUploadingPhoto(true);
     try {
-      const url = await userService.uploadPhoto(croppedUri, user.dniNumber);
+      const url     = await userService.uploadPhoto(uri, user.dniNumber);
       const updated = await userService.update(user.id, { photo: url });
       setUser(updated);
       setPhotoVersion(v => v + 1);
@@ -58,6 +46,35 @@ export default function MyAccountPage() {
     } finally {
       setUploadingPhoto(false);
     }
+  };
+
+  const handlePickPhoto = async () => {
+    if (Platform.OS !== 'web') {
+      // Nativo (iOS / Android): cropper del sistema, instantáneo
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (result.canceled) return;
+      await uploadPhoto(result.assets[0].uri);
+    } else {
+      // Web: modal custom
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 1,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      setCropUri(asset.uri);
+      setCropSize({ w: asset.width, h: asset.height });
+    }
+  };
+
+  const handleCropDone = async (croppedUri: string) => {
+    setCropUri(null);
+    await uploadPhoto(croppedUri);
   };
 
   const { data: classes } = useQuery({
