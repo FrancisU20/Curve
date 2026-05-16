@@ -1,3 +1,4 @@
+// v2
 import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/stores/auth.store';

@@ -1,3 +1,4 @@
+// v2
 import { Handler } from 'aws-lambda';
 import { configure as serverlessExpress } from '@codegenie/serverless-express';
 import { NestFactory } from '@nestjs/core';
