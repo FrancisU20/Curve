@@ -145,6 +145,7 @@ export default function PaymentPage() {
   const { show }     = useSnackBar();
   const [photoUri, setPhotoUri]   = useState<string | null>(null);
   const [cropUri,  setCropUri]    = useState<string | null>(null);
+  const [cropSize, setCropSize]   = useState<{ w: number; h: number } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -188,7 +189,11 @@ export default function PaymentPage() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 1,
     });
-    if (!result.canceled) setCropUri(result.assets[0].uri);
+    if (!result.canceled) {
+      const asset = result.assets[0];
+      setCropUri(asset.uri);
+      setCropSize({ w: asset.width, h: asset.height });
+    }
   };
 
   const handleSubmit = async () => {
@@ -240,8 +245,10 @@ export default function PaymentPage() {
     <ImageCropModal
       visible={!!cropUri}
       imageUri={cropUri ?? ''}
-      onCrop={(uri) => { setPhotoUri(uri); setCropUri(null); }}
-      onCancel={() => setCropUri(null)}
+      imageWidth={cropSize?.w}
+      imageHeight={cropSize?.h}
+      onCrop={(uri) => { setPhotoUri(uri); setCropUri(null); setCropSize(null); }}
+      onCancel={() => { setCropUri(null); setCropSize(null); }}
     />
     <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
       <ScrollView

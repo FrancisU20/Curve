@@ -30,6 +30,7 @@ export default function MyAccountPage() {
   const { user, setUser } = useAuthStore();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cropUri,        setCropUri]        = useState<string | null>(null);
+  const [cropSize,       setCropSize]       = useState<{ w: number; h: number } | null>(null);
 
   const handlePickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -37,7 +38,9 @@ export default function MyAccountPage() {
       quality: 1,
     });
     if (result.canceled) return;
-    setCropUri(result.assets[0].uri);
+    const asset = result.assets[0];
+    setCropUri(asset.uri);
+    setCropSize({ w: asset.width, h: asset.height });
   };
 
   const handleCropDone = async (croppedUri: string) => {
@@ -85,9 +88,11 @@ export default function MyAccountPage() {
     <ImageCropModal
       visible={!!cropUri}
       imageUri={cropUri ?? ''}
+      imageWidth={cropSize?.w}
+      imageHeight={cropSize?.h}
       aspect={[1, 1]}
       onCrop={handleCropDone}
-      onCancel={() => setCropUri(null)}
+      onCancel={() => { setCropUri(null); setCropSize(null); }}
     />
     <ScreenHeader title="Mi Cuenta" subtitle="Información de tu perfil" icon="person-circle-outline">
       <ScrollView contentContainerStyle={styles.content}>

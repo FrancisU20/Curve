@@ -20,15 +20,18 @@ const SCREEN = Dimensions.get('window');
 const FRAME_MAX = Math.min(SCREEN.width * 0.88, 380);
 
 interface Props {
-  visible:   boolean;
-  imageUri:  string;
+  visible:      boolean;
+  imageUri:     string;
+  /** Dimensiones reales de la imagen — elimina el delay de Image.getSize */
+  imageWidth?:  number;
+  imageHeight?: number;
   /** [1,1] = cuadrado fijo. undefined = libre (4:3). */
-  aspect?:   [number, number];
-  onCrop:    (uri: string) => void;
-  onCancel:  () => void;
+  aspect?:      [number, number];
+  onCrop:       (uri: string) => void;
+  onCancel:     () => void;
 }
 
-export function ImageCropModal({ visible, imageUri, aspect, onCrop, onCancel }: Props) {
+export function ImageCropModal({ visible, imageUri, imageWidth, imageHeight, aspect, onCrop, onCancel }: Props) {
   const frameW = FRAME_MAX;
   const frameH = aspect ? Math.round(FRAME_MAX * aspect[1] / aspect[0]) : Math.round(FRAME_MAX * 3 / 4);
 
@@ -49,7 +52,7 @@ export function ImageCropModal({ visible, imageUri, aspect, onCrop, onCancel }: 
   // Keep ref in sync
   useEffect(() => { scaleRef.current = scale; }, [scale]);
 
-  // Reset when modal opens
+  // Reset cuando abre el modal
   useEffect(() => {
     if (!visible || !imageUri) return;
     setConfirming(false);
@@ -58,13 +61,21 @@ export function ImageCropModal({ visible, imageUri, aspect, onCrop, onCancel }: 
     const resolve = (w: number, h: number) => {
       const minScale = Math.max(frameW / w, frameH / h);
       imageSizeRef.current = { w, h };
-      scaleRef.current = minScale;
-      panRef.current   = { x: 0, y: 0 };
+      scaleRef.current     = minScale;
+      panRef.current       = { x: 0, y: 0 };
       animPan.setValue({ x: 0, y: 0 });
       setImageSize({ w, h });
       setScale(minScale);
     };
 
+    // Si el caller ya sabe las dimensiones (viene del image picker) úsalas directo
+    // y evita cualquier carga async — elimina el delay de apertura
+    if (imageWidth && imageHeight) {
+      resolve(imageWidth, imageHeight);
+      return;
+    }
+
+    // Fallback: calcular dimensiones si no vienen como prop
     if (Platform.OS === 'web') {
       const img = new (window as any).Image() as HTMLImageElement;
       img.onload = () => resolve(img.naturalWidth, img.naturalHeight);
@@ -72,7 +83,7 @@ export function ImageCropModal({ visible, imageUri, aspect, onCrop, onCancel }: 
     } else {
       Image.getSize(imageUri, (w, h) => resolve(w, h));
     }
-  }, [visible, imageUri]);
+  }, [visible, imageUri, imageWidth, imageHeight]);
 
   // ---  clamp helper (reads refs, no stale closure) ---
   const clamp = (x: number, y: number, s: number) => {
