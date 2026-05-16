@@ -114,36 +114,32 @@ jobs:
 
       - name: Resumen del deploy
         if: always()
+        shell: python3 {0}
         run: |
-          echo "## Resumen del deploy 🚀" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Proyecto | Cambió | Acción |" >> $GITHUB_STEP_SUMMARY
-          echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
-
-          if [ "${{ needs.detect.outputs.backend }}" == "true" ]; then
-            echo "| Backend (NestJS API) | ✅ Sí | Compilado y deployado |" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "| Backend (NestJS API) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          if [ "${{ needs.detect.outputs.frontend }}" == "true" ]; then
-            echo "| Frontend (Expo Web) | ✅ Sí | Compilado y deployado |" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "| Frontend (Expo Web) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          if [ "${{ needs.detect.outputs.expiration }}" == "true" ]; then
-            echo "| Expiration Processor (Python) | ✅ Sí | Deployado via CDK |" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "| Expiration Processor (Python) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          if [ "${{ needs.detect.outputs.cdk }}" == "true" ]; then
-            echo "| Infraestructura (CDK) | ✅ Sí | Stack actualizado |" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "| Infraestructura (CDK) | — No | Sin cambios |" >> $GITHUB_STEP_SUMMARY
-          fi
-
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Por:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          import os
+          b = os.getenv('BACKEND')    == 'true'
+          f = os.getenv('FRONTEND')   == 'true'
+          e = os.getenv('EXPIRATION') == 'true'
+          c = os.getenv('CDK')        == 'true'
+          rows = [
+            ('Backend (NestJS API)',          b, 'Compilado y deployado'),
+            ('Frontend (Expo Web)',           f, 'Compilado y deployado'),
+            ('Expiration Processor (Python)', e, 'Deployado via CDK'),
+            ('Infraestructura (CDK)',         c, 'Stack actualizado'),
+          ]
+          lines = ['## Resumen del deploy 🚀', '',
+                   '| Proyecto | Estado |', '|---|---|']
+          for name, changed, action in rows:
+              status = f'✅ {action}' if changed else '— Sin cambios'
+              lines.append(f'| {name} | {status} |')
+          lines += ['',
+                    f"**Commit:** `{os.getenv('SHA','')[:7]}`  **Por:** {os.getenv('ACTOR','')}"]
+          with open(os.getenv('GITHUB_STEP_SUMMARY',''), 'a') as fp:
+              fp.write('\n'.join(lines) + '\n')
+        env:
+          BACKEND:    ${{ needs.detect.outputs.backend }}
+          FRONTEND:   ${{ needs.detect.outputs.frontend }}
+          EXPIRATION: ${{ needs.detect.outputs.expiration }}
+          CDK:        ${{ needs.detect.outputs.cdk }}
+          SHA:        ${{ github.sha }}
+          ACTOR:      ${{ github.actor }}
