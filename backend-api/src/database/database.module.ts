@@ -15,7 +15,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
         autoLoadEntities: true,
-        synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
+        synchronize: process.env.NODE_ENV !== 'production' && configService.get<string>('DB_SYNCHRONIZE') === 'true',
+        migrations: [__dirname + '/migrations/*.{ts,js}'],
+        migrationsRun: false,
         ssl: {
           rejectUnauthorized: false,
         },

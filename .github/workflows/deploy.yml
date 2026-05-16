@@ -1,0 +1,151 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ── Detecta qué cambió ──────────────────────────────────────────────────────
+  detect:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      backend:    ${{ steps.filter.outputs.backend }}
+      frontend:   ${{ steps.filter.outputs.frontend }}
+      expiration: ${{ steps.filter.outputs.expiration }}
+      cdk:        ${{ steps.filter.outputs.cdk }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend-api/**'
+            frontend:
+              - 'frontend-app/**'
+            expiration:
+              - 'expiration-processor/**'
+            cdk:
+              - 'lib/**'
+              - 'bin/**'
+              - 'cdk.json'
+              - 'package.json'
+              - 'tsconfig.json'
+
+  # ── Backend: NestJS → Lambda ────────────────────────────────────────────────
+  deploy-backend:
+    name: Deploy Backend
+    needs: detect
+    if: needs.detect.outputs.backend == 'true' || needs.detect.outputs.cdk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend-api/package-lock.json
+
+      - name: Autenticar con AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/CurveGitHubActionsRole
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Instalar dependencias CDK
+        run: npm ci
+
+      - name: Compilar backend
+        run: npm ci && npm run build
+        working-directory: backend-api
+
+      - name: Deploy CDK
+        run: npx cdk deploy --all --require-approval never
+        env:
+          AWS_PROFILE: ""
+
+  # ── Frontend: Expo Web → S3 + CloudFront ────────────────────────────────────
+  deploy-frontend:
+    name: Deploy Frontend
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true' || needs.detect.outputs.cdk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-app/package-lock.json
+
+      - name: Autenticar con AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/CurveGitHubActionsRole
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Instalar dependencias CDK
+        run: npm ci
+
+      - name: Compilar frontend
+        run: npm ci && npx expo export --platform web
+        working-directory: frontend-app
+        env:
+          EXPO_PUBLIC_OTP_ENABLED: "false"
+
+      - name: Inyectar SW deregistration en index.html
+        run: |
+          node -e "
+            var fs=require('fs');
+            var p='frontend-app/dist/index.html';
+            var html=fs.readFileSync(p,'utf8');
+            var sw='<script>if(\"serviceWorker\"in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(s){s.unregister()})});if(\"caches\"in window){caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}}</script>';
+            if(!html.includes('serviceWorker')){fs.writeFileSync(p,html.replace('<body>','<body>'+sw));console.log('SW deregistration injected');}
+            else{console.log('SW deregistration already present');}
+          "
+
+      - name: Copiar Flutter SW kill-switch
+        run: cp frontend-app/flutter_service_worker.js frontend-app/dist/flutter_service_worker.js
+
+      - name: Deploy CDK
+        run: npx cdk deploy --all --require-approval never
+        env:
+          AWS_PROFILE: ""
+
+  # ── Expiration Processor: Python Lambda ─────────────────────────────────────
+  deploy-expiration:
+    name: Deploy Expiration Processor
+    needs: detect
+    if: needs.detect.outputs.expiration == 'true' || needs.detect.outputs.cdk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Autenticar con AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/CurveGitHubActionsRole
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Instalar dependencias CDK
+        run: npm ci
+
+      - name: Deploy CDK
+        run: npx cdk deploy --all --require-approval never
+        env:
+          AWS_PROFILE: ""

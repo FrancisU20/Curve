@@ -1,9 +1,10 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
-import React from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import React, { useState } from 'react';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
@@ -12,6 +13,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userClassService } from '@/services/userClass.service';
 import { userPlanService } from '@/services/userPlan.service';
+import { userService } from '@/services/user.service';
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -24,7 +26,29 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 export default function MyAccountPage() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, setUser } = useAuthStore();
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const handlePickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (result.canceled || !user) return;
+
+    setUploadingPhoto(true);
+    try {
+      const url = await userService.uploadPhoto(result.assets[0].uri, user.dniNumber);
+      const updated = await userService.update(user.id, { photo: url });
+      setUser(updated);
+    } catch (e) {
+      Alert.alert('Error', (e as Error).message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const { data: classes } = useQuery({
     queryKey: ['userClasses', user?.id],
@@ -56,15 +80,22 @@ export default function MyAccountPage() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Avatar */}
         <View style={styles.avatarSection}>
-          {user.photo
-            ? <S3Image uri={user.photo} style={styles.avatar} />
-            : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <CustomText size="2xl" weight="bold" color="white100">
-                  {user.name[0]}{user.lastname[0]}
-                </CustomText>
-              </View>
-            )}
+          <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.8} style={styles.avatarWrapper}>
+            {user.photo
+              ? <S3Image uri={user.photo} style={styles.avatar} />
+              : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <CustomText size="2xl" weight="bold" color="white100">
+                    {user.name[0]}{user.lastname[0]}
+                  </CustomText>
+                </View>
+              )}
+            <View style={styles.avatarEditBadge}>
+              {uploadingPhoto
+                ? <ActivityIndicator size="small" color={colors.white} />
+                : <Ionicons name="camera" size={rw(14)} color={colors.white} />}
+            </View>
+          </TouchableOpacity>
           <CustomText size="xl" weight="bold" color="black100">
             {user.name} {user.lastname}
           </CustomText>
@@ -123,9 +154,17 @@ export default function MyAccountPage() {
 
 const styles = StyleSheet.create({
   content:       { padding: rw(16), gap: rh(14), paddingBottom: rh(24) },
-  avatarSection: { alignItems: 'center', gap: rh(6), paddingTop: rh(8) },
-  avatar:        { width: rw(90), height: rw(90), borderRadius: rw(45) },
-  avatarFallback:{ backgroundColor: colors.brown200, justifyContent: 'center', alignItems: 'center' },
+  avatarSection:  { alignItems: 'center', gap: rh(6), paddingTop: rh(8) },
+  avatarWrapper:  { position: 'relative' },
+  avatar:         { width: rw(90), height: rw(90), borderRadius: rw(45) },
+  avatarFallback: { backgroundColor: colors.brown200, justifyContent: 'center', alignItems: 'center' },
+  avatarEditBadge: {
+    position: 'absolute', bottom: 0, right: 0,
+    width: rw(28), height: rw(28), borderRadius: rw(14),
+    backgroundColor: colors.brown200,
+    justifyContent: 'center', alignItems: 'center',
+    borderWidth: 2, borderColor: colors.white,
+  },
   statsRow: {
     flexDirection: 'row',
     backgroundColor: colors.white,
