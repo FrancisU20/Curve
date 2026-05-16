@@ -73,9 +73,10 @@ export class CurvePilatesRootStack extends Stack {
         bundling: {
           local: {
             tryBundle(outputDir: string) {
-              // Prefer Docker when available for reproducible builds.
-              // Fall back to local Node.js when Docker is unavailable (e.g. CI).
-              const hasDocker =
+              // En CI el build ya fue compilado en el paso anterior — usar bundling local siempre.
+              // Localmente con Docker disponible, usar Docker para builds reproducibles.
+              const isCI = process.env.CI === 'true';
+              const hasDocker = !isCI &&
                 spawnSync('docker', ['--version'], { stdio: 'ignore' }).status === 0;
               if (hasDocker) return false;
 
