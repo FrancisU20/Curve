@@ -1,6 +1,5 @@
-import { api, uploadFile } from './api';
-
-const BASE_URL = 'https://api.curvexperience.com';
+import type { User, UserRegisterRequest, UserRegisterResponse, UserUpdateRequest } from '@/types';
+import { api, uploadFile, BASE_URL } from './api';
 
 export interface PublicMember {
   name:       string;
@@ -8,7 +7,6 @@ export interface PublicMember {
   photo:      string | null;
   activePlan: { name: string } | null;
 }
-import type { User, UserRegisterRequest, UserRegisterResponse, UserUpdateRequest } from '@/types';
 
 export interface PaginatedUsersResponse {
   users: User[];
@@ -53,7 +51,7 @@ export const userService = {
     return uploadFile(uri, 'clients-photos', dniNumber ?? '');
   },
 
-  // Sin auth — usado por la página pública de verificación
+  // Sin auth — usado por la página pública /verify/[id]
   findPublic: async (id: string): Promise<PublicMember> => {
     const res = await fetch(`${BASE_URL}/users/public/${id}`);
     if (!res.ok) throw new Error('Miembro no encontrado');

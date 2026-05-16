@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Body, Patch, Param, Delete,
-  HttpCode, Query,
+  HttpCode, ParseUUIDPipe, Query,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -134,9 +134,8 @@ export class UsersController {
     return await this.usersService.findAll(status);
   }
 
-  // Debe ir antes de @Get(':id') para que NestJS no lo interprete como un UUID
   @Get('public/:id')
-  findPublic(@Param('id') id: string) {
+  findPublic(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findPublic(id);
   }
 

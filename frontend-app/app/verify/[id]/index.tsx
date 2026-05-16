@@ -17,7 +17,7 @@ export default function VerifyMemberPage() {
     queryKey: ['publicMember', id],
     queryFn: () => userService.findPublic(id),
     enabled: !!id,
-    retry: 1,
+    retry: false,
   });
 
   if (isLoading) return <AppLoading fullScreen />;

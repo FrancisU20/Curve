@@ -48,6 +48,7 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(client)" />
             <Stack.Screen name="admin" />
+            <Stack.Screen name="verify" options={{ headerShown: false }} />
           </Stack>
           <SnackBarProvider />
         </View>
