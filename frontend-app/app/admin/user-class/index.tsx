@@ -277,13 +277,11 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
       </View>
 
       {/* Search */}
-      <View style={{ maxWidth: maxW, alignSelf: 'center', width: '100%' }}>
-        <AdminSearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar por nombre o cédula..."
-        />
-      </View>
+      <AdminSearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar por nombre o cédula..."
+      />
 
       {/* List */}
       {isLoading ? (
@@ -442,37 +440,33 @@ export default function AdminUserClassPage() {
       </View>
 
       {/* Buscador por cédula */}
-      <View style={[styles.searchWrapper, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
-        <AdminSearchBar
-          value={dniSearch}
-          onChange={setDniSearch}
-          placeholder="Buscar clases por cédula..."
-        />
+      <AdminSearchBar
+        value={dniSearch}
+        onChange={setDniSearch}
+        placeholder="Buscar clases por cédula..."
+      />
 
-        {/* Chip con resultado del filtro */}
-        {isFiltering && (
-          <View style={styles.filterChip}>
-            {matchedUser ? (
-              <>
-                <Ionicons name="person-circle-outline" size={rw(14)} color={colors.brown200} />
-                <CustomText size="xs" weight="semibold" color="brown200">
-                  {matchedUser.name} {matchedUser.lastname}
-                </CustomText>
-                <CustomText size="xs" color="grey100">
-                  · {filteredClasses.length} clase{filteredClasses.length !== 1 ? 's' : ''}
-                </CustomText>
-              </>
-            ) : (
-              <>
-                <Ionicons name="search-outline" size={rw(14)} color={colors.grey100} />
-                <CustomText size="xs" color="grey100">
-                  Sin clases para esta cédula
-                </CustomText>
-              </>
-            )}
-          </View>
-        )}
-      </View>
+      {/* Chip resultado del filtro */}
+      {isFiltering && (
+        <View style={styles.filterChip}>
+          {matchedUser ? (
+            <>
+              <Ionicons name="person-circle-outline" size={rw(14)} color={colors.brown200} />
+              <CustomText size="xs" weight="semibold" color="brown200">
+                {matchedUser.name} {matchedUser.lastname}
+              </CustomText>
+              <CustomText size="xs" color="grey100">
+                · {filteredClasses.length} clase{filteredClasses.length !== 1 ? 's' : ''}
+              </CustomText>
+            </>
+          ) : (
+            <>
+              <Ionicons name="search-outline" size={rw(14)} color={colors.grey100} />
+              <CustomText size="xs" color="grey100">Sin clases para esta cédula</CustomText>
+            </>
+          )}
+        </View>
+      )}
 
       {isLoading ? (
         <ClassesListSkeleton />
@@ -504,17 +498,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(12), paddingVertical: rh(6),
     borderRadius: borderRadius.full,
   },
-  searchWrapper: {
-    paddingHorizontal: rw(16),
-    paddingTop: rh(4),
-  },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rw(6),
     paddingHorizontal: rw(12),
     paddingVertical: rh(6),
-    marginTop: rh(4),
+    marginHorizontal: rw(16),
+    marginBottom: rh(4),
     backgroundColor: colors.beige100 + '80',
     borderRadius: borderRadius.full,
     alignSelf: 'flex-start',
