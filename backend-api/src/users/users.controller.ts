@@ -134,6 +134,12 @@ export class UsersController {
     return await this.usersService.findAll(status);
   }
 
+  // Debe ir antes de @Get(':id') para que NestJS no lo interprete como un UUID
+  @Get('public/:id')
+  findPublic(@Param('id') id: string) {
+    return this.usersService.findPublic(id);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);

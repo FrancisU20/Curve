@@ -19,6 +19,7 @@ import {
   UpdateRegisterEmailUseCase,
   NotifyNewPasswordUseCase,
   ResetUserPasswordUseCase,
+  FindPublicMemberUseCase,
 } from './application/use-cases';
 
 @Module({
@@ -38,6 +39,7 @@ import {
     UpdateRegisterEmailUseCase,
     NotifyNewPasswordUseCase,
     ResetUserPasswordUseCase,
+    FindPublicMemberUseCase,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],
 })

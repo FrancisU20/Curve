@@ -10,3 +10,4 @@ export { ConfirmForgotPasswordUseCase } from './confirm-forgot-password.use-case
 export { UpdateRegisterEmailUseCase } from './update-register-email.use-case';
 export { NotifyNewPasswordUseCase } from './notify-new-password.use-case';
 export { ResetUserPasswordUseCase } from './reset-user-password.use-case';
+export { FindPublicMemberUseCase } from './find-public-member.use-case';

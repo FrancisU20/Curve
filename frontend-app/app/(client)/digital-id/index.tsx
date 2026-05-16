@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, StyleSheet, Image, Share, Platform } from 'react-native';
+import { View, StyleSheet, Share, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import QRCode from 'react-native-qrcode-svg';
 import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
@@ -12,25 +13,30 @@ import { DigitalIdSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
 import { useAuthStore } from '@/stores/auth.store';
-import { colors, spacing, borderRadius } from '@/theme';
+import { colors, spacing, borderRadius, rw, rh } from '@/theme';
+
+const VERIFY_BASE = 'https://curvexperience.com/verify';
 
 export default function DigitalIdPage() {
   const insets = useSafeAreaInsets();
   const { user } = useAuthStore();
   const { show } = useSnackBar();
 
+  const verifyUrl = user ? `${VERIFY_BASE}/${user.id}` : '';
+
   const handleShare = async () => {
     if (!user) return;
-    const text = `${user.name} ${user.lastname} — Miembro de Curve Pilates Studio\nCédula: ${user.dniNumber}`;
+    const message = `Verificar membresía de ${user.name} ${user.lastname} en Curve Pilates Studio:\n${verifyUrl}`;
+
     if (Platform.OS === 'web') {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Identificación Digital – Curve Pilates', text });
+        await navigator.share({ title: 'Identificación Digital – Curve Pilates', url: verifyUrl, text: message });
       } else {
-        await navigator.clipboard.writeText(text);
-        show('Información copiada al portapapeles', 'info');
+        await navigator.clipboard.writeText(verifyUrl);
+        show('Enlace copiado al portapapeles', 'info');
       }
     } else {
-      await Share.share({ message: text });
+      await Share.share({ message });
     }
   };
 
@@ -52,13 +58,13 @@ export default function DigitalIdPage() {
           <DigitalIdSkeleton />
         ) : (
           <View style={styles.idCard}>
-            {/* Header */}
+            {/* ── Header ── */}
             <View style={styles.cardHeader}>
               <CustomText size="lg" weight="bold" color="white100" align="center">CURVE</CustomText>
               <CustomText size="xs" color="white200" align="center">PILATES STUDIO</CustomText>
             </View>
 
-            {/* Avatar */}
+            {/* ── Avatar ── */}
             <View style={styles.avatarSection}>
               {user.photo ? (
                 <S3Image uri={user.photo} style={styles.avatar} />
@@ -71,7 +77,7 @@ export default function DigitalIdPage() {
               )}
             </View>
 
-            {/* Info */}
+            {/* ── Info ── */}
             <View style={styles.infoSection}>
               <CustomText size="xl" weight="bold" color="black100" align="center">
                 {user.name} {user.lastname}
@@ -104,7 +110,27 @@ export default function DigitalIdPage() {
                   weight="semibold"
                   style={{ color: activePlan ? colors.green200 : colors.red300 }}
                 >
-                  {activePlan ? 'Miembro activo' : 'Sin membresía activa'}
+                  {activePlan ? 'Miembro activa' : 'Sin membresía activa'}
+                </CustomText>
+              </View>
+            </View>
+
+            {/* ── QR Footer ── */}
+            <View style={styles.qrFooter}>
+              <View style={styles.qrBox}>
+                <QRCode
+                  value={verifyUrl}
+                  size={rw(96)}
+                  color={colors.brown400}
+                  backgroundColor={colors.white}
+                />
+              </View>
+              <View style={styles.qrTextBlock}>
+                <CustomText size="xs" weight="semibold" color="white100">
+                  Verificación de membresía
+                </CustomText>
+                <CustomText size="xs" color="white200" style={styles.qrSubtext}>
+                  Escanea el QR para confirmar{'\n'}la membresía activa
                 </CustomText>
               </View>
             </View>
@@ -124,8 +150,8 @@ export default function DigitalIdPage() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white100 },
-  content: { flex: 1, padding: spacing.lg, gap: spacing.lg },
+  container:  { flex: 1, backgroundColor: colors.white100 },
+  content:    { flex: 1, padding: spacing.lg, gap: spacing.lg },
   idCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.xl,
@@ -158,10 +184,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  infoSection: { padding: spacing.lg, gap: spacing.md },
-  divider: { height: 1, backgroundColor: colors.beige100 },
-  infoGrid: { gap: spacing.md },
-  infoCell: { gap: 2 },
+  infoSection:  { padding: spacing.lg, gap: spacing.md },
+  divider:      { height: 1, backgroundColor: colors.beige100 },
+  infoGrid:     { gap: spacing.md },
+  infoCell:     { gap: 2 },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -172,7 +198,25 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     alignSelf: 'center',
   },
-  activeBadge: { backgroundColor: colors.green200 + '15' },
+  activeBadge:   { backgroundColor: colors.green200 + '15' },
   inactiveBadge: { backgroundColor: colors.red300 + '15' },
+
+  // QR footer
+  qrFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rw(14),
+    backgroundColor: colors.brown400,
+    paddingHorizontal: rw(20),
+    paddingVertical: rh(16),
+  },
+  qrBox: {
+    padding: rw(6),
+    backgroundColor: colors.white,
+    borderRadius: rw(8),
+  },
+  qrTextBlock: { flex: 1, gap: rh(4) },
+  qrSubtext:   { lineHeight: rh(16) },
+
   shareBtn: {},
 });

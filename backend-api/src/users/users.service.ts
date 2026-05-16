@@ -7,6 +7,7 @@ import {
   CreateUserUseCase,
   FindAllUsersUseCase,
   FindUserUseCase,
+  FindPublicMemberUseCase,
   LoginUserUseCase,
   RemoveUserUseCase,
   UpdateUserUseCase,
@@ -24,6 +25,7 @@ export class UsersService {
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly findAllUsersUseCase: FindAllUsersUseCase,
     private readonly findUserUseCase: FindUserUseCase,
+    private readonly findPublicMemberUseCase: FindPublicMemberUseCase,
     private readonly updateUserUseCase: UpdateUserUseCase,
     private readonly removeUserUseCase: RemoveUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
@@ -49,6 +51,10 @@ export class UsersService {
 
   async findOne(id: string): Promise<StandardResponse<User>> {
     return this.findUserUseCase.execute(id);
+  }
+
+  async findPublic(id: string) {
+    return this.findPublicMemberUseCase.execute(id);
   }
 
   async update(id: string, updateUserDto: UpdateUserDto): Promise<StandardResponse<User>> {
