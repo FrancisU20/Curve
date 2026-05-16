@@ -7,6 +7,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
+import { ImageCropModal } from '@/components/common/ImageCropModal';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
@@ -143,6 +144,7 @@ export default function PaymentPage() {
   const queryClient  = useQueryClient();
   const { show }     = useSnackBar();
   const [photoUri, setPhotoUri]   = useState<string | null>(null);
+  const [cropUri,  setCropUri]    = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -184,10 +186,9 @@ export default function PaymentPage() {
   const pickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 0.8,
+      quality: 1,
     });
-    if (!result.canceled) setPhotoUri(result.assets[0].uri);
+    if (!result.canceled) setCropUri(result.assets[0].uri);
   };
 
   const handleSubmit = async () => {
@@ -235,6 +236,13 @@ export default function PaymentPage() {
   }
 
   return (
+    <>
+    <ImageCropModal
+      visible={!!cropUri}
+      imageUri={cropUri ?? ''}
+      onCrop={(uri) => { setPhotoUri(uri); setCropUri(null); }}
+      onCancel={() => setCropUri(null)}
+    />
     <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
       <ScrollView
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + rh(24) }]}
@@ -357,6 +365,7 @@ export default function PaymentPage() {
         )}
       </ScrollView>
     </ScreenHeader>
+    </>
   );
 }
 

@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
+import { ImageCropModal } from '@/components/common/ImageCropModal';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userClassService } from '@/services/userClass.service';
@@ -28,19 +29,23 @@ export default function MyAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [cropUri,        setCropUri]        = useState<string | null>(null);
 
   const handlePickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.85,
+      quality: 1,
     });
-    if (result.canceled || !user) return;
+    if (result.canceled) return;
+    setCropUri(result.assets[0].uri);
+  };
 
+  const handleCropDone = async (croppedUri: string) => {
+    setCropUri(null);
+    if (!user) return;
     setUploadingPhoto(true);
     try {
-      const url = await userService.uploadPhoto(result.assets[0].uri, user.dniNumber);
+      const url = await userService.uploadPhoto(croppedUri, user.dniNumber);
       const updated = await userService.update(user.id, { photo: url });
       setUser(updated);
     } catch (e) {
@@ -76,6 +81,14 @@ export default function MyAccountPage() {
   if (!user) return <AppLoading fullScreen />;
 
   return (
+    <>
+    <ImageCropModal
+      visible={!!cropUri}
+      imageUri={cropUri ?? ''}
+      aspect={[1, 1]}
+      onCrop={handleCropDone}
+      onCancel={() => setCropUri(null)}
+    />
     <ScreenHeader title="Mi Cuenta" subtitle="Información de tu perfil" icon="person-circle-outline">
       <ScrollView contentContainerStyle={styles.content}>
         {/* Avatar */}
@@ -149,6 +162,7 @@ export default function MyAccountPage() {
         </TouchableOpacity>
       </ScrollView>
     </ScreenHeader>
+    </>
   );
 }
 
