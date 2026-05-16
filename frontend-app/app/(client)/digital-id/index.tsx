@@ -1,6 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Share, Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, ScrollView, StyleSheet, Share, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
@@ -12,17 +11,15 @@ import { AppLoading } from '@/components/common/AppLoading';
 import { DigitalIdSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
+import { FRONTEND_URL } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { colors, spacing, borderRadius, rw, rh } from '@/theme';
 
-const VERIFY_BASE = 'https://curvexperience.com/verify';
-
 export default function DigitalIdPage() {
-  const insets = useSafeAreaInsets();
   const { user } = useAuthStore();
   const { show } = useSnackBar();
 
-  const verifyUrl = user ? `${VERIFY_BASE}/${user.id}` : '';
+  const verifyUrl = user ? `${FRONTEND_URL}/verify/${user.id}` : '';
 
   const handleShare = async () => {
     if (!user) return;
@@ -51,9 +48,13 @@ export default function DigitalIdPage() {
   if (!user) return <AppLoading fullScreen />;
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+    <View style={styles.container}>
       <CustomAppBar title="Identificación Digital" />
-      <View style={styles.content}>
+      {/* ScrollView evita que el botón quede detrás de la ClientNavBar */}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {isLoading ? (
           <DigitalIdSkeleton />
         ) : (
@@ -141,17 +142,17 @@ export default function DigitalIdPage() {
           label="Compartir identificación"
           onPress={handleShare}
           variant="outline"
-          style={styles.shareBtn}
           icon={<Ionicons name="share-outline" size={18} color={colors.beige200} />}
         />
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container:  { flex: 1, backgroundColor: colors.white100 },
-  content:    { flex: 1, padding: spacing.lg, gap: spacing.lg },
+  container: { flex: 1, backgroundColor: colors.white100 },
+  // paddingBottom: rh(90) cubre la ClientNavBar (rh(74)) + margen extra
+  content:   { padding: spacing.lg, gap: spacing.lg, paddingBottom: rh(90) },
   idCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.xl,
@@ -200,8 +201,6 @@ const styles = StyleSheet.create({
   },
   activeBadge:   { backgroundColor: colors.green200 + '15' },
   inactiveBadge: { backgroundColor: colors.red300 + '15' },
-
-  // QR footer
   qrFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,6 +216,4 @@ const styles = StyleSheet.create({
   },
   qrTextBlock: { flex: 1, gap: rh(4) },
   qrSubtext:   { lineHeight: rh(16) },
-
-  shareBtn: {},
 });

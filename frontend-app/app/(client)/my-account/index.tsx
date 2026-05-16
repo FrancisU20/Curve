@@ -42,13 +42,18 @@ export default function MyAccountPage() {
       setUser(updated);
       setPhotoVersion(v => v + 1);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      Alert.alert('Error', String((e as Error).message ?? e));
     } finally {
       setUploadingPhoto(false);
+      // Libera el blob URL creado por ImageCropModal (solo existe en web)
+      if (Platform.OS === 'web' && uri.startsWith('blob:')) {
+        URL.revokeObjectURL(uri);
+      }
     }
   };
 
   const handlePickPhoto = async () => {
+    if (uploadingPhoto) return; // evita doble-upload si el usuario toca dos veces
     if (Platform.OS !== 'web') {
       // Nativo (iOS / Android): cropper del sistema, instantáneo
       const result = await ImagePicker.launchImageLibraryAsync({
