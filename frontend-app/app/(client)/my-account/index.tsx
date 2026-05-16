@@ -31,6 +31,7 @@ export default function MyAccountPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cropUri,        setCropUri]        = useState<string | null>(null);
   const [cropSize,       setCropSize]       = useState<{ w: number; h: number } | null>(null);
+  const [photoVersion,   setPhotoVersion]   = useState(0);
 
   const handlePickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -51,6 +52,7 @@ export default function MyAccountPage() {
       const url = await userService.uploadPhoto(croppedUri, user.dniNumber);
       const updated = await userService.update(user.id, { photo: url });
       setUser(updated);
+      setPhotoVersion(v => v + 1);
     } catch (e) {
       Alert.alert('Error', (e as Error).message);
     } finally {
@@ -100,7 +102,11 @@ export default function MyAccountPage() {
         <View style={styles.avatarSection}>
           <TouchableOpacity onPress={handlePickPhoto} activeOpacity={0.8} style={styles.avatarWrapper}>
             {user.photo
-              ? <S3Image uri={user.photo} style={styles.avatar} />
+              ? <S3Image
+                  key={photoVersion}
+                  uri={`${user.photo}?v=${photoVersion}`}
+                  style={styles.avatar}
+                />
               : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <CustomText size="2xl" weight="bold" color="white100">
