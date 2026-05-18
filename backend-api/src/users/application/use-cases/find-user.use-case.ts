@@ -20,8 +20,6 @@ export class FindUserUseCase {
       throw new NotFoundException('Usuario no encontrado.');
     }
 
-    delete user.password;
-
     return new StandardResponse<User>(
       true,
       'Usuario encontrado con éxito.',

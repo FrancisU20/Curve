@@ -1,6 +1,5 @@
 import { BadRequestException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
-import { hashPassword } from 'src/common/helpers/password-helper/password-helper';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { SmsService } from 'src/sms/sms.service';
 import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
@@ -103,7 +102,6 @@ export class ConfirmForgotPasswordUseCase {
 
         await this.cognito.adminSetPermanentPassword(user.email, newPassword);
 
-        user.password        = await hashPassword(newPassword);
         user.smsOtp          = null;
         user.smsOtpExpiresAt = null;
         await this.userRepository.save(user);
@@ -111,14 +109,7 @@ export class ConfirmForgotPasswordUseCase {
         return new StandardResponse(true, '¡Contraseña restablecida con éxito!', null, HttpStatus.OK);
       }
 
-      const user = await this.userRepository.findByEmail(email);
-
-      // Normal Cognito email flow
       await this.cognito.confirmForgotPassword(email, code, newPassword);
-      if (user) {
-        user.password = await hashPassword(newPassword);
-        await this.userRepository.save(user);
-      }
       return new StandardResponse(true, '¡Contraseña restablecida con éxito!', null, HttpStatus.OK);
     } catch (error: any) {
       if (error?.status) throw error;

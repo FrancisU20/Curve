@@ -1,7 +1,6 @@
 import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
-import { hashPassword } from 'src/common/helpers/password-helper/password-helper';
 import { UpdateUserDto } from '../../dto/update-user.dto';
 import { User } from '../../entities/user.entity';
 import {
@@ -27,14 +26,8 @@ export class UpdateUserUseCase {
         throw new NotFoundException('Usuario no encontrado.');
       }
 
-      if (updateUserDto.password) {
-        updateUserDto.password = await hashPassword(updateUserDto.password);
-      }
-
       await this.userRepository.updateById(id, updateUserDto);
       const updatedUser = await this.userRepository.findById(id);
-
-      delete updatedUser.password;
 
       return new StandardResponse<User>(
         true,

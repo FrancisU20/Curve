@@ -22,7 +22,6 @@ export class UsersController {
     return await this.usersService.login(
       loginUserDto.email,
       loginUserDto.password,
-      loginUserDto.deviceId,
     );
   }
 

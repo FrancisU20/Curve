@@ -11,7 +11,7 @@ export class LoginUserUseCase {
     private readonly cognito: CognitoService,
   ) {}
 
-  async execute(email: string, password: string, deviceId: string): Promise<StandardResponse<any>> {
+  async execute(email: string, password: string): Promise<StandardResponse<any>> {
     try {
       const user = await this.userRepository.findByEmail(email);
       if (!user) {
@@ -29,7 +29,6 @@ export class LoginUserUseCase {
         );
       }
 
-      delete user.password;
       return new StandardResponse<User>(true, '¡Inicio de sesión exitoso! 🎉', user, HttpStatus.OK);
     } catch (error) {
       const cognitoErrors: Record<string, string> = {

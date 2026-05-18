@@ -5,7 +5,6 @@ import {
 import { HttpStatus } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
-import { hashPassword } from 'src/common/helpers/password-helper/password-helper';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { CreateUserDto } from '../../dto/create-user.dto';
 import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
@@ -58,7 +57,6 @@ export class CreateUserUseCase {
         existingUser.birthdate        = createUserDto.birthdate;
         existingUser.gender           = createUserDto.gender;
         existingUser.photo            = createUserDto.photo ?? existingUser.photo;
-        existingUser.password         = await hashPassword(plainPassword);
         existingUser.smsOtp           = null;
         existingUser.smsOtpExpiresAt  = null;
         const savedUser = await this.userRepository.save(existingUser);
@@ -99,7 +97,6 @@ export class CreateUserUseCase {
 
     // ── Create in DB ────────────────────────────────────────────────────────
     try {
-      createUserDto.password = await hashPassword(plainPassword);
       const newUser   = this.userRepository.create(createUserDto);
       const savedUser = await this.userRepository.save(newUser);
 

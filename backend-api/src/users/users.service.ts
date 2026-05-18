@@ -65,8 +65,8 @@ export class UsersService {
     return this.removeUserUseCase.execute(id);
   }
 
-  async login(email: string, password: string, deviceId: string): Promise<StandardResponse<any>> {
-    return this.loginUserUseCase.execute(email, password, deviceId);
+  async login(email: string, password: string): Promise<StandardResponse<any>> {
+    return this.loginUserUseCase.execute(email, password);
   }
 
   async completeNewPassword(email: string, newPassword: string, session: string) {

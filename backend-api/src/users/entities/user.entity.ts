@@ -20,9 +20,6 @@ export class User {
   @Column({ type: 'varchar', length: 100 })
   lastname: string;
 
-  @Column({ type: 'varchar', length: 255 })
-  password: string;
-
   @Column({ type: 'date' })
   birthdate: Date;
 
@@ -51,9 +48,6 @@ export class User {
     default: 'A',
   })
   status: string;
-
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  deviceId: string;
 
   @Column({ name: 'sms_otp', type: 'varchar', length: 6, nullable: true })
   smsOtp: string | null;

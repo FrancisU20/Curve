@@ -17,7 +17,6 @@ export class FindAllUsersUseCase {
   async execute(status?: string): Promise<StandardResponse<User[]>> {
     try {
       const users = await this.userRepository.findAll(status);
-      users.forEach((user) => { delete user.password; });
       return new StandardResponse<User[]>(true, 'Lista de usuarios obtenida con éxito. 🎉', users, HttpStatus.OK);
     } catch {
       throw new InternalServerErrorException('¡Error listar los usuarios! 😓');
@@ -27,7 +26,6 @@ export class FindAllUsersUseCase {
   async executePaginated(page: number, limit: number, search?: string, status?: string): Promise<StandardResponse<PaginatedUsers>> {
     try {
       const result = await this.userRepository.findPaginated(page, limit, search, status);
-      result.users.forEach((user) => { delete user.password; });
       return new StandardResponse<PaginatedUsers>(true, 'Lista paginada obtenida con éxito.', result, HttpStatus.OK);
     } catch {
       throw new InternalServerErrorException('¡Error al listar los usuarios! 😓');

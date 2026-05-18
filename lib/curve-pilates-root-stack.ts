@@ -351,7 +351,7 @@ export class CurvePilatesRootStack extends Stack {
 
     // Fire every 5 minutes → rate(5 minutes)
     new events.Rule(this, 'CurvePilatesExpirationScheduleRule', {
-      schedule: events.Schedule.rate(Duration.minutes(5)),
+      schedule: events.Schedule.rate(Duration.minutes(30)),
       description: 'Scheduled expiration processor for plans and classes',
     }).addTarget(new targets.LambdaFunction(expirationFunction));
 

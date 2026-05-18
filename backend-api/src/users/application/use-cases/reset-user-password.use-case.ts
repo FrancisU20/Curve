@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
-import { hashPassword } from 'src/common/helpers/password-helper/password-helper';
 import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
 
 const TEMPORARY_PASSWORD = 'Curve1234#';
@@ -55,9 +54,6 @@ export class ResetUserPasswordUseCase {
 
       throw new BadGatewayException('No se pudo resetear la contraseña en Cognito. Intenta de nuevo o contacta soporte.');
     }
-
-    user.password = await hashPassword(TEMPORARY_PASSWORD);
-    await this.userRepository.save(user);
 
     return new StandardResponse(
       true,
