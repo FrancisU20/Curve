@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Animated, ImageResizeMode, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors } from '@/theme';
+import { api } from '@/services/api';
 
 interface Props {
   uri: string;
@@ -8,11 +9,17 @@ interface Props {
   resizeMode?: ImageResizeMode;
 }
 
+function needsPresignedUrl(uri: string): boolean {
+  return uri.startsWith('s3://') ||
+    (uri.startsWith('https://') && uri.includes('.s3.amazonaws.com/'));
+}
+
 export function S3Image({ uri, style, resizeMode = 'cover' }: Props) {
-  const [loaded, setLoaded]     = useState(false);
-  const imgOpacity              = useRef(new Animated.Value(0)).current;
-  const shimmerOpacity          = useRef(new Animated.Value(0.4)).current;
-  const shimmerAnim             = useRef<Animated.CompositeAnimation | null>(null);
+  const [resolvedUri, setResolvedUri] = useState<string | null>(null);
+  const [loaded, setLoaded]           = useState(false);
+  const imgOpacity                    = useRef(new Animated.Value(0)).current;
+  const shimmerOpacity                = useRef(new Animated.Value(0.4)).current;
+  const shimmerAnim                   = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     shimmerAnim.current = Animated.loop(
@@ -25,6 +32,23 @@ export function S3Image({ uri, style, resizeMode = 'cover' }: Props) {
     return () => shimmerAnim.current?.stop();
   }, []);
 
+  useEffect(() => {
+    setLoaded(false);
+    imgOpacity.setValue(0);
+
+    const rawUri = uri.split('?')[0];
+
+    if (!rawUri) return;
+
+    if (needsPresignedUrl(rawUri)) {
+      api.get<string>('/files/signed-url', { params: { uri: rawUri } })
+        .then(res => setResolvedUri(res.data))
+        .catch(() => setResolvedUri(null));
+    } else {
+      setResolvedUri(uri);
+    }
+  }, [uri]);
+
   const handleLoad = () => {
     shimmerAnim.current?.stop();
     setLoaded(true);
@@ -33,17 +57,19 @@ export function S3Image({ uri, style, resizeMode = 'cover' }: Props) {
 
   return (
     <View style={[style as ViewStyle, styles.container]}>
-      {!loaded && (
+      {(!loaded || !resolvedUri) && (
         <Animated.View
           style={[StyleSheet.absoluteFill, styles.shimmer, { opacity: shimmerOpacity }]}
         />
       )}
-      <Animated.Image
-        source={{ uri }}
-        style={[StyleSheet.absoluteFill, { opacity: imgOpacity }]}
-        resizeMode={resizeMode}
-        onLoad={handleLoad}
-      />
+      {resolvedUri && (
+        <Animated.Image
+          source={{ uri: resolvedUri }}
+          style={[StyleSheet.absoluteFill, { opacity: imgOpacity }]}
+          resizeMode={resizeMode}
+          onLoad={handleLoad}
+        />
+      )}
     </View>
   );
 }
