@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Curve Pilates Studio</title>
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+    <link rel="icon" href="/favicon.ico" />
+    <script>
+      // ── Deregister service workers and clear all caches ────────────────────
+      (function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (sw) { sw.unregister(); });
+          });
+        }
+        if ('caches' in window) {
+          caches.keys().then(function (keys) {
+            keys.forEach(function (key) { caches.delete(key); });
+          });
+        }
+
+        // ── Force reload when app version changes ──────────────────────────
+        // Bump APP_VER whenever a deploy contains breaking JS changes.
+        // On first load with a new version: clears stale storage and reloads
+        // so the browser fetches the latest bundle.
+        var APP_VER = '3';
+        try {
+          var stored = localStorage.getItem('_appVer');
+          if (stored !== APP_VER) {
+            localStorage.setItem('_appVer', APP_VER);
+            // Preserve nothing — fresh start
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('auth_user');
+            setTimeout(function () { location.reload(true); }, 50);
+          }
+        } catch (e) { /* localStorage blocked (private mode restrictions) */ }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

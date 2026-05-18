@@ -65,6 +65,13 @@ export const useAuthStore = create<AuthState>((set) => ({
       const token   = await AsyncStorage.getItem('auth_token');
       const userStr = await AsyncStorage.getItem('auth_user');
       if (token && userStr) {
+        // JWT has exactly 3 dot-separated segments — UUID tokens are invalid
+        const isJwt = token.split('.').length === 3;
+        if (!isJwt) {
+          await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
+          set({ storageLoaded: true });
+          return;
+        }
         const raw = JSON.parse(userStr);
         if (raw && typeof raw === 'object') {
           set({ token, user: raw as User });
