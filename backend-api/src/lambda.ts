@@ -240,7 +240,10 @@ async function bootstrap(): Promise<Handler> {
     { logger: ['error', 'warn'] },
   );
 
-  app.enableCors();
+  app.enableCors({
+    origin: ['https://curvexperience.com', 'https://www.curvexperience.com'],
+    credentials: true,
+  });
   app.use(bodyParser.json({ limit: '50mb' }));
   app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
   app.useGlobalInterceptors(new CamelCaseInterceptor(), new LambdaHttpLoggingInterceptor());

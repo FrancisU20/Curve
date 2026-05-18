@@ -21,6 +21,7 @@ import {
 
 export interface CognitoAuthResult {
   authenticated: boolean;
+  accessToken?: string;
   challengeName?: string;
   session?: string;
 }
@@ -63,7 +64,7 @@ export class CognitoService {
       return { authenticated: false, challengeName: 'NEW_PASSWORD_REQUIRED', session: res.Session };
     }
 
-    return { authenticated: true };
+    return { authenticated: true, accessToken: res.AuthenticationResult?.AccessToken };
   }
 
   async completeNewPassword(email: string, newPassword: string, session: string): Promise<void> {

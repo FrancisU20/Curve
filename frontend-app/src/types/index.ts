@@ -52,8 +52,12 @@ export type ConfirmForgotPasswordRequest =
   | { channel: 'email'; email: string; code: string; newPassword: string }
   | { channel: 'sms'; phone: string; code: string; newPassword: string };
 
-// Login returns either the User or a password-change challenge
-export type LoginResponse = User | NewPasswordChallenge;
+export interface LoginSuccessResponse extends User {
+  accessToken: string;
+}
+
+// Login returns either the User (with token) or a password-change challenge
+export type LoginResponse = LoginSuccessResponse | NewPasswordChallenge;
 
 export function isNewPasswordChallenge(r: LoginResponse): r is NewPasswordChallenge {
   return (r as NewPasswordChallenge).challengeName === 'NEW_PASSWORD_REQUIRED';

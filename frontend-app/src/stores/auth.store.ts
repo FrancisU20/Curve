@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '@/services/auth.service';
-import type { User, LoginRequest, LoginResponse } from '@/types';
+import type { User, LoginRequest, LoginResponse, LoginSuccessResponse } from '@/types';
 
 interface AuthState {
   user: User | null;
@@ -33,10 +33,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ isLoading: false });
         return response;
       }
-      const user = response as User;
-      await AsyncStorage.setItem('auth_token', user.id);
+      const { accessToken, ...user } = response as LoginSuccessResponse;
+      await AsyncStorage.setItem('auth_token', accessToken);
       await AsyncStorage.setItem('auth_user', JSON.stringify(user));
-      set({ user, token: user.id, isLoading: false, storageLoaded: true });
+      set({ user: user as User, token: accessToken, isLoading: false, storageLoaded: true });
       return response;
     } catch (e) {
       set({ error: (e as Error).message, isLoading: false });

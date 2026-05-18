@@ -2,6 +2,7 @@ import {
   Controller, Get, Post, Body, Patch, Param, Delete,
   HttpCode, ParseUUIDPipe, Query,
 } from '@nestjs/common';
+import { Public } from 'src/auth/public.decorator';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -11,11 +12,13 @@ import { LoginUserDto } from './dto/login-user.dto';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Public()
   @Post()
   async create(@Body() createUserDto: CreateUserDto) {
     return await this.usersService.create(createUserDto);
   }
 
+  @Public()
   @Post('/login')
   @HttpCode(200)
   async login(@Body() loginUserDto: LoginUserDto) {
@@ -25,6 +28,7 @@ export class UsersController {
     );
   }
 
+  @Public()
   /** Complete the NEW_PASSWORD_REQUIRED Cognito challenge */
   @Post('/complete-new-password')
   @HttpCode(200)
@@ -36,6 +40,7 @@ export class UsersController {
     return await this.usersService.completeNewPassword(email, newPassword, session);
   }
 
+  @Public()
   /** Confirm email OTP after registration */
   @Post('/confirm-email')
   @HttpCode(200)
@@ -46,6 +51,7 @@ export class UsersController {
     return await this.usersService.confirmEmail(email, code);
   }
 
+  @Public()
   /** Resend verification OTP */
   @Post('/resend-confirmation')
   @HttpCode(200)
@@ -53,6 +59,7 @@ export class UsersController {
     return await this.usersService.resendConfirmation(email);
   }
 
+  @Public()
   /** Send registration OTP by SMS if email OTP did not arrive */
   @Post('/send-phone-confirmation')
   @HttpCode(200)
@@ -63,6 +70,7 @@ export class UsersController {
     return await this.usersService.sendPhoneConfirmation(email, phone);
   }
 
+  @Public()
   /** Confirm registration using SMS OTP */
   @Post('/confirm-phone')
   @HttpCode(200)
@@ -73,6 +81,7 @@ export class UsersController {
     return await this.usersService.confirmPhone(email, code);
   }
 
+  @Public()
   /** Change email during registration (before OTP confirmation) + resend OTP */
   @Post('/update-register-email')
   @HttpCode(200)
@@ -84,6 +93,7 @@ export class UsersController {
     return await this.usersService.updateRegisterEmail(oldEmail, newEmail, password);
   }
 
+  @Public()
   /** Step 1 — trigger forgot-password OTP (channel: 'email' | 'sms') */
   @Post('/forgot-password')
   @HttpCode(200)
@@ -95,6 +105,7 @@ export class UsersController {
     return await this.usersService.forgotPassword(email, channel, phone);
   }
 
+  @Public()
   /** Send new-password notification (SMS or email) for NEW_PASSWORD_REQUIRED flow */
   @Post('/notify-new-password')
   @HttpCode(200)
@@ -105,6 +116,7 @@ export class UsersController {
     return await this.usersService.notifyNewPassword(email, channel);
   }
 
+  @Public()
   /** Step 2 — confirm OTP + set new password */
   @Post('/confirm-forgot-password')
   @HttpCode(200)
@@ -133,6 +145,7 @@ export class UsersController {
     return await this.usersService.findAll(status);
   }
 
+  @Public()
   @Get('public/:id')
   findPublic(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findPublic(id);
