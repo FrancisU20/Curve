@@ -5,6 +5,7 @@ import {
   UseInterceptors,
   UploadedFile,
 } from '@nestjs/common';
+import { Public } from 'src/auth/public.decorator';
 import { FileAssetService } from './file-asset.service';
 import { CreateFileAssetDto } from './dto/create-file-asset-dto';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -14,6 +15,7 @@ import { ParseJSONPipe } from 'src/common/pipes/parse-json-pipe';
 export class FileAssetController {
   constructor(private readonly fileAssetService: FileAssetService) {}
 
+  @Public()
   @Post()
   @UseInterceptors(FileInterceptor('file'))
   async create(
