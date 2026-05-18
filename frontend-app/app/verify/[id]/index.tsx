@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CustomText } from '@/components/common/CustomText';
+import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
 import { userService } from '@/services/user.service';
 import { colors, borderRadius, rw, rh } from '@/theme';
@@ -47,7 +48,7 @@ export default function VerifyMemberPage() {
             {/* Avatar */}
             <View style={styles.avatarWrapper}>
               {member.photo ? (
-                <Image source={{ uri: member.photo }} style={styles.avatar} />
+                <S3Image uri={member.photo} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <CustomText size="3xl" weight="bold" color="white100">
