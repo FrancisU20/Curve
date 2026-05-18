@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
@@ -265,7 +266,7 @@ export default function LoginPage() {
       return;
     }
     await AsyncStorage.setItem('saved_email', email);
-    await AsyncStorage.setItem('saved_pwd', password);
+    await SecureStore.setItemAsync('saved_pwd', password);
   };
 
   const handleChallengeComplete = () => {
@@ -287,7 +288,7 @@ export default function LoginPage() {
         return;
       }
       const email = await AsyncStorage.getItem('saved_email');
-      const pwd   = await AsyncStorage.getItem('saved_pwd');
+      const pwd   = await SecureStore.getItemAsync('saved_pwd');
       if (!email || !pwd) {
         show('Inicia sesión manualmente primero', 'info');
         setShowBiometric(false);

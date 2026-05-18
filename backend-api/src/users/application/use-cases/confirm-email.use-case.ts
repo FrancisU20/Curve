@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { SmsService } from 'src/sms/sms.service';
@@ -79,7 +80,7 @@ export class ConfirmEmailUseCase {
       user.phone = normalizedPhone;
 
       const otp = this.sms.generateOtp();
-      user.smsOtp          = otp;
+      user.smsOtp          = await argon2.hash(otp, { memoryCost: 1024, timeCost: 1, parallelism: 1 });
       user.smsOtpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
       await this.userRepository.save(user);
 
@@ -112,7 +113,8 @@ export class ConfirmEmailUseCase {
       if (!user.smsOtpExpiresAt || new Date() > user.smsOtpExpiresAt) {
         throw new BadRequestException('El código ha expirado. Solicita uno nuevo.');
       }
-      if (user.smsOtp !== code) {
+      const otpValid = await argon2.verify(user.smsOtp, code);
+      if (!otpValid) {
         throw new BadRequestException('Código incorrecto. Verifica e intenta de nuevo.');
       }
 

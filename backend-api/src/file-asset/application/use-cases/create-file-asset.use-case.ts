@@ -34,21 +34,24 @@ export class CreateFileAssetUseCase {
       }
 
       const bucket = process.env.AWS_BUCKET_NAME!;
-      const folderPath = createFileAssetDto.path;
+      const safePath = (createFileAssetDto.path ?? '')
+        .replace(/\.\./g, '')
+        .replace(/^\/+/, '')
+        .replace(/\/+$/, '');
       const fileExtension = this.getFileExtension(file.originalname);
       const fileName =
         createFileAssetDto.fileName && createFileAssetDto.fileName.trim()
           ? `${createFileAssetDto.fileName.trim()}.${fileExtension}`
           : `${randomUUID()}.${fileExtension}`;
-      const filePath = `${folderPath}/${fileName}`;
+      const filePath = `${safePath}/${fileName}`;
 
-      await this.objectStorage.uploadPublicObject({
+      await this.objectStorage.uploadObject({
         bucket,
         key: filePath,
         body: file.buffer,
       });
 
-      const publicUrl = `https://${bucket}.s3.amazonaws.com/${filePath}`;
+      const publicUrl = `s3://${bucket}/${filePath}`;
       const newFileAsset = this.fileAssetRepository.create(publicUrl);
       const savedFileAsset = await this.fileAssetRepository.save(newFileAsset);
 

@@ -1,7 +1,7 @@
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');
 
 export interface ObjectStoragePort {
-  uploadPublicObject(params: {
+  uploadObject(params: {
     bucket: string;
     key: string;
     body: Buffer;

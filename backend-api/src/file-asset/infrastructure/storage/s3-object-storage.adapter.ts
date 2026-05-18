@@ -6,7 +6,7 @@ import { ObjectStoragePort } from '../../domain/ports/object-storage.port';
 
 @Injectable()
 export class S3ObjectStorageAdapter implements ObjectStoragePort {
-  async uploadPublicObject(params: {
+  async uploadObject(params: {
     bucket: string;
     key: string;
     body: Buffer;
@@ -16,7 +16,6 @@ export class S3ObjectStorageAdapter implements ObjectStoragePort {
         Bucket: params.bucket,
         Key: params.key,
         Body: params.body,
-        ACL: 'public-read',
       });
 
       await s3Client.send(command);
