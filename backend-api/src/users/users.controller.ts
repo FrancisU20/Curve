@@ -117,6 +117,13 @@ export class UsersController {
   }
 
   @Public()
+  @Post('/refresh-token')
+  @HttpCode(200)
+  async refreshToken(@Body('refreshToken') refreshToken: string) {
+    return this.usersService.refreshToken(refreshToken);
+  }
+
+  @Public()
   /** Step 2 — confirm OTP + set new password */
   @Post('/confirm-forgot-password')
   @HttpCode(200)

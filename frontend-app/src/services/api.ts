@@ -20,24 +20,92 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// ─── Token refresh logic ──────────────────────────────────────────────────────
+
+let isRefreshing = false;
+type QueueItem = { resolve: (token: string) => void; reject: (err: unknown) => void };
+let failedQueue: QueueItem[] = [];
+
+function processQueue(error: unknown, token: string | null = null) {
+  failedQueue.forEach(({ resolve, reject }) => error ? reject(error) : resolve(token!));
+  failedQueue = [];
+}
+
+async function forceLogout() {
+  const { useAuthStore } = await import('@/stores/auth.store');
+  await useAuthStore.getState().logout();
+
+  if (Platform.OS === 'web') {
+    window.location.replace('/login?expired=1');
+  } else {
+    const { router } = await import('expo-router');
+    router.replace({ pathname: '/login', params: { expired: '1' } } as any);
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const data = error.response?.data;
-    const rawMessage = data?.message ?? data?.error ?? error.message;
-    const message = Array.isArray(rawMessage)
-      ? rawMessage.join('\n')
-      : typeof rawMessage === 'string'
-      ? rawMessage
-      : 'Error inesperado. Intenta nuevamente.';
-    return Promise.reject(new Error(message));
-  }
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status !== 401 || originalRequest._retry) {
+      const data = error.response?.data;
+      const rawMessage = data?.message ?? data?.error ?? error.message;
+      const message = Array.isArray(rawMessage)
+        ? rawMessage.join('\n')
+        : typeof rawMessage === 'string'
+        ? rawMessage
+        : 'Error inesperado. Intenta nuevamente.';
+      return Promise.reject(new Error(message));
+    }
+
+    // If already refreshing, queue this request
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        failedQueue.push({ resolve, reject });
+      }).then((token) => {
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        return api(originalRequest);
+      }).catch((err) => Promise.reject(err));
+    }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    try {
+      const refreshToken = await AsyncStorage.getItem('refresh_token');
+
+      if (!refreshToken) {
+        processQueue(error);
+        await forceLogout();
+        return Promise.reject(error);
+      }
+
+      const res = await axios.post(`${BASE_URL}/users/refresh-token`, { refreshToken });
+      const newAccessToken: string = res.data?.data?.accessToken ?? res.data?.accessToken;
+
+      if (!newAccessToken) throw new Error('No access token in refresh response');
+
+      const { useAuthStore } = await import('@/stores/auth.store');
+      await useAuthStore.getState().updateToken(newAccessToken);
+
+      processQueue(null, newAccessToken);
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+      return api(originalRequest);
+    } catch (refreshError) {
+      processQueue(refreshError);
+      await forceLogout();
+      return Promise.reject(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
+  },
 );
 
-/** Compress + resize an image before upload. Max 1200px on longest side, 75% JPEG quality. */
+// ─── Image helpers ────────────────────────────────────────────────────────────
+
 async function compressImage(uri: string): Promise<string> {
   try {
-    // Skip compression for web blob/data URIs that ImageManipulator can't handle
     if (Platform.OS === 'web' && (uri.startsWith('blob:') || uri.startsWith('data:'))) {
       return uri;
     }
@@ -48,14 +116,10 @@ async function compressImage(uri: string): Promise<string> {
     );
     return result.uri;
   } catch {
-    return uri; // fall back to original if manipulation fails
+    return uri;
   }
 }
 
-/**
- * Upload a file to S3 via the /file-asset endpoint.
- * Images are compressed to max 1200px / 75% JPEG before sending.
- */
 export async function uploadFile(
   uri: string,
   folderPath = 'clients-photos',
@@ -64,23 +128,19 @@ export async function uploadFile(
   const compressedUri = await compressImage(uri);
 
   const token    = await AsyncStorage.getItem('auth_token');
-  const filename = 'upload.jpg'; // always JPEG after compression
+  const filename = 'upload.jpg';
   const mimeType = 'image/jpeg';
 
   const formData = new FormData();
 
-  // On web, { uri, name, type } is not a valid Blob — the binary never gets sent.
-  // We must fetch the blob URL / data URI and append the real Blob object.
-  // On native the { uri, name, type } object is understood by the RN FormData polyfill.
   if (Platform.OS === 'web') {
-    const blobRes  = await fetch(compressedUri);
-    const blob     = await blobRes.blob();
+    const blobRes = await fetch(compressedUri);
+    const blob    = await blobRes.blob();
     formData.append('file', blob, filename);
   } else {
     formData.append('file', { uri: compressedUri, name: filename, type: mimeType } as unknown as Blob);
   }
 
-  // The backend expects a JSON string field named "data" with the S3 path
   const s3Path = identifier ? `${folderPath}/${identifier}` : folderPath;
   formData.append('data', JSON.stringify({ path: s3Path }));
 
@@ -99,6 +159,5 @@ export async function uploadFile(
   }
 
   const json = await response.json();
-  // Backend returns { data: { path: "https://..." } }
   return json.data?.path ?? json.path;
 }

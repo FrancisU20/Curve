@@ -29,7 +29,7 @@ export class LoginUserUseCase {
         );
       }
 
-      return new StandardResponse(true, '¡Inicio de sesión exitoso! 🎉', { ...user, accessToken: result.accessToken }, HttpStatus.OK);
+      return new StandardResponse(true, '¡Inicio de sesión exitoso! 🎉', { ...user, accessToken: result.accessToken, refreshToken: result.refreshToken }, HttpStatus.OK);
     } catch (error) {
       const cognitoErrors: Record<string, string> = {
         NotAuthorizedException:    '¡Contraseña incorrecta! 🔑 Verifica e intenta de nuevo.',

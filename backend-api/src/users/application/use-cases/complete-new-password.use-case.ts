@@ -1,21 +1,25 @@
-import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
+import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
 
 @Injectable()
 export class CompleteNewPasswordUseCase {
   constructor(
+    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
   ) {}
 
-  async execute(email: string, newPassword: string, session: string): Promise<StandardResponse<null>> {
+  async execute(email: string, newPassword: string, session: string): Promise<StandardResponse<any>> {
     try {
-      await this.cognito.completeNewPassword(email, newPassword, session);
+      const { accessToken, refreshToken } = await this.cognito.completeNewPassword(email, newPassword, session);
 
-      return new StandardResponse<null>(
+      const user = await this.userRepository.findByEmail(email);
+
+      return new StandardResponse(
         true,
-        '¡Contraseña actualizada! Ahora puedes iniciar sesión.',
-        null,
+        '¡Contraseña actualizada! Iniciando sesión...',
+        { ...user, accessToken, refreshToken },
         HttpStatus.OK,
       );
     } catch (error: any) {

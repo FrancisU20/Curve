@@ -4,7 +4,7 @@ import {
   Platform, TouchableOpacity, Image, ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
@@ -161,7 +161,7 @@ function NewPasswordForm({ challenge, onDone }: {
   onDone: () => void;
 }) {
   const { show } = useSnackBar();
-  const { setLoggedInUser } = useAuthStore();
+  const { setSession } = useAuthStore();
   const [password,       setPassword]       = useState('');
   const [confirm,        setConfirm]        = useState('');
   const [loading,        setLoading]        = useState(false);
@@ -171,8 +171,8 @@ function NewPasswordForm({ challenge, onDone }: {
     if (password !== confirm) { show('Las contraseñas no coinciden', 'error'); return; }
     setLoading(true);
     try {
-      const user = await authService.completeNewPassword(challenge.email, password, challenge.session);
-      await setLoggedInUser(user);
+      const response = await authService.completeNewPassword(challenge.email, password, challenge.session);
+      await setSession(response);
       onDone();
     } catch (e) {
       show((e as Error).message, 'error');
@@ -208,9 +208,16 @@ export default function LoginPage() {
   const router   = useRouter();
   const insets   = useSafeAreaInsets();
   const { width, height } = useResponsive();
-  const { login, isLoading, user, token, error, clearError, setLoggedInUser } = useAuthStore();
+  const { expired } = useLocalSearchParams<{ expired?: string }>();
+  const { login, isLoading, user, token, error, clearError } = useAuthStore();
   const { show } = useSnackBar();
   const isMounted = useRef(true);
+
+  useEffect(() => {
+    if (expired === '1') {
+      show('Tu sesión expiró. Vuelve a iniciar sesión.', 'error');
+    }
+  }, [expired]);
 
   const [biometricType,   setBiometricType]   = useState<BiometricType | null>(null);
   const [showBiometric,   setShowBiometric]   = useState(false);

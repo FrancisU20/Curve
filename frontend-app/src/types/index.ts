@@ -54,6 +54,7 @@ export type ConfirmForgotPasswordRequest =
 
 export interface LoginSuccessResponse extends User {
   accessToken: string;
+  refreshToken: string;
 }
 
 // Login returns either the User (with token) or a password-change challenge

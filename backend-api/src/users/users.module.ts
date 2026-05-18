@@ -20,6 +20,7 @@ import {
   NotifyNewPasswordUseCase,
   ResetUserPasswordUseCase,
   FindPublicMemberUseCase,
+  RefreshTokenUseCase,
 } from './application/use-cases';
 
 @Module({
@@ -40,6 +41,7 @@ import {
     NotifyNewPasswordUseCase,
     ResetUserPasswordUseCase,
     FindPublicMemberUseCase,
+    RefreshTokenUseCase,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],
 })

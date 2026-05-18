@@ -5,7 +5,7 @@ import type {
   ForgotPasswordResponse,
   LoginRequest,
   LoginResponse,
-  User,
+  LoginSuccessResponse,
 } from '@/types';
 
 export const authService = {
@@ -16,9 +16,14 @@ export const authService = {
     return body as User;
   },
 
-  completeNewPassword: async (email: string, newPassword: string, session: string): Promise<User> => {
+  completeNewPassword: async (email: string, newPassword: string, session: string): Promise<LoginSuccessResponse> => {
     const res = await api.post('/users/complete-new-password', { email, newPassword, session });
-    return (res.data.data ?? res.data) as User;
+    return (res.data.data ?? res.data) as LoginSuccessResponse;
+  },
+
+  refreshToken: async (refreshToken: string): Promise<{ accessToken: string }> => {
+    const res = await api.post('/users/refresh-token', { refreshToken });
+    return res.data.data ?? res.data;
   },
 
   confirmEmail: async (email: string, code: string): Promise<void> => {

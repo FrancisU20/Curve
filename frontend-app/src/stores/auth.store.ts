@@ -10,11 +10,20 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   login: (data: LoginRequest) => Promise<LoginResponse | null>;
-  setLoggedInUser: (user: User) => Promise<void>;
+  setSession: (response: LoginSuccessResponse) => Promise<void>;
   logout: () => Promise<void>;
   loadFromStorage: () => Promise<void>;
   setUser: (user: User) => void;
+  updateToken: (accessToken: string) => Promise<void>;
   clearError: () => void;
+}
+
+async function storeSession(response: LoginSuccessResponse) {
+  const { accessToken, refreshToken, ...user } = response;
+  await AsyncStorage.setItem('auth_token',    accessToken);
+  await AsyncStorage.setItem('refresh_token', refreshToken);
+  await AsyncStorage.setItem('auth_user',     JSON.stringify(user));
+  return user as User;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -28,15 +37,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await authService.login(data);
-      // If Cognito returns a challenge, don't log in yet — let the screen handle it
       if ((response as any).challengeName) {
         set({ isLoading: false });
         return response;
       }
-      const { accessToken, ...user } = response as LoginSuccessResponse;
-      await AsyncStorage.setItem('auth_token', accessToken);
-      await AsyncStorage.setItem('auth_user', JSON.stringify(user));
-      set({ user: user as User, token: accessToken, isLoading: false, storageLoaded: true });
+      const user = await storeSession(response as LoginSuccessResponse);
+      set({ user, token: (response as LoginSuccessResponse).accessToken, isLoading: false, storageLoaded: true });
       return response;
     } catch (e) {
       set({ error: (e as Error).message, isLoading: false });
@@ -44,15 +50,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  setLoggedInUser: async (user) => {
-    await AsyncStorage.setItem('auth_token', user.id);
-    await AsyncStorage.setItem('auth_user', JSON.stringify(user));
-    set({ user, token: user.id, storageLoaded: true });
+  setSession: async (response) => {
+    const user = await storeSession(response);
+    set({ user, token: response.accessToken, storageLoaded: true });
   },
 
   logout: async () => {
-    await AsyncStorage.removeItem('auth_token');
-    await AsyncStorage.removeItem('auth_user');
+    await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
     set({ user: null, token: null, storageLoaded: true });
   },
 
@@ -67,8 +71,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
       }
     } catch {
-      await AsyncStorage.removeItem('auth_token');
-      await AsyncStorage.removeItem('auth_user');
+      await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
     } finally {
       set({ storageLoaded: true });
     }
@@ -77,6 +80,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) => {
     AsyncStorage.setItem('auth_user', JSON.stringify(user));
     set({ user });
+  },
+
+  updateToken: async (accessToken) => {
+    await AsyncStorage.setItem('auth_token', accessToken);
+    set({ token: accessToken });
   },
 
   clearError: () => set({ error: null }),

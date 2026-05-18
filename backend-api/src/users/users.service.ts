@@ -17,6 +17,7 @@ import {
   UpdateRegisterEmailUseCase,
   NotifyNewPasswordUseCase,
   ResetUserPasswordUseCase,
+  RefreshTokenUseCase,
 } from './application/use-cases';
 
 @Injectable()
@@ -35,6 +36,7 @@ export class UsersService {
     private readonly updateRegisterEmailUseCase: UpdateRegisterEmailUseCase,
     private readonly notifyNewPasswordUseCase: NotifyNewPasswordUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
+    private readonly refreshTokenUseCase: RefreshTokenUseCase,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
@@ -113,5 +115,9 @@ export class UsersService {
 
   async resetPassword(id: string) {
     return this.resetUserPasswordUseCase.execute(id);
+  }
+
+  async refreshToken(token: string) {
+    return this.refreshTokenUseCase.execute(token);
   }
 }

@@ -3,6 +3,7 @@ import {
   CognitoIdentityProviderClient,
   AdminInitiateAuthCommand,
   AdminRespondToAuthChallengeCommand,
+  InitiateAuthCommand,
   AdminCreateUserCommand,
   AdminSetUserPasswordCommand,
   AdminConfirmSignUpCommand,
@@ -22,6 +23,7 @@ import {
 export interface CognitoAuthResult {
   authenticated: boolean;
   accessToken?: string;
+  refreshToken?: string;
   challengeName?: string;
   session?: string;
 }
@@ -64,11 +66,15 @@ export class CognitoService {
       return { authenticated: false, challengeName: 'NEW_PASSWORD_REQUIRED', session: res.Session };
     }
 
-    return { authenticated: true, accessToken: res.AuthenticationResult?.AccessToken };
+    return {
+      authenticated: true,
+      accessToken:   res.AuthenticationResult?.AccessToken,
+      refreshToken:  res.AuthenticationResult?.RefreshToken,
+    };
   }
 
-  async completeNewPassword(email: string, newPassword: string, session: string): Promise<void> {
-    await this.client.send(
+  async completeNewPassword(email: string, newPassword: string, session: string): Promise<{ accessToken: string; refreshToken: string }> {
+    const res = await this.client.send(
       new AdminRespondToAuthChallengeCommand({
         UserPoolId:     this.poolId,
         ClientId:       this.clientId,
@@ -77,6 +83,21 @@ export class CognitoService {
         ChallengeResponses: { USERNAME: email, NEW_PASSWORD: newPassword },
       }),
     );
+    return {
+      accessToken:  res.AuthenticationResult?.AccessToken  ?? '',
+      refreshToken: res.AuthenticationResult?.RefreshToken ?? '',
+    };
+  }
+
+  async refreshAccessToken(refreshToken: string): Promise<string> {
+    const res = await this.client.send(
+      new InitiateAuthCommand({
+        AuthFlow:       AuthFlowType.REFRESH_TOKEN_AUTH,
+        ClientId:       this.clientId,
+        AuthParameters: { REFRESH_TOKEN: refreshToken },
+      }),
+    );
+    return res.AuthenticationResult?.AccessToken ?? '';
   }
 
   async signUp(email: string, password: string, role: string, dniNumber: string, phone?: string): Promise<void> {
