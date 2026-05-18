@@ -266,7 +266,9 @@ export default function LoginPage() {
       return;
     }
     await AsyncStorage.setItem('saved_email', email);
-    await SecureStore.setItemAsync('saved_pwd', password);
+    if (Platform.OS !== 'web') {
+      await SecureStore.setItemAsync('saved_pwd', password);
+    }
   };
 
   const handleChallengeComplete = () => {
@@ -288,7 +290,7 @@ export default function LoginPage() {
         return;
       }
       const email = await AsyncStorage.getItem('saved_email');
-      const pwd   = await SecureStore.getItemAsync('saved_pwd');
+      const pwd   = Platform.OS !== 'web' ? await SecureStore.getItemAsync('saved_pwd') : null;
       if (!email || !pwd) {
         show('Inicia sesión manualmente primero', 'info');
         setShowBiometric(false);
