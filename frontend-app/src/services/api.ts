@@ -48,7 +48,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    if (error.response?.status !== 401 || originalRequest._retry || originalRequest.url?.includes('/users/login')) {
       const data = error.response?.data;
       const rawMessage = data?.message ?? data?.error ?? error.message;
       const message = Array.isArray(rawMessage)

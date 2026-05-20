@@ -611,7 +611,12 @@ export class CurvePilatesRootStack extends Stack {
         apiFunction,
       ),
       corsPreflight: {
-        allowOrigins: [`https://${frontendDomainName}`, `https://${wwwDomainName}`],
+        allowOrigins: [
+          `https://${frontendDomainName}`,
+          `https://${wwwDomainName}`,
+          'http://localhost:8081',
+          'http://localhost:19006',
+        ],
         allowMethods: [apigatewayv2.CorsHttpMethod.ANY],
         allowHeaders: ['Authorization', 'Content-Type'],
         maxAge: Duration.hours(12),
