@@ -4,8 +4,11 @@ import * as bodyParser from 'body-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const allowedOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',')
+    : ['https://curvexperience.com', 'https://www.curvexperience.com'];
   app.enableCors({
-    origin: ['https://curvexperience.com', 'https://www.curvexperience.com'],
+    origin: allowedOrigins,
     credentials: true,
   });
   app.use(bodyParser.json({ limit: '50mb' }));
