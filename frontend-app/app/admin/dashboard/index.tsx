@@ -403,15 +403,15 @@ export default function AdminDashboardPage() {
     })
     .reduce((acc, p) => acc + p.plan.basePrice, 0);
 
-  // Count booked spots per ClassModel (status 'A' UserClass entries)
+  // Count booked spots per ClassModel (exclude cancelled)
   const bookedByClass = allUserClasses.reduce<Record<string, number>>((acc, uc) => {
-    if (uc.status === 'A' && uc.classModel?.id) {
+    if (uc.status !== 'X' && uc.classModel?.id) {
       acc[uc.classModel.id] = (acc[uc.classModel.id] ?? 0) + 1;
     }
     return acc;
   }, {});
 
-  const bookedTotal = allUserClasses.filter((c) => c.status === 'A').length;
+  const bookedTotal = allUserClasses.filter((c) => c.status !== 'X').length;
   const todayStr    = toLocalDate(now);
   const todayCount  = allClassModels.filter(
     (c) => c.classDate.slice(0, 10) === todayStr
