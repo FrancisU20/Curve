@@ -10,5 +10,6 @@ export { ConfirmForgotPasswordUseCase } from './confirm-forgot-password.use-case
 export { UpdateRegisterEmailUseCase } from './update-register-email.use-case';
 export { NotifyNewPasswordUseCase } from './notify-new-password.use-case';
 export { ResetUserPasswordUseCase } from './reset-user-password.use-case';
+export { SyncUserCognitoUseCase } from './sync-user-cognito.use-case';
 export { FindPublicMemberUseCase } from './find-public-member.use-case';
 export { RefreshTokenUseCase } from './refresh-token.use-case';

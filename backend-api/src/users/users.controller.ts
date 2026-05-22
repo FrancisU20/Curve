@@ -169,6 +169,12 @@ export class UsersController {
     return this.usersService.resetPassword(id);
   }
 
+  @Post(':id/sync-cognito')
+  @HttpCode(200)
+  syncCognito(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.syncCognito(id);
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);

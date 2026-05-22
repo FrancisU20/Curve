@@ -43,6 +43,11 @@ export const userService = {
     return res.data.data ?? res.data;
   },
 
+  syncCognito: async (id: string): Promise<{ synced: boolean }> => {
+    const res = await api.post(`/users/${id}/sync-cognito`);
+    return res.data.data ?? res.data;
+  },
+
   deleteAccount: async (id: string): Promise<void> => {
     await api.delete(`/users/${id}`);
   },

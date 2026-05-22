@@ -17,6 +17,7 @@ import {
   UpdateRegisterEmailUseCase,
   NotifyNewPasswordUseCase,
   ResetUserPasswordUseCase,
+  SyncUserCognitoUseCase,
   RefreshTokenUseCase,
 } from './application/use-cases';
 
@@ -36,6 +37,7 @@ export class UsersService {
     private readonly updateRegisterEmailUseCase: UpdateRegisterEmailUseCase,
     private readonly notifyNewPasswordUseCase: NotifyNewPasswordUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
+    private readonly syncUserCognitoUseCase: SyncUserCognitoUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
   ) {}
 
@@ -115,6 +117,10 @@ export class UsersService {
 
   async resetPassword(id: string) {
     return this.resetUserPasswordUseCase.execute(id);
+  }
+
+  async syncCognito(id: string) {
+    return this.syncUserCognitoUseCase.execute(id);
   }
 
   async refreshToken(token: string) {

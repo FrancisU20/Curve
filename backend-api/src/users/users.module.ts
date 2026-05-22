@@ -19,6 +19,7 @@ import {
   UpdateRegisterEmailUseCase,
   NotifyNewPasswordUseCase,
   ResetUserPasswordUseCase,
+  SyncUserCognitoUseCase,
   FindPublicMemberUseCase,
   RefreshTokenUseCase,
 } from './application/use-cases';
@@ -40,6 +41,7 @@ import {
     UpdateRegisterEmailUseCase,
     NotifyNewPasswordUseCase,
     ResetUserPasswordUseCase,
+    SyncUserCognitoUseCase,
     FindPublicMemberUseCase,
     RefreshTokenUseCase,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },

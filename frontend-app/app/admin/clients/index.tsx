@@ -49,17 +49,20 @@ const EDITABLE_ROLES = ['client', 'promoter', 'admin'] as const;
 
 // ─── UserDetailModal ──────────────────────────────────────────────────────────
 
-function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, resetLoading }: {
+function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onSyncCognito, resetLoading, syncLoading }: {
   user: User;
   onClose: () => void;
   onEdit: () => void;
-  onResetPassword: () => Promise<void>;
+  onResetPassword: () => Promise<unknown>;
   onDelete: () => void;
+  onSyncCognito: () => Promise<unknown>;
   resetLoading?: boolean;
+  syncLoading?: boolean;
 }) {
   const [photoVisible, setPhotoVisible]       = useState(false);
   const [confirmDelete, setConfirmDelete]     = useState(false);
   const [confirmReset, setConfirmReset]       = useState(false);
+  const [confirmSync, setConfirmSync]         = useState(false);
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
@@ -123,6 +126,14 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, res
             </TouchableOpacity>
             <TouchableOpacity style={dm.btnClose} onPress={onClose} activeOpacity={0.8}>
               <CustomText size="sm" weight="semibold" color="brown200">Cerrar</CustomText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[dm.btnSync, syncLoading && { opacity: 0.5 }]}
+              onPress={() => setConfirmSync(true)}
+              disabled={syncLoading}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="sync-outline" size={rw(16)} color={colors.blue200} />
             </TouchableOpacity>
             <TouchableOpacity style={dm.btnDelete} onPress={() => setConfirmDelete(true)} activeOpacity={0.8}>
               <Ionicons name="trash-outline" size={rw(16)} color={colors.red300} />
@@ -189,6 +200,47 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, res
                 >
                   <CustomText size="sm" weight="bold" color="white100">
                     {resetLoading ? 'Procesando...' : 'Resetear'}
+                  </CustomText>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
+
+      {/* Sync Cognito confirm */}
+      {confirmSync && (
+        <Modal visible animationType="fade" transparent onRequestClose={() => setConfirmSync(false)}>
+          <Pressable style={dm.confirmOverlay} onPress={() => setConfirmSync(false)}>
+            <Pressable style={dm.confirmCard} onPress={() => {}}>
+              <Ionicons name="sync-outline" size={rw(36)} color={colors.blue200} />
+              <CustomText size="lg" weight="bold" color="black100" align="center">
+                Sincronizar con Cognito
+              </CustomText>
+              <CustomText size="sm" color="grey100" align="center">
+                Se creará la cuenta de {user.name} {user.lastname} en el sistema de autenticación con la contraseña temporal Curve1234#. El usuario deberá cambiarla al iniciar sesión.
+              </CustomText>
+              <View style={dm.confirmActions}>
+                <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmSync(false)} activeOpacity={0.8}>
+                  <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[dm.confirmSync, syncLoading && { opacity: 0.6 }]}
+                  onPress={async () => {
+                    try {
+                      await onSyncCognito();
+                    } catch {
+                      // onError in the mutation already called show()
+                    } finally {
+                      setConfirmSync(false);
+                      onClose();
+                    }
+                  }}
+                  disabled={syncLoading}
+                  activeOpacity={0.85}
+                >
+                  <CustomText size="sm" weight="bold" color="white100">
+                    {syncLoading ? 'Sincronizando...' : 'Sincronizar'}
                   </CustomText>
                 </TouchableOpacity>
               </View>
@@ -272,6 +324,11 @@ const dm = StyleSheet.create({
     flex: 1, borderWidth: 1.5, borderColor: colors.beige200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
+  btnSync: {
+    width: rw(48), borderWidth: 1.5, borderColor: colors.blue200 + '50',
+    borderRadius: borderRadius.lg, backgroundColor: colors.blue200 + '08',
+    justifyContent: 'center', alignItems: 'center',
+  },
   btnDelete: {
     width: rw(48), borderWidth: 1.5, borderColor: colors.red300 + '50',
     borderRadius: borderRadius.lg, backgroundColor: colors.red300 + '08',
@@ -294,6 +351,10 @@ const dm = StyleSheet.create({
   },
   confirmReset: {
     flex: 1, backgroundColor: colors.brown200,
+    borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
+  },
+  confirmSync: {
+    flex: 1, backgroundColor: colors.blue200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   photoOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', padding: rw(16) },
@@ -503,6 +564,18 @@ export default function AdminClientsPage() {
     onError: (e: Error) => show(e.message, 'error'),
   });
 
+  const syncCognitoMutation = useMutation({
+    mutationFn: (id: string) => userService.syncCognito(id),
+    onSuccess: (data) =>
+      show(
+        data.synced
+          ? 'Usuario sincronizado. Contraseña temporal: Curve1234#'
+          : 'El usuario ya estaba sincronizado con Cognito.',
+        data.synced ? 'success' : 'info',
+      ),
+    onError: (e: Error) => show(e.message, 'error'),
+  });
+
   const handleSearchChange = useCallback((v: string) => {
     setSearch(v);
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -623,7 +696,9 @@ export default function AdminClientsPage() {
           onEdit={() => { setEditUser(detailUser); setDetailUser(null); }}
           onResetPassword={() => resetPasswordMutation.mutateAsync(detailUser.id)}
           onDelete={() => { deleteMutation.mutate(detailUser.id); setDetailUser(null); }}
+          onSyncCognito={() => syncCognitoMutation.mutateAsync(detailUser.id)}
           resetLoading={resetPasswordMutation.isPending}
+          syncLoading={syncCognitoMutation.isPending}
         />
       )}
 
