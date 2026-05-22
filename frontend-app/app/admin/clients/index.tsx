@@ -177,10 +177,11 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, res
                   onPress={async () => {
                     try {
                       await onResetPassword();
+                    } catch {
+                      // onError in the mutation already called show() — fall through
+                    } finally {
                       setConfirmReset(false);
                       onClose();
-                    } catch {
-                      // Error feedback is handled by the mutation toast.
                     }
                   }}
                   disabled={resetLoading}
@@ -498,6 +499,7 @@ export default function AdminClientsPage() {
 
   const resetPasswordMutation = useMutation({
     mutationFn: (id: string) => userService.resetPassword(id),
+    onSuccess: () => show('Contraseña temporal: Curve1234#', 'success'),
     onError: (e: Error) => show(e.message, 'error'),
   });
 
@@ -619,10 +621,7 @@ export default function AdminClientsPage() {
           user={detailUser}
           onClose={() => setDetailUser(null)}
           onEdit={() => { setEditUser(detailUser); setDetailUser(null); }}
-          onResetPassword={async () => {
-            await resetPasswordMutation.mutateAsync(detailUser.id);
-            setTimeout(() => show('Contraseña temporal: Curve1234#', 'success'), 0);
-          }}
+          onResetPassword={() => resetPasswordMutation.mutateAsync(detailUser.id)}
           onDelete={() => { deleteMutation.mutate(detailUser.id); setDetailUser(null); }}
           resetLoading={resetPasswordMutation.isPending}
         />

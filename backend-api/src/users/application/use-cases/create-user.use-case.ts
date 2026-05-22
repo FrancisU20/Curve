@@ -1,6 +1,6 @@
 import {
   ConflictException, Inject, Injectable,
-  InternalServerErrorException,
+  InternalServerErrorException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { HttpStatus } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
@@ -8,6 +8,7 @@ import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/er
 import { CognitoService } from 'src/cognito/cognito.service';
 import { CreateUserDto } from '../../dto/create-user.dto';
 import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import { User } from '../../entities/user.entity';
 
 // PostgreSQL unique/FK constraint codes
 const DB_CONSTRAINT_CODES = new Set(['23505', '23503']);
@@ -61,7 +62,6 @@ export class CreateUserUseCase {
         existingUser.smsOtpExpiresAt  = null;
         const savedUser = await this.userRepository.save(existingUser);
 
-        let cognitoError: string | null = null;
         try {
           await this.cognito.adminDeleteUser(savedUser.email);
           if (otpEnabled) {
@@ -76,19 +76,20 @@ export class CreateUserUseCase {
             );
           }
         } catch (e: any) {
-          cognitoError = e?.message ?? (otpEnabled ? 'Error al reenviar verificación' : 'Error al activar la cuenta');
+          console.error('Cognito re-signup error for existing user:', e.name, e.message);
+          throw new ServiceUnavailableException(
+            otpEnabled
+              ? 'No se pudo reenviar el código de verificación. Por favor, intenta de nuevo en unos minutos.'
+              : 'No se pudo activar la cuenta en el sistema de autenticación. Por favor, intenta de nuevo.',
+          );
         }
 
         return new StandardResponse(
           true,
           otpEnabled
-            ? cognitoError
-              ? `Actualizamos tu cuenta pendiente, pero no pudimos reenviar el código: ${cognitoError}`
-              : 'Actualizamos tu cuenta pendiente. Revisa tu correo para confirmar.'
-            : cognitoError
-            ? `Actualizamos tu cuenta pendiente, pero no pudimos activar la cuenta: ${cognitoError}`
+            ? 'Actualizamos tu cuenta pendiente. Revisa tu correo para confirmar.'
             : 'Cuenta actualizada y activada. Ya puedes iniciar sesión.',
-          { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled, cognitoError },
+          { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled },
           HttpStatus.OK,
         );
       }
@@ -96,52 +97,49 @@ export class CreateUserUseCase {
     }
 
     // ── Create in DB ────────────────────────────────────────────────────────
+    let savedUser: User;
     try {
-      const newUser   = this.userRepository.create(createUserDto);
-      const savedUser = await this.userRepository.save(newUser);
-
-      // ── Register in Cognito. OTP can be disabled globally for automatic signup.
-      let cognitoError: string | null = null;
-      try {
-        if (otpEnabled) {
-          await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
-        } else {
-          await this.cognito.adminCreateConfirmedUser(
-            savedUser.email,
-            plainPassword,
-            savedUser.role,
-            savedUser.dniNumber,
-            savedUser.phone,
-          );
-        }
-      } catch (cognitoErr: any) {
-        cognitoError = cognitoErr?.message ?? (otpEnabled ? 'Error al enviar el correo de verificación' : 'Error al activar la cuenta');
-        console.error('Cognito signUp error:', cognitoErr.name, cognitoErr.message);
-      }
-
-      const message = otpEnabled
-        ? cognitoError
-          ? `Cuenta creada, pero no pudimos enviar el correo: ${cognitoError}`
-          : '¡Cuenta creada! Revisa tu correo para confirmar.'
-        : cognitoError
-        ? `Cuenta creada, pero no pudimos activar la cuenta: ${cognitoError}`
-        : '¡Cuenta creada! Ya puedes iniciar sesión.';
-
-      return new StandardResponse(
-        true,
-        message,
-        { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled, cognitoError },
-        HttpStatus.CREATED,
-      );
+      const newUser = this.userRepository.create(createUserDto);
+      savedUser = await this.userRepository.save(newUser);
     } catch (error: any) {
-      // DB unique/FK constraint
       if (DB_CONSTRAINT_CODES.has(error.code)) {
         throw new ConflictException(handleUniqueConstraintError(error));
       }
-      // Already an HttpException (from the check above)
       if (error.status) throw error;
       console.error('Unexpected error creating user:', error);
       throw new InternalServerErrorException('Error inesperado al crear el usuario.');
     }
+
+    // ── Register in Cognito — failure rolls back the DB user ─────────────────
+    try {
+      if (otpEnabled) {
+        await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+      } else {
+        await this.cognito.adminCreateConfirmedUser(
+          savedUser.email,
+          plainPassword,
+          savedUser.role,
+          savedUser.dniNumber,
+          savedUser.phone,
+        );
+      }
+    } catch (cognitoErr: any) {
+      console.error('Cognito signUp error, rolling back DB user:', cognitoErr.name, cognitoErr.message);
+      await this.userRepository.deleteById(savedUser.id).catch((e) =>
+        console.error('Rollback failed for user', savedUser.id, e),
+      );
+      throw new ServiceUnavailableException(
+        otpEnabled
+          ? 'No se pudo enviar el correo de verificación. Por favor, intenta de nuevo.'
+          : 'No se pudo activar la cuenta en el sistema de autenticación. Por favor, intenta de nuevo.',
+      );
+    }
+
+    return new StandardResponse(
+      true,
+      otpEnabled ? '¡Cuenta creada! Revisa tu correo para confirmar.' : '¡Cuenta creada! Ya puedes iniciar sesión.',
+      { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled },
+      HttpStatus.CREATED,
+    );
   }
 }
