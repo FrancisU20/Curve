@@ -242,7 +242,7 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
     });
   }, [attendees, search]);
 
-  const booked    = attendees.filter((a) => a.status === 'A').length;
+  const booked    = attendees.filter((a) => a.status !== 'X').length;
   const cancelled = attendees.filter((a) => a.status === 'X').length;
 
   return (
@@ -366,7 +366,7 @@ export default function AdminUserClassPage() {
 
   const bookedByClass = useMemo(() =>
     allUserClasses.reduce<Record<string, number>>((acc, uc) => {
-      if (uc.status === 'A' && uc.classModel?.id) {
+      if (uc.status !== 'X' && uc.classModel?.id) {
         acc[uc.classModel.id] = (acc[uc.classModel.id] ?? 0) + 1;
       }
       return acc;
