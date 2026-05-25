@@ -277,7 +277,7 @@ export class CurvePilatesDevStack extends Stack {
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob: https://curvepilates-bucket.s3.amazonaws.com https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
             "font-src 'self' data:",
-            "connect-src 'self' https://607gbpup5b.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com",
+            "connect-src 'self' blob: https://607gbpup5b.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com",
             "media-src 'self' blob:",
             "worker-src blob:",
           ].join('; '),
