@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { UsersNutritionalSheetsService } from './users-nutritional-sheets.service';
 import { CreateUsersNutritionalSheetDto } from './dto/create-users-nutritional-sheet.dto';
@@ -27,8 +28,8 @@ export class UsersNutritionalSheetsController {
   }
 
   @Get()
-  findAll() {
-    return this.usersNutritionalSheetsService.findAll();
+  findAll(@Query('userId') userId?: string) {
+    return this.usersNutritionalSheetsService.findAll(userId);
   }
 
   @Get(':id')

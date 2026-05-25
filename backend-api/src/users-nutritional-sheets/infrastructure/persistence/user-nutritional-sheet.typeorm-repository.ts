@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from 'src/users/entities/user.entity';
-import { UpdateUsersNutritionalSheetDto } from '../../dto/update-users-nutritional-sheet.dto';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
 import { UserNutritionalSheetRepositoryPort } from '../../domain/ports/user-nutritional-sheet.repository.port';
 
@@ -29,8 +28,12 @@ export class UserNutritionalSheetTypeOrmRepository
     return this.userNutritionalSheetRepository.save(sheet);
   }
 
-  findAll(): Promise<UserNutritionalSheet[]> {
-    return this.userNutritionalSheetRepository.find();
+  findAll(userId?: string): Promise<UserNutritionalSheet[]> {
+    return this.userNutritionalSheetRepository.find({
+      where: userId ? { user: { id: userId } } : {},
+      relations: ['user'],
+      order: { createdAt: 'DESC' },
+    });
   }
 
   findLatestByUserId(userId: string): Promise<UserNutritionalSheet | null> {
@@ -52,16 +55,8 @@ export class UserNutritionalSheetTypeOrmRepository
     return this.userNutritionalSheetRepository.findOne({ where: { id } });
   }
 
-  async updateById(
-    id: string,
-    updateDto: UpdateUsersNutritionalSheetDto,
-  ): Promise<void> {
-    // Only update mapped columns — userId is a relation, not a direct column
-    const updateData: Partial<UserNutritionalSheet> = {};
-    if (updateDto.userNutritionalData !== undefined) {
-      updateData.userNutritionalData = updateDto.userNutritionalData;
-    }
-    await this.userNutritionalSheetRepository.update(id, updateData);
+  async updateById(id: string, changes: Partial<UserNutritionalSheet>): Promise<void> {
+    await this.userNutritionalSheetRepository.update(id, changes);
   }
 
   async deleteById(id: string): Promise<void> {

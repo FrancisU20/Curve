@@ -1,10 +1,11 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
-import { Between, FindOptionsWhere } from 'typeorm';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 import { UsersPlan } from '../../entities/users-plan.entity';
 import {
   USERS_PLAN_REPOSITORY,
+  UsersPlanFilters,
   UsersPlanRepositoryPort,
 } from '../../domain/ports/users-plan.repository.port';
 
@@ -16,30 +17,22 @@ export class FindAllUsersPlansUseCase {
   ) {}
 
   async execute(
-    status?: 'A' | 'I' | 'C',
+    status?: UserPlanStatus,
     startDate?: string,
     endDate?: string,
     userId?: string,
   ): Promise<StandardResponse<UsersPlan[]>> {
     try {
-      const queryFilters: FindOptionsWhere<UsersPlan> = {};
+      const filters: UsersPlanFilters = {};
 
-      if (status && !['A', 'I', 'C'].includes(status)) {
+      if (status && !Object.values(UserPlanStatus).includes(status)) {
         throw new BadRequestException('¡El estado proporcionado no es válido! 😅');
       }
 
-      if (status) {
-        queryFilters.status = status;
-      }
+      if (status) filters.status = status;
 
       if (userId) {
-        const userExists = await this.usersPlanRepository.findUserById(userId);
-
-        if (!userExists) {
-          throw new NotFoundException('¡El usuario no dispone de planes! 😅');
-        }
-
-        queryFilters.user = { id: userId };
+        filters.userId = userId;
       }
 
       if (startDate && isNaN(new Date(startDate).getTime())) {
@@ -55,33 +48,13 @@ export class FindAllUsersPlansUseCase {
       }
 
       if (startDate || endDate) {
-        const start = startDate
-          ? new Date(startDate + 'T00:00:00.000Z')
-          : new Date(0);
-        const end = endDate ? new Date(endDate + 'T23:59:59.999Z') : new Date();
-        queryFilters.planStart = Between(
-          start.toISOString().slice(0, 10),
-          end.toISOString().slice(0, 10),
-        ) as any;
+        const start = startDate ? new Date(startDate + 'T00:00:00.000Z') : new Date(0);
+        const end   = endDate   ? new Date(endDate   + 'T23:59:59.999Z') : new Date();
+        filters.planStartFrom = start.toISOString().slice(0, 10);
+        filters.planStartTo   = end.toISOString().slice(0, 10);
       }
 
-      const usersPlans = await this.usersPlanRepository.findAll(queryFilters);
-
-      if (!usersPlans.length && !userId) {
-        const statusString =
-          status == 'A'
-            ? 'activos'
-            : status == 'I'
-              ? 'inactivos'
-              : status == 'C'
-                ? 'completados'
-                : '';
-        throw new NotFoundException('¡No se encontraron planes ' + statusString + '!');
-      }
-
-      if (!usersPlans.length && userId) {
-        throw new NotFoundException('¡No se encontraron planes ! 😅');
-      }
+      const usersPlans = await this.usersPlanRepository.findAll(filters);
 
       return new StandardResponse<UsersPlan[]>(
         true,
@@ -90,10 +63,7 @@ export class FindAllUsersPlansUseCase {
         200,
       );
     } catch (error) {
-      if (
-        error instanceof BadRequestException ||
-        error instanceof NotFoundException
-      ) throw error;
+      if (error instanceof BadRequestException) throw error;
       AppLogger.error('Error al obtener los UsersPlans', error);
       throw new InternalServerErrorException('¡Hubo un error al obtener los planes de usuarios! 😓');
     }

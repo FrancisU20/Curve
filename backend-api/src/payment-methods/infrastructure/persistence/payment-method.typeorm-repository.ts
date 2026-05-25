@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreatePaymentMethodDto } from '../../dto/create-payment-method.dto';
-import { UpdatePaymentMethodDto } from '../../dto/update-payment-method.dto';
 import { PaymentMethod } from '../../entities/payment-method.entity';
 import { PaymentMethodRepositoryPort } from '../../domain/ports/payment-method.repository.port';
 
@@ -15,7 +13,7 @@ export class PaymentMethodTypeOrmRepository
     private readonly repository: Repository<PaymentMethod>,
   ) {}
 
-  create(paymentMethod: CreatePaymentMethodDto): PaymentMethod {
+  create(paymentMethod: Partial<PaymentMethod>): PaymentMethod {
     return this.repository.create(paymentMethod);
   }
 
@@ -31,10 +29,7 @@ export class PaymentMethodTypeOrmRepository
     return this.repository.findOne({ where: { id } });
   }
 
-  update(
-    paymentMethod: PaymentMethod,
-    changes: UpdatePaymentMethodDto,
-  ): Promise<PaymentMethod> {
+  update(paymentMethod: PaymentMethod, changes: Partial<PaymentMethod>): Promise<PaymentMethod> {
     return this.repository.save({ ...paymentMethod, ...changes });
   }
 

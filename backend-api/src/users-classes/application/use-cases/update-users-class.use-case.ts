@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { Class } from 'src/classes/entities/class.entity';
 import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
 import { AppLogger } from 'src/common/logging/app-logger';
+import { UserClassStatus, UserPlanStatus } from 'src/common/constants/status.enum';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateUsersClassDto } from '../../dto/update-users-class.dto';
 import { UserClass } from '../../entities/users-class.entity';
@@ -43,8 +44,8 @@ export class UpdateUsersClassUseCase {
         throw new NotFoundException('Reserva no encontrada.');
       }
 
-      if (dto.status === 'X') {
-        if (booking.status !== 'A') {
+      if (dto.status === UserClassStatus.CANCELLED) {
+        if (booking.status !== UserClassStatus.SCHEDULED) {
           throw new BadRequestException('Solo se pueden cancelar clases con estado activo.');
         }
 
@@ -56,7 +57,7 @@ export class UpdateUsersClassUseCase {
         // Solo se restaura el crédito si la clienta tiene un plan activo
         // Si el plan es 'C' (completado/expirado), ese plan está cerrado
         const activePlan = await plansRepo.findOne({
-          where: { user: { id: booking.user.id }, status: 'A' },
+          where: { user: { id: booking.user.id }, status: UserPlanStatus.ACTIVE },
           lock: { mode: 'pessimistic_write' },
         });
 

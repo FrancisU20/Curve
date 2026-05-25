@@ -10,7 +10,16 @@ def lambda_handler(event, context):
     if not secret_value:
         raise ValueError('Missing required environment variable EXPIRATION_SECRET')
 
-    secret_data = json.loads(secret_value)
+    try:
+        secret_data = json.loads(secret_value)
+    except json.JSONDecodeError as e:
+        raise ValueError(f'Invalid JSON in EXPIRATION_SECRET: {e}')
+
+    required_keys = {'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_PORT'}
+    missing = required_keys - set(secret_data.keys())
+    if missing:
+        raise ValueError(f'Missing keys in EXPIRATION_SECRET: {missing}')
+
     conn = None
 
     try:
@@ -21,6 +30,7 @@ def lambda_handler(event, context):
             password=secret_data["DB_PASSWORD"],
             port=int(secret_data["DB_PORT"]),
             ssl_context=True,
+            timeout=5,
         )
 
         now = datetime.utcnow() - timedelta(hours=5)

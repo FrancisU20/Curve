@@ -17,7 +17,7 @@ export class UpdatePlanUseCase {
   async execute(
     id: string,
     updatePlanDto: UpdatePlanDto,
-  ): Promise<StandardResponse<Plan[]>> {
+  ): Promise<StandardResponse<Plan>> {
     try {
       const plan = await this.planRepository.findById(id);
 
@@ -27,10 +27,10 @@ export class UpdatePlanUseCase {
 
       const updatedPlan = await this.planRepository.update(plan, updatePlanDto);
 
-      return new StandardResponse<Plan[]>(
+      return new StandardResponse<Plan>(
         true,
         '¡Plan actualizado! 🎉',
-        [updatedPlan],
+        updatedPlan,
         200,
       );
     } catch (error) {

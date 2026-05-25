@@ -12,6 +12,7 @@ import { UsersClassesService } from './users-classes.service';
 import { CreateUsersClassDto } from './dto/create-users-class.dto';
 import { UpdateUsersClassDto } from './dto/update-users-class.dto';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserClassStatus } from 'src/common/constants/status.enum';
 
 @Controller('users-classes')
 export class UsersClassesController {
@@ -26,7 +27,7 @@ export class UsersClassesController {
   async findAll(
     @Query('userId')  userId?:  string,
     @Query('classId') classId?: string,
-    @Query('status')  status?:  'A' | 'C' | 'X',
+    @Query('status')  status?:  UserClassStatus,
     @Query('startAt') startAt?: string,
   ): Promise<StandardResponse<any>> {
     return await this.usersClassesService.findAll(userId, status, startAt, classId);

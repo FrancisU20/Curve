@@ -12,6 +12,7 @@ import { UsersPlansService } from './users-plans.service';
 import { CreateUsersPlanDto } from './dto/create-users-plan.dto';
 import { UpdateUsersPlanDto } from './dto/update-users-plan.dto';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 
 @Controller('users-plans')
 export class UsersPlansController {
@@ -24,7 +25,7 @@ export class UsersPlansController {
 
   @Get()
   async findAll(
-    @Query('status') status?: 'A' | 'I' | 'C',
+    @Query('status') status?: UserPlanStatus,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('userId') userId?: string,

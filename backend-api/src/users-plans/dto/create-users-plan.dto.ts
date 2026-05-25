@@ -8,6 +8,7 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 
 export class CreateUsersPlanDto {
   @IsUUID()
@@ -35,6 +36,6 @@ export class CreateUsersPlanDto {
   paymentPhoto: string; // Foto del comprobante de pago
 
   @IsOptional()
-  @IsEnum(['A', 'I', 'C'])
-  status?: 'A' | 'I' | 'C';
+  @IsEnum(UserPlanStatus)
+  status?: UserPlanStatus;
 }

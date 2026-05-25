@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 import { CreateUsersPlanDto } from '../../dto/create-users-plan.dto';
 import { UsersPlan } from '../../entities/users-plan.entity';
 import {
@@ -29,7 +30,7 @@ export class CreateUsersPlanUseCase {
 
       const activePlan = await this.usersPlanRepository.findByUserIdAndStatus(
         createUsersPlanDto.userId,
-        'A',
+        UserPlanStatus.ACTIVE,
       );
       if (activePlan) {
         throw new BadRequestException('¡El usuario ya tiene un plan activo! 😅');
@@ -37,7 +38,7 @@ export class CreateUsersPlanUseCase {
 
       const inactivePlan = await this.usersPlanRepository.findByUserIdAndStatus(
         createUsersPlanDto.userId,
-        'I',
+        UserPlanStatus.INACTIVE,
       );
       if (inactivePlan) {
         throw new BadRequestException('¡El usuario tiene un plan en proceso de activación, no se puede crear otro! 😅');
@@ -60,11 +61,11 @@ export class CreateUsersPlanUseCase {
       }
 
       const newUsersPlan = this.usersPlanRepository.create(
-        createUsersPlanDto,
         user,
         plan,
         currentDate,
         planEndDate,
+        createUsersPlanDto.paymentPhoto ?? null,
       );
       const savedPlan = await this.usersPlanRepository.save(newUsersPlan);
       const fullUsersPlan =

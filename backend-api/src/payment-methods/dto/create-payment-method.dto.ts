@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, IsIn } from 'class-validator';
+import { IsNotEmpty, IsString, IsIn, IsEnum } from 'class-validator';
+import { PaymentMethodStatus } from 'src/common/constants/status.enum';
 
 export class CreatePaymentMethodDto {
   @IsNotEmpty()
@@ -10,9 +11,8 @@ export class CreatePaymentMethodDto {
   paymentType: 'Transferencia' | 'Tarjeta de Crédito' | 'Efectivo'; // Tipo de pago
 
   @IsNotEmpty()
-  @IsString()
-  @IsIn(['A', 'I'], {
+  @IsEnum(PaymentMethodStatus, {
     message: 'El estado debe ser: A o I.',
   })
-  status: 'A' | 'I'; // Estado del método de pago
+  status: PaymentMethodStatus;
 }

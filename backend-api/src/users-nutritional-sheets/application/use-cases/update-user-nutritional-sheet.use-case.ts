@@ -25,7 +25,9 @@ export class UpdateUserNutritionalSheetUseCase {
         throw new NotFoundException('¡No se encontró la ficha nutricional del cliente! 😱');
       }
 
-      await this.repository.updateById(id, updateUsersNutritionalSheetDto);
+      await this.repository.updateById(id, {
+        userNutritionalData: updateUsersNutritionalSheetDto.userNutritionalData,
+      });
       const updatedUserNutritionalSheet = await this.repository.findById(id);
       return new StandardResponse<UserNutritionalSheet>(
         true,

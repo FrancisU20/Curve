@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
+import { AWS_REGION } from 'src/common/config/aws.config';
+import { toE164Ecuador } from 'src/common/helpers/phone.helper';
 
 const MS_DOMAINS = new Set([
   'hotmail.com', 'hotmail.es', 'hotmail.co.uk', 'hotmail.com.ar', 'hotmail.com.mx',
@@ -11,7 +13,7 @@ const MS_DOMAINS = new Set([
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
-  private readonly sns = new SNSClient({ region: process.env.AWS_REGION ?? 'us-east-2' });
+  private readonly sns = new SNSClient({ region: AWS_REGION });
 
   isMicrosoftEmail(email: string): boolean {
     const domain = email.split('@')[1]?.toLowerCase();
@@ -23,9 +25,7 @@ export class SmsService {
   }
 
   formatPhone(phone: string): string {
-    if (phone.startsWith('+')) return phone;
-    if (phone.startsWith('0')) return '+593' + phone.slice(1);
-    return phone;
+    return toE164Ecuador(phone);
   }
 
   maskPhone(phone: string): string {

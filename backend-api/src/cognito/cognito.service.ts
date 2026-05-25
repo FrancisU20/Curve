@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AWS_REGION } from 'src/common/config/aws.config';
+import { toE164Ecuador } from 'src/common/helpers/phone.helper';
 import {
   CognitoIdentityProviderClient,
   AdminInitiateAuthCommand,
@@ -40,16 +42,19 @@ export type CognitoUserStatus =
 
 @Injectable()
 export class CognitoService {
-  private readonly client = new CognitoIdentityProviderClient({
-    region: process.env.AWS_REGION ?? 'us-east-2',
-  });
+  private readonly client = new CognitoIdentityProviderClient({ region: AWS_REGION });
   private readonly logger = new Logger(CognitoService.name);
 
-  private get poolId(): string {
-    return process.env.COGNITO_USER_POOL_ID!;
-  }
-  private get clientId(): string {
-    return process.env.COGNITO_CLIENT_ID!;
+  private readonly poolId: string;
+  private readonly clientId: string;
+
+  constructor() {
+    const poolId   = process.env.COGNITO_USER_POOL_ID;
+    const clientId = process.env.COGNITO_CLIENT_ID;
+    if (!poolId)   throw new Error('Missing env var: COGNITO_USER_POOL_ID');
+    if (!clientId) throw new Error('Missing env var: COGNITO_CLIENT_ID');
+    this.poolId   = poolId;
+    this.clientId = clientId;
   }
 
   async signIn(email: string, password: string): Promise<CognitoAuthResult> {
@@ -97,7 +102,9 @@ export class CognitoService {
         AuthParameters: { REFRESH_TOKEN: refreshToken },
       }),
     );
-    return res.AuthenticationResult?.AccessToken ?? '';
+    const accessToken = res.AuthenticationResult?.AccessToken;
+    if (!accessToken) throw new Error('Token refresh failed: no AccessToken in Cognito response');
+    return accessToken;
   }
 
   async signUp(email: string, password: string, role: string, dniNumber: string, phone?: string): Promise<void> {
@@ -227,8 +234,12 @@ export class CognitoService {
       await this.client.send(
         new AdminDeleteUserCommand({ UserPoolId: this.poolId, Username: email }),
       );
-    } catch (e: any) {
-      if (e.name !== 'UserNotFoundException') throw e;
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UserNotFoundException') {
+        this.logger.warn(`adminDeleteUser: user not found in Cognito — ${email}`);
+        return;
+      }
+      throw e;
     }
   }
 
@@ -238,8 +249,8 @@ export class CognitoService {
         new AdminGetUserCommand({ UserPoolId: this.poolId, Username: email }),
       );
       return true;
-    } catch (e: any) {
-      if (e.name === 'UserNotFoundException') return false;
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UserNotFoundException') return false;
       throw e;
     }
   }
@@ -250,8 +261,8 @@ export class CognitoService {
         new AdminGetUserCommand({ UserPoolId: this.poolId, Username: email }),
       );
       return (res.UserStatus as CognitoUserStatus | undefined) ?? null;
-    } catch (e: any) {
-      if (e.name === 'UserNotFoundException') return null;
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UserNotFoundException') return null;
       throw e;
     }
   }
@@ -284,10 +295,6 @@ export class CognitoService {
   }
 
   private formatPhone(phone: string): string {
-    const value = phone.trim().replace(/\s/g, '');
-    if (value.startsWith('+')) return value;
-    if (value.startsWith('0')) return `+593${value.slice(1)}`;
-    if (value.startsWith('593')) return `+${value}`;
-    return value;
+    return toE164Ecuador(phone);
   }
 }

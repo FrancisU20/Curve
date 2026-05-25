@@ -1,0 +1,98 @@
+name: Deploy — Dev
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch: # permite lanzar manualmente desde GitHub Actions
+
+env:
+  AWS_REGION: us-east-2
+  NODE_VERSION: '22'
+
+jobs:
+  deploy-dev:
+    name: Build & Deploy dev stack
+    runs-on: ubuntu-latest
+
+    steps:
+      # ─── Checkout ─────────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ─── Node.js ──────────────────────────────────────────────────────────────
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # ─── AWS credentials ──────────────────────────────────────────────────────
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ env.AWS_REGION }}
+
+      # ─── CDK + root deps ──────────────────────────────────────────────────────
+      - name: Install CDK / root dependencies
+        run: npm ci
+
+      # ─── Backend ──────────────────────────────────────────────────────────────
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend-api
+
+      - name: Build backend (NestJS)
+        run: npm run build
+        working-directory: backend-api
+
+      # ─── Phase 1: deploy backend stack (Lambda + API GW + Cognito) ────────────
+      # Usamos --outputs-file para capturar el endpoint del API GW dev.
+      - name: CDK deploy — backend (Phase 1)
+        run: |
+          npx cdk deploy CurvePilatesDevStack \
+            --app "npx ts-node bin/curve-pilates-dev.ts" \
+            --require-approval never \
+            --outputs-file cdk-outputs.json \
+            --exclusively
+
+      # Extraer el endpoint para pasarlo al build del frontend
+      - name: Extract dev API endpoint
+        id: api
+        run: |
+          ENDPOINT=$(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json)
+          echo "DEV_API_ENDPOINT=${ENDPOINT}" >> "$GITHUB_ENV"
+          echo "url=${ENDPOINT}" >> "$GITHUB_OUTPUT"
+
+      # ─── Frontend ─────────────────────────────────────────────────────────────
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend-app
+
+      - name: Build frontend (Expo web)
+        run: npx expo export --platform web
+        working-directory: frontend-app
+        env:
+          EXPO_PUBLIC_API_URL:     ${{ env.DEV_API_ENDPOINT }}
+          EXPO_PUBLIC_OTP_ENABLED: 'false'
+
+      # ─── Phase 2: deploy frontend (S3 + CloudFront) ───────────────────────────
+      # El dev stack detecta que frontend-app/dist existe y lo despliega.
+      - name: CDK deploy — frontend (Phase 2)
+        run: |
+          npx cdk deploy CurvePilatesDevStack \
+            --app "npx ts-node bin/curve-pilates-dev.ts" \
+            --require-approval never \
+            --outputs-file cdk-outputs.json
+
+      # ─── Summary ──────────────────────────────────────────────────────────────
+      - name: Print dev URLs
+        run: |
+          echo "## Dev deploy completado 🚀" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Recurso | URL |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---------|-----|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| API Gateway | $(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Frontend (CloudFront) | $(jq -r '.CurvePilatesDevStack.DevFrontendUrl' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Cognito Pool ID | $(jq -r '.CurvePilatesDevStack.DevUserPoolId' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
