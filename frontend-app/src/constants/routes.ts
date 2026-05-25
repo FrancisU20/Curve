@@ -17,6 +17,10 @@ export const ROUTES = {
 
   // Admin
   ADMIN_DASHBOARD:    '/admin/dashboard',
+
+  // Error screens
+  UNAUTHORIZED:       '/unauthorized',
+  NOT_FOUND:          '/+not-found',
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
