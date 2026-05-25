@@ -324,8 +324,8 @@ export class CurvePilatesDevStack extends Stack {
                 env: {
                   ...process.env,
                   EXPO_PUBLIC_OTP_ENABLED: otpEnabled,
-                  // Dev apunta al endpoint del API GW de dev (se inyecta en CI)
-                  EXPO_PUBLIC_API_URL: process.env.DEV_API_ENDPOINT ?? '',
+                  EXPO_PUBLIC_API_URL:      process.env.DEV_API_ENDPOINT ?? '',
+                  EXPO_PUBLIC_FRONTEND_URL: process.env.DEV_FRONTEND_URL ?? '',
                 },
               });
               fs.cpSync(path.join(appPath, 'dist'), outputDir, { recursive: true });

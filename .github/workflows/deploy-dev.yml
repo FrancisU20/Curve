@@ -60,11 +60,13 @@ jobs:
             --exclusively
 
       # Extraer el endpoint para pasarlo al build del frontend
-      - name: Extract dev API endpoint
+      - name: Extract dev endpoints
         id: api
         run: |
           ENDPOINT=$(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json)
+          FRONTEND=$(jq -r '.CurvePilatesDevStack.DevFrontendUrl' cdk-outputs.json)
           echo "DEV_API_ENDPOINT=${ENDPOINT}" >> "$GITHUB_ENV"
+          echo "DEV_FRONTEND_URL=${FRONTEND}" >> "$GITHUB_ENV"
           echo "url=${ENDPOINT}" >> "$GITHUB_OUTPUT"
 
       # ─── Frontend ─────────────────────────────────────────────────────────────
@@ -76,8 +78,9 @@ jobs:
         run: npx expo export --platform web
         working-directory: frontend-app
         env:
-          EXPO_PUBLIC_API_URL:     ${{ env.DEV_API_ENDPOINT }}
-          EXPO_PUBLIC_OTP_ENABLED: 'false'
+          EXPO_PUBLIC_API_URL:      ${{ env.DEV_API_ENDPOINT }}
+          EXPO_PUBLIC_FRONTEND_URL: ${{ env.DEV_FRONTEND_URL }}
+          EXPO_PUBLIC_OTP_ENABLED:  'false'
 
       # ─── Phase 2: deploy frontend (S3 + CloudFront) ───────────────────────────
       # El dev stack detecta que frontend-app/dist existe y lo despliega.
