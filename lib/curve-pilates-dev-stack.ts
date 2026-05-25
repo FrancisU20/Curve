@@ -268,11 +268,30 @@ export class CurvePilatesDevStack extends Stack {
       originAccessIdentity: frontendOAI,
     });
 
+    const devResponseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(this, 'DevResponseHeadersPolicy', {
+      securityHeadersBehavior: {
+        contentSecurityPolicy: {
+          contentSecurityPolicy: [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https://curvepilates-bucket.s3.amazonaws.com https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
+            "font-src 'self' data:",
+            "connect-src 'self' https://607gbpup5b.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com",
+            "media-src 'self' blob:",
+            "worker-src blob:",
+          ].join('; '),
+          override: true,
+        },
+      },
+    });
+
     const frontendDistribution = new cloudfront.Distribution(this, 'DevFrontendDistribution', {
       defaultBehavior: {
         origin: s3Origin,
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+        responseHeadersPolicy: devResponseHeadersPolicy,
       },
       defaultRootObject: 'index.html',
       errorResponses: [

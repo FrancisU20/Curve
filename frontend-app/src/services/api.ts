@@ -3,8 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-export const BASE_URL     = 'https://api.curvexperience.com';
-export const FRONTEND_URL = 'https://curvexperience.com';
+export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
+export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
 
 export const api = axios.create({
   baseURL: BASE_URL,
