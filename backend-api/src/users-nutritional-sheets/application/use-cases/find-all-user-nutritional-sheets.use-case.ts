@@ -14,9 +14,9 @@ export class FindAllUserNutritionalSheetsUseCase {
     private readonly repository: UserNutritionalSheetRepositoryPort,
   ) {}
 
-  async execute(): Promise<StandardResponse<UserNutritionalSheet[]>> {
+  async execute(userId?: string): Promise<StandardResponse<UserNutritionalSheet[]>> {
     try {
-      const usersNutritionalSheets = await this.repository.findAll();
+      const usersNutritionalSheets = await this.repository.findAll(userId);
       return new StandardResponse<UserNutritionalSheet[]>(
         true,
         '¡Fichas nutricionales encontradas! 🎉',

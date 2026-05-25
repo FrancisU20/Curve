@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateScheduleDto } from '../../dto/create-schedule.dto';
-import { UpdateScheduleDto } from '../../dto/update-schedule.dto';
 import { Schedule } from '../../entities/schedule.entity';
 import { ScheduleRepositoryPort } from '../../domain/ports/schedule.repository.port';
 
@@ -25,10 +23,7 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
     return this.scheduleRepository.findOne({ where: { id } });
   }
 
-  findByStartHourAndDayCategory(
-    startHour: string,
-    dayCategory: CreateScheduleDto['dayCategory'],
-  ): Promise<Schedule | null> {
+  findByStartHourAndDayCategory(startHour: string, dayCategory: 'H' | 'W' | 'S'): Promise<Schedule | null> {
     return this.scheduleRepository.findOne({
       where: {
         startHour,
@@ -37,14 +32,8 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
     });
   }
 
-  update(
-    schedule: Schedule,
-    updateScheduleDto: UpdateScheduleDto,
-  ): Promise<Schedule> {
-    return this.scheduleRepository.save({
-      ...schedule,
-      ...updateScheduleDto,
-    });
+  update(schedule: Schedule, changes: Partial<Schedule>): Promise<Schedule> {
+    return this.scheduleRepository.save({ ...schedule, ...changes });
   }
 
   async deleteById(id: string): Promise<void> {

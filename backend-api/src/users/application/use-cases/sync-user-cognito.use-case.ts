@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
@@ -45,7 +46,7 @@ export class SyncUserCognitoUseCase {
         user.phone,
       );
     } catch (e: any) {
-      console.error('Cognito sync error for user', user.email, e.name, e.message);
+      AppLogger.error('Cognito sync error for user', e, { email: user.email });
       throw new ServiceUnavailableException(
         'No se pudo sincronizar el usuario con Cognito. Verifica los permisos de la Lambda e intenta de nuevo.',
       );

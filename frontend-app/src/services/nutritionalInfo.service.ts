@@ -18,7 +18,8 @@ export const nutritionalInfoService = {
       const raw = Array.isArray(data) ? data[0] : data;
       if (!raw?.id) return null;
       return deserialize(raw);
-    } catch {
+    } catch (e) {
+      console.warn('[nutritionalInfo.getByUser]', e);
       return null;
     }
   },

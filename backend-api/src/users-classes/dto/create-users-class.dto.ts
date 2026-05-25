@@ -1,4 +1,5 @@
 import { IsUUID, IsEnum, IsOptional, IsString } from 'class-validator';
+import { UserClassStatus } from 'src/common/constants/status.enum';
 
 export class CreateUsersClassDto {
   @IsUUID()
@@ -10,6 +11,6 @@ export class CreateUsersClassDto {
   classId: string; // ID de la clase
 
   @IsOptional()
-  @IsEnum(['A', 'C', 'X'])
-  status?: 'A' | 'C' | 'X';
+  @IsEnum(UserClassStatus)
+  status?: UserClassStatus;
 }

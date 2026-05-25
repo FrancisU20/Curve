@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { Between, FindOptionsWhere, Repository } from 'typeorm';
 import { Plan } from 'src/plans/entities/plan.entity';
 import { User } from 'src/users/entities/user.entity';
-import { CreateUsersPlanDto } from '../../dto/create-users-plan.dto';
-import { UpdateUsersPlanDto } from '../../dto/update-users-plan.dto';
 import { UsersPlan } from '../../entities/users-plan.entity';
-import { UsersPlanRepositoryPort } from '../../domain/ports/users-plan.repository.port';
+import { UsersPlanFilters, UsersPlanRepositoryPort } from '../../domain/ports/users-plan.repository.port';
 
 @Injectable()
 export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
@@ -39,21 +37,8 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  create(
-    createUsersPlanDto: CreateUsersPlanDto,
-    user: User,
-    plan: Plan,
-    planStart: Date,
-    planEnd: Date,
-  ): UsersPlan {
-    return this.usersPlansRepository.create({
-      ...createUsersPlanDto,
-      user,
-      plan,
-      planStart,
-      planEnd,
-      paymentPhoto: createUsersPlanDto.paymentPhoto,
-    });
+  create(user: User, plan: Plan, planStart: Date, planEnd: Date, paymentPhoto: string | null): UsersPlan {
+    return this.usersPlansRepository.create({ user, plan, planStart, planEnd, paymentPhoto });
   }
 
   save(usersPlan: Partial<UsersPlan>): Promise<UsersPlan> {
@@ -67,7 +52,13 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  findAll(where: FindOptionsWhere<UsersPlan>): Promise<UsersPlan[]> {
+  findAll(filters: UsersPlanFilters): Promise<UsersPlan[]> {
+    const where: FindOptionsWhere<UsersPlan> = {};
+    if (filters.status) where.status = filters.status as any;
+    if (filters.userId) where.user = { id: filters.userId };
+    if (filters.planStartFrom && filters.planStartTo) {
+      where.planStart = Between(filters.planStartFrom, filters.planStartTo) as any;
+    }
     return this.usersPlansRepository.find({
       where,
       relations: ['user', 'plan'],
@@ -75,24 +66,8 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  update(
-    usersPlan: UsersPlan,
-    updateUsersPlanDto: UpdateUsersPlanDto,
-  ): Promise<UsersPlan> {
-    return this.usersPlansRepository.save({
-      ...usersPlan,
-      ...(updateUsersPlanDto.status && { status: updateUsersPlanDto.status }),
-      ...(updateUsersPlanDto.planId && {
-        plan: { id: updateUsersPlanDto.planId },
-      }),
-      ...(updateUsersPlanDto.planStart && {
-        planStart: updateUsersPlanDto.planStart,
-      }),
-      ...(updateUsersPlanDto.planEnd && {
-        planEnd: updateUsersPlanDto.planEnd,
-      }),
-      updatedAt: new Date(),
-    });
+  update(usersPlan: UsersPlan, changes: Partial<UsersPlan>): Promise<UsersPlan> {
+    return this.usersPlansRepository.save({ ...usersPlan, ...changes, updatedAt: new Date() });
   }
 
   async deleteById(id: string): Promise<void> {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserStatus } from 'src/common/constants/status.enum';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
@@ -45,11 +46,11 @@ export class UsersService {
     return this.createUserUseCase.execute(createUserDto);
   }
 
-  async findAll(status?: string): Promise<StandardResponse<User[]>> {
+  async findAll(status?: UserStatus): Promise<StandardResponse<User[]>> {
     return this.findAllUsersUseCase.execute(status);
   }
 
-  async findPaginated(page: number, limit: number, search?: string, status?: string) {
+  async findPaginated(page: number, limit: number, search?: string, status?: UserStatus) {
     return this.findAllUsersUseCase.executePaginated(page, limit, search, status);
   }
 

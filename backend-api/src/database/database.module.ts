@@ -17,12 +17,12 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         autoLoadEntities: true,
         synchronize: process.env.NODE_ENV !== 'production' && configService.get<string>('DB_SYNCHRONIZE') === 'true',
         migrations: [__dirname + '/migrations/*.{ts,js}'],
-        migrationsRun: false,
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        migrationsRun: true,
+        ssl: process.env.NODE_ENV === 'production'
+          ? true
+          : { rejectUnauthorized: false },
         extra: {
-          max: Number(configService.get<string>('DB_POOL_MAX') ?? 2),
+          max: Number(configService.get<string>('DB_POOL_MAX') ?? 10),
           idleTimeoutMillis: 10000,
           connectionTimeoutMillis: 5000,
         },

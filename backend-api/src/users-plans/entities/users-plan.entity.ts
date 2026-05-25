@@ -1,5 +1,6 @@
 import { Plan } from 'src/plans/entities/plan.entity';
 import { User } from 'src/users/entities/user.entity';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 import {
   Entity,
   Column,
@@ -11,7 +12,7 @@ import {
   Index,
 } from 'typeorm';
 
-@Index('UQ_one_active_plan_per_user', ['user'], { unique: true, where: "status = 'A'" })
+@Index('UQ_one_active_plan_per_user', ['user'], { unique: true, where: `status = '${UserPlanStatus.ACTIVE}'` })
 @Entity('users_plans')
 export class UsersPlan {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID
@@ -43,9 +44,9 @@ export class UsersPlan {
     length: 1,
     name: 'status',
     comment: 'A (Active), I (Inactive), C (Completed)',
-    default: 'I',
+    default: UserPlanStatus.INACTIVE,
   })
-  status: 'A' | 'I' | 'C';
+  status: UserPlanStatus;
 
   @Column({ type: 'varchar', name: 'payment_photo', length: 255 })
   paymentPhoto: string;

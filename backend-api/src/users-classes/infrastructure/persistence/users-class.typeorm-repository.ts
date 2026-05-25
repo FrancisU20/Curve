@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { FindOptionsWhere, MoreThanOrEqual, Repository } from 'typeorm';
 import { UserClass } from '../../entities/users-class.entity';
-import { UsersClassRepositoryPort } from '../../domain/ports/users-class.repository.port';
+import { UsersClassFilters, UsersClassRepositoryPort } from '../../domain/ports/users-class.repository.port';
 
 @Injectable()
 export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
@@ -11,7 +11,18 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
     private readonly usersClassesRepository: Repository<UserClass>,
   ) {}
 
-  findAll(where: FindOptionsWhere<UserClass>): Promise<UserClass[]> {
+  findAll(filters: UsersClassFilters): Promise<UserClass[]> {
+    const where: FindOptionsWhere<UserClass> = {};
+
+    if (filters.userId) where.user = { id: filters.userId };
+    if (filters.status) where.status = filters.status as any;
+
+    if (filters.classId) {
+      where.class = { id: filters.classId };
+    } else if (filters.classDateFrom) {
+      where.class = { classDate: MoreThanOrEqual(filters.classDateFrom) as any };
+    }
+
     return this.usersClassesRepository.find({
       where,
       relations: ['user', 'class', 'class.schedule'],

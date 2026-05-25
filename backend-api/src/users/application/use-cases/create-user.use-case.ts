@@ -1,8 +1,10 @@
 import {
-  ConflictException, Inject, Injectable,
+  ConflictException, HttpException, Inject, Injectable,
   InternalServerErrorException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { HttpStatus } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
+import { toLocalEcuador } from 'src/common/helpers/phone.helper';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
 import { CognitoService } from 'src/cognito/cognito.service';
@@ -17,13 +19,6 @@ function isOtpEnabled(): boolean {
   return process.env.OTP_ENABLED !== 'false';
 }
 
-function normalizeEcuadorPhone(phone: string): string {
-  const value = phone.trim().replace(/\s/g, '');
-  if (value.startsWith('+593')) return `0${value.slice(4)}`;
-  if (value.startsWith('593')) return `0${value.slice(3)}`;
-  return value;
-}
-
 @Injectable()
 export class CreateUserUseCase {
   constructor(
@@ -34,7 +29,7 @@ export class CreateUserUseCase {
   async execute(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
     const plainPassword = createUserDto.password;
     const otpEnabled = isOtpEnabled();
-    createUserDto.phone = normalizeEcuadorPhone(createUserDto.phone);
+    createUserDto.phone = toLocalEcuador(createUserDto.phone);
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────
     const existingUser = await this.userRepository.findByEmail(createUserDto.email);
@@ -76,7 +71,7 @@ export class CreateUserUseCase {
             );
           }
         } catch (e: any) {
-          console.error('Cognito re-signup error for existing user:', e.name, e.message);
+          AppLogger.error('Cognito re-signup error for existing user', e);
           throw new ServiceUnavailableException(
             otpEnabled
               ? 'No se pudo reenviar el código de verificación. Por favor, intenta de nuevo en unos minutos.'
@@ -105,8 +100,8 @@ export class CreateUserUseCase {
       if (DB_CONSTRAINT_CODES.has(error.code)) {
         throw new ConflictException(handleUniqueConstraintError(error));
       }
-      if (error.status) throw error;
-      console.error('Unexpected error creating user:', error);
+      if (error instanceof HttpException) throw error;
+      AppLogger.error('Unexpected error creating user', error);
       throw new InternalServerErrorException('Error inesperado al crear el usuario.');
     }
 
@@ -124,9 +119,9 @@ export class CreateUserUseCase {
         );
       }
     } catch (cognitoErr: any) {
-      console.error('Cognito signUp error, rolling back DB user:', cognitoErr.name, cognitoErr.message);
+      AppLogger.error('Cognito signUp error, rolling back DB user', cognitoErr);
       await this.userRepository.deleteById(savedUser.id).catch((e) =>
-        console.error('Rollback failed for user', savedUser.id, e),
+        AppLogger.error('Rollback failed for user', e, { userId: savedUser.id }),
       );
       throw new ServiceUnavailableException(
         otpEnabled

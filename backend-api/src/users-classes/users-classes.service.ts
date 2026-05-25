@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserClassStatus } from 'src/common/constants/status.enum';
 import { CreateUsersClassDto } from './dto/create-users-class.dto';
 import { UpdateUsersClassDto } from './dto/update-users-class.dto';
 import { UserClass } from './entities/users-class.entity';
@@ -27,7 +28,7 @@ export class UsersClassesService {
 
   async findAll(
     userId?:  string,
-    status?:  'A' | 'C' | 'X',
+    status?:  UserClassStatus,
     startAt?: string,
     classId?: string,
   ): Promise<StandardResponse<UserClass[]>> {

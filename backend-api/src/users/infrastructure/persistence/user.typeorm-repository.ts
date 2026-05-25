@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
-import { CreateUserDto } from '../../dto/create-user.dto';
-import { UpdateUserDto } from '../../dto/update-user.dto';
 import { User } from '../../entities/user.entity';
 import { PaginatedUsers, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import { UserStatus } from 'src/common/constants/status.enum';
 
 @Injectable()
 export class UserTypeOrmRepository implements UserRepositoryPort {
@@ -13,15 +12,15 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  create(createUserDto: CreateUserDto): User {
-    return this.userRepository.create(createUserDto);
+  create(user: Partial<User>): User {
+    return this.userRepository.create(user);
   }
 
   save(user: User): Promise<User> {
     return this.userRepository.save(user);
   }
 
-  findAll(status?: string): Promise<User[]> {
+  findAll(status?: UserStatus): Promise<User[]> {
     if (status) {
       return this.userRepository.find({ where: { status } });
     }
@@ -29,7 +28,7 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     return this.userRepository.find();
   }
 
-  async findPaginated(page: number, limit: number, search?: string, status?: string): Promise<PaginatedUsers> {
+  async findPaginated(page: number, limit: number, search?: string, status?: UserStatus): Promise<PaginatedUsers> {
     const skip = (page - 1) * limit;
 
     const where: any[] = [];
@@ -66,8 +65,8 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     return this.userRepository.findOne({ where: { phone } });
   }
 
-  async updateById(id: string, updateUserDto: UpdateUserDto): Promise<void> {
-    await this.userRepository.update(id, updateUserDto);
+  async updateById(id: string, changes: Partial<User>): Promise<void> {
+    await this.userRepository.update(id, changes);
   }
 
   async deleteById(id: string): Promise<void> {

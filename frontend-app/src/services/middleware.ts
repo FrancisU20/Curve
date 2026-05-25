@@ -41,6 +41,6 @@ export async function guardClassAccess(
 
     return true;
   } catch {
-    return true; // En caso de error de red, dejamos pasar para no bloquear
+    return false;
   }
 }

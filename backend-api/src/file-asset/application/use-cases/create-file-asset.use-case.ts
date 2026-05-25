@@ -22,6 +22,11 @@ export class CreateFileAssetUseCase {
     private readonly objectStorage: ObjectStoragePort,
   ) {}
 
+  private static readonly ALLOWED_MIME_TYPES = new Set([
+    'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+    'application/pdf',
+  ]);
+
   async execute(
     createFileAssetDto: CreateFileAssetDto,
     file: Express.Multer.File,
@@ -31,6 +36,10 @@ export class CreateFileAssetUseCase {
         throw new Error(
           'El archivo subido no es válido, seleccione un nuevo archivo e intente nuevamente. 😢',
         );
+      }
+
+      if (!CreateFileAssetUseCase.ALLOWED_MIME_TYPES.has(file.mimetype)) {
+        throw new Error(`Tipo de archivo no permitido: ${file.mimetype}`);
       }
 
       const bucket = process.env.AWS_BUCKET_NAME!;
@@ -45,15 +54,21 @@ export class CreateFileAssetUseCase {
           : `${randomUUID()}.${fileExtension}`;
       const filePath = `${safePath}/${fileName}`;
 
-      await this.objectStorage.uploadObject({
-        bucket,
-        key: filePath,
-        body: file.buffer,
-      });
-
+      // Persist to DB first so S3 orphans never occur — if S3 fails we delete the record
       const publicUrl = `s3://${bucket}/${filePath}`;
       const newFileAsset = this.fileAssetRepository.create(publicUrl);
       const savedFileAsset = await this.fileAssetRepository.save(newFileAsset);
+
+      try {
+        await this.objectStorage.uploadObject({
+          bucket,
+          key: filePath,
+          body: file.buffer,
+        });
+      } catch (uploadError) {
+        await this.fileAssetRepository.deleteById(savedFileAsset.id);
+        throw uploadError;
+      }
 
       return new StandardResponse<FileAsset>(
         true,

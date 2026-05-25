@@ -52,4 +52,12 @@ export class AppLogger {
       })}`,
     );
   }
+
+  static warn(context: string, message: string, meta?: Record<string, unknown>): void {
+    console.warn(`WARN ${safeJson({ context, message, ...(meta ?? {}) })}`);
+  }
+
+  static log(context: string, message: string, meta?: Record<string, unknown>): void {
+    console.log(`INFO ${safeJson({ context, message, ...(meta ?? {}) })}`);
+  }
 }

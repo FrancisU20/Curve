@@ -366,19 +366,19 @@ export default function AdminDashboardPage() {
   const { data: allPlans = [], isLoading: plansLoading, isError: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ['adminPlans'],
     queryFn:  () => userPlanService.getAll(),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   const { data: allUserClasses = [], isLoading: userClassesLoading, isError: userClassesError, refetch: refetchUserClasses } = useQuery({
     queryKey: ['adminUserClasses'],
     queryFn:  () => userClassService.getAll(),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   const { data: allClassModels = [], isLoading: classModelsLoading, isError: classModelsError, refetch: refetchClassModels } = useQuery({
     queryKey: ['adminClassModels'],
     queryFn:  () => classService.getAll(),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   const isLoading = plansLoading || userClassesLoading || classModelsLoading;

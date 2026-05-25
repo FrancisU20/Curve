@@ -1,6 +1,5 @@
-import { CreateUserDto } from '../../dto/create-user.dto';
-import { UpdateUserDto } from '../../dto/update-user.dto';
 import { User } from '../../entities/user.entity';
+import { UserStatus } from 'src/common/constants/status.enum';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 
@@ -13,13 +12,13 @@ export interface PaginatedUsers {
 }
 
 export interface UserRepositoryPort {
-  create(createUserDto: CreateUserDto): User;
+  create(user: Partial<User>): User;
   save(user: User): Promise<User>;
-  findAll(status?: string): Promise<User[]>;
-  findPaginated(page: number, limit: number, search?: string, status?: string): Promise<PaginatedUsers>;
+  findAll(status?: UserStatus): Promise<User[]>;
+  findPaginated(page: number, limit: number, search?: string, status?: UserStatus): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   findByPhone(phone: string): Promise<User | null>;
-  updateById(id: string, updateUserDto: UpdateUserDto): Promise<void>;
+  updateById(id: string, changes: Partial<User>): Promise<void>;
   deleteById(id: string): Promise<void>;
 }

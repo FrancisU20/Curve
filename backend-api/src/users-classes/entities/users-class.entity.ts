@@ -1,5 +1,6 @@
 import { Class } from 'src/classes/entities/class.entity';
 import { User } from 'src/users/entities/user.entity';
+import { UserClassStatus } from 'src/common/constants/status.enum';
 import {
   Entity,
   Column,
@@ -35,5 +36,5 @@ export class UserClass {
     name: 'status',
     comment: 'A (Scheduled), C (Completed), X (Cancelled)',
   })
-  status: 'A' | 'C' | 'X';
+  status: UserClassStatus;
 }

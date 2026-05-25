@@ -10,6 +10,7 @@ import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as route53Targets from 'aws-cdk-lib/aws-route53-targets';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
@@ -28,24 +29,22 @@ const projectRoot = path.join(__dirname, '..');
 const apiDomainName = 'api.curvexperience.com';
 const frontendDomainName = 'curvexperience.com';
 const wwwDomainName = 'www.curvexperience.com';
-const hostedZoneId = 'Z05548489G2F9DSWW4MS';
 const hostedZoneName = 'curvexperience.com';
-// CloudFront certificate MUST be in us-east-1 (global requirement).
-// The cert must cover BOTH curvexperience.com AND www.curvexperience.com.
-// Update this ARN after adding www as a SAN in ACM.
-const cloudFrontCertificateArn =
-  'arn:aws:acm:us-east-1:588738589669:certificate/4b619f65-22d9-4c6b-a393-8a4ab1531014';
-// API Gateway certificate in the stack region (us-east-2)
-const apiCertificateArn =
-  'arn:aws:acm:us-east-2:588738589669:certificate/d66a4789-8d13-4f9b-a152-2308a82e4e8a';
-const appSecretsArn =
-  'arn:aws:secretsmanager:us-east-2:588738589669:secret:curve-api-prod-secrets-kXkXHs';
 const bucketName = 'curvepilates-bucket';
 const otpEnabled = 'false';
+// Account-specific ARNs are loaded from CDK context (cdk.json) to keep them
+// out of source control. See cdk.json → context → curve:* keys.
 
 export class CurvePilatesRootStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
+
+    // Load account-specific ARNs from CDK context — values live in cdk.json
+    // CloudFront cert MUST be in us-east-1; API cert in stack region (us-east-2)
+    const hostedZoneId            = this.node.tryGetContext('curve:hostedZoneId') as string;
+    const cloudFrontCertificateArn = this.node.tryGetContext('curve:cloudFrontCertificateArn') as string;
+    const apiCertificateArn       = this.node.tryGetContext('curve:apiCertificateArn') as string;
+    const appSecretsArn           = this.node.tryGetContext('curve:appSecretsArn') as string;
 
     const appSecret = secretsmanager.Secret.fromSecretCompleteArn(
       this,
@@ -59,7 +58,7 @@ export class CurvePilatesRootStack extends Stack {
     const apiLogGroup = new logs.LogGroup(this, 'CurvePilatesApiFunctionLogGroup', {
       logGroupName: '/aws/lambda/CurvePilatesApiFunction',
       retention: logs.RetentionDays.ONE_MONTH,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
     const apiFunction = new lambda.Function(this, 'CurvePilatesApiFunction', {
@@ -116,14 +115,14 @@ export class CurvePilatesRootStack extends Stack {
       }),
       environment: {
         AWS_BUCKET_NAME: bucketName,
-        // Secrets are resolved by CloudFormation via dynamic references at deploy time.
-        // Values are encrypted at rest in Lambda's env store.
-        DB_HOST: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_HOST' }).unsafeUnwrap(),
-        DB_NAME: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_NAME' }).unsafeUnwrap(),
-        DB_PASSWORD: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_PASSWORD' }).unsafeUnwrap(),
-        DB_USER: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_USER' }).unsafeUnwrap(),
-        DB_PORT: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'DB_PORT' }).unsafeUnwrap(),
-        SECRET_KEY: cdk.SecretValue.secretsManager(appSecretsArn, { jsonField: 'SECRET_KEY' }).unsafeUnwrap(),
+        // CF dynamic references — resolved by CloudFormation at deploy time, never
+        // appear as plaintext in cdk.out or synthesis artifacts.
+        DB_HOST:     `{{resolve:secretsmanager:${appSecretsArn}:SecretString:DB_HOST}}`,
+        DB_NAME:     `{{resolve:secretsmanager:${appSecretsArn}:SecretString:DB_NAME}}`,
+        DB_PASSWORD: `{{resolve:secretsmanager:${appSecretsArn}:SecretString:DB_PASSWORD}}`,
+        DB_USER:     `{{resolve:secretsmanager:${appSecretsArn}:SecretString:DB_USER}}`,
+        DB_PORT:     `{{resolve:secretsmanager:${appSecretsArn}:SecretString:DB_PORT}}`,
+        SECRET_KEY:  `{{resolve:secretsmanager:${appSecretsArn}:SecretString:SECRET_KEY}}`,
         OTP_ENABLED: otpEnabled,
         NODE_OPTIONS: '--enable-source-maps',
       },
@@ -221,12 +220,15 @@ export class CurvePilatesRootStack extends Stack {
     // SNS SMS (sandbox — solicitar producción cuando esté listo)
     // ==========================================
 
-    // Permite a la Lambda publicar SMS directamente con Amazon SNS.
-    // Para SMS directo a número telefónico, SNS requiere Resource "*".
+    // SNS direct-to-phone-number SMS requires Resource "*" — there is no topic ARN
+    // for direct SMS publish. Region condition limits blast radius if Lambda is compromised.
     apiFunction.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ['sns:Publish'],
         resources: ['*'],
+        conditions: {
+          StringEquals: { 'aws:RequestedRegion': this.region },
+        },
       }),
     );
 
@@ -264,10 +266,9 @@ export class CurvePilatesRootStack extends Stack {
             DefaultSMSType: 'Transactional',
             DeliveryStatusIAMRole: snsSmsDeliveryStatusRole.roleArn,
 
-            // 100 registra también entregas exitosas.
-            // Cuando ya esté estable en producción, puedes bajarlo a "0" o "10"
-            // si solo quieres registrar fallos o reducir logs.
-            DeliveryStatusSuccessSamplingRate: '100',
+            // 10 = solo registrar 10% de entregas exitosas — suficiente para
+            // diagnosticar fallos sin inflar costos de CloudWatch a escala.
+            DeliveryStatusSuccessSamplingRate: '10',
           },
         },
         physicalResourceId: cr.PhysicalResourceId.of('CurvePilatesSnsSmsAttributes'),
@@ -279,7 +280,7 @@ export class CurvePilatesRootStack extends Stack {
           attributes: {
             DefaultSMSType: 'Transactional',
             DeliveryStatusIAMRole: snsSmsDeliveryStatusRole.roleArn,
-            DeliveryStatusSuccessSamplingRate: '100',
+            DeliveryStatusSuccessSamplingRate: '10',
           },
         },
         physicalResourceId: cr.PhysicalResourceId.of('CurvePilatesSnsSmsAttributes'),
@@ -302,7 +303,7 @@ export class CurvePilatesRootStack extends Stack {
     const expirationLogGroup = new logs.LogGroup(this, 'CurvePilatesExpirationFunctionLogGroup', {
       logGroupName: '/aws/lambda/CurvePilatesExpirationFunction',
       retention: logs.RetentionDays.ONE_MONTH,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
     const expirationFunction = new lambda.Function(this, 'CurvePilatesExpirationFunction', {
@@ -342,14 +343,14 @@ export class CurvePilatesRootStack extends Stack {
         },
       }),
       environment: {
-        EXPIRATION_SECRET: cdk.SecretValue.secretsManager(appSecretsArn).unsafeUnwrap(),
+        EXPIRATION_SECRET: `{{resolve:secretsmanager:${appSecretsArn}:SecretString}}`,
       },
     });
 
     // Reuse the same appSecret reference — no need for a separate import
     appSecret.grantRead(expirationFunction);
 
-    // Fire every 5 minutes → rate(5 minutes)
+    // Fire every 30 minutes
     new events.Rule(this, 'CurvePilatesExpirationScheduleRule', {
       schedule: events.Schedule.rate(Duration.minutes(30)),
       description: 'Scheduled expiration processor for plans and classes',
@@ -374,11 +375,20 @@ export class CurvePilatesRootStack extends Stack {
       { hostedZoneId, zoneName: hostedZoneName },
     );
 
+    const frontendAccessLogsBucket = new s3.Bucket(this, 'CurvePilatesFrontendAccessLogsBucket', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      lifecycleRules: [{ expiration: Duration.days(90) }],
+    });
+
     const frontendBucket = new s3.Bucket(this, 'CurvePilatesFrontendBucket', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       autoDeleteObjects: false,
+      serverAccessLogsBucket: frontendAccessLogsBucket,
+      serverAccessLogsPrefix: 'frontend-access-logs/',
     });
 
     const frontendOAI = new cloudfront.OriginAccessIdentity(this, 'CurvePilatesFrontendOAI');
@@ -424,7 +434,21 @@ export class CurvePilatesRootStack extends Stack {
             {
               header: 'Cache-Control',
               value: 'no-store, no-cache, must-revalidate',
-              override: false, // Let S3 object metadata override if present
+              override: false,
+            },
+            {
+              header: 'Content-Security-Policy',
+              value: [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' data: blob: https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
+                `connect-src 'self' https://${apiDomainName} https://cognito-idp.us-east-2.amazonaws.com`,
+                "font-src 'self' data:",
+                "media-src 'self'",
+                "frame-ancestors 'none'",
+              ].join('; '),
+              override: true,
             },
           ],
         },
@@ -632,6 +656,36 @@ export class CurvePilatesRootStack extends Stack {
           apiDomain.regionalHostedZoneId,
         ),
       ),
+    });
+
+    // M4: Throttle the default stage — 100 rps sustained, 200 burst
+    const cfnDefaultStage = httpApi.defaultStage?.node.defaultChild as apigatewayv2.CfnStage;
+    if (cfnDefaultStage) {
+      cfnDefaultStage.defaultRouteSettings = {
+        throttlingBurstLimit: 200,
+        throttlingRateLimit: 100,
+      };
+    }
+
+    // M7: CloudWatch alarm for Lambda error spikes (>5 ERROR lines in 5 min)
+    const errorMetricFilter = new logs.MetricFilter(this, 'CurvePilatesApiErrorMetricFilter', {
+      logGroup: apiLogGroup,
+      metricNamespace: 'CurvePilates',
+      metricName: 'ApiLambdaErrors',
+      filterPattern: logs.FilterPattern.anyTerm('ERROR'),
+      metricValue: '1',
+    });
+
+    new cloudwatch.Alarm(this, 'CurvePilatesApiErrorAlarm', {
+      metric: errorMetricFilter.metric({
+        statistic: 'Sum',
+        period: Duration.minutes(5),
+      }),
+      threshold: 5,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      alarmName: 'CurvePilatesApiErrorAlarm',
+      alarmDescription: 'Alert when API Lambda logs >5 errors in 5 minutes',
     });
 
     // ==========================================

@@ -47,10 +47,12 @@ export class UpdateClassUseCase {
         throw new BadRequestException('¡Ya existe una clase en esa fecha y horario! 😱');
       }
 
-      const updatedClass = await this.classRepository.update(
-        classFound,
-        updateClassDto,
-      );
+      const changes: Partial<Class> = {};
+      if (updateClassDto.classDate) changes.classDate = updateClassDto.classDate;
+      if (updateClassDto.availableClasses !== undefined) changes.availableClasses = updateClassDto.availableClasses;
+      if (updateClassDto.schedule) changes.schedule = { id: updateClassDto.schedule } as any;
+
+      const updatedClass = await this.classRepository.update(classFound, changes);
 
       return new StandardResponse<Class>(
         true,

@@ -18,4 +18,8 @@ export class FileAssetTypeOrmRepository implements FileAssetRepositoryPort {
   save(fileAsset: FileAsset): Promise<FileAsset> {
     return this.fileAssetRepository.save(fileAsset);
   }
+
+  async deleteById(id: string): Promise<void> {
+    await this.fileAssetRepository.delete({ id });
+  }
 }

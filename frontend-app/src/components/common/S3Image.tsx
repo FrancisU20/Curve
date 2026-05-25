@@ -43,7 +43,7 @@ export function S3Image({ uri, style, resizeMode = 'cover' }: Props) {
     if (needsPresignedUrl(rawUri)) {
       api.get<string>('/files/signed-url', { params: { uri: rawUri } })
         .then(res => setResolvedUri(res.data))
-        .catch(() => setResolvedUri(null));
+        .catch((e) => { console.warn('[S3Image] presigned URL fetch failed', e); setResolvedUri(null); });
     } else {
       setResolvedUri(uri);
     }

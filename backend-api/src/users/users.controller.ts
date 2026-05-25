@@ -3,6 +3,7 @@ import {
   HttpCode, ParseUUIDPipe, Query,
 } from '@nestjs/common';
 import { Public } from 'src/auth/public.decorator';
+import { UserStatus } from 'src/common/constants/status.enum';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -139,7 +140,7 @@ export class UsersController {
 
   @Get()
   async findAll(
-    @Query('status') status?: string,
+    @Query('status') status?: UserStatus,
     @Query('page')   page?: string,
     @Query('limit')  limit?: string,
     @Query('search') search?: string,

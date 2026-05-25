@@ -3,6 +3,13 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import * as jwksRsa from 'jwks-rsa';
 
+interface CognitoJwtPayload {
+  sub: string;
+  username?: string;
+  email?: string;
+  'custom:role'?: string;
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
@@ -19,7 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
+  async validate(payload: CognitoJwtPayload) {
     return {
       sub: payload.sub,
       email: payload.username ?? payload.email,

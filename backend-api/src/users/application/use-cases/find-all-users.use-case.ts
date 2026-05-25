@@ -1,5 +1,6 @@
 import { HttpStatus, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserStatus } from 'src/common/constants/status.enum';
 import { User } from '../../entities/user.entity';
 import {
   PaginatedUsers,
@@ -14,7 +15,7 @@ export class FindAllUsersUseCase {
     private readonly userRepository: UserRepositoryPort,
   ) {}
 
-  async execute(status?: string): Promise<StandardResponse<User[]>> {
+  async execute(status?: UserStatus): Promise<StandardResponse<User[]>> {
     try {
       const users = await this.userRepository.findAll(status);
       return new StandardResponse<User[]>(true, 'Lista de usuarios obtenida con éxito. 🎉', users, HttpStatus.OK);
@@ -23,7 +24,7 @@ export class FindAllUsersUseCase {
     }
   }
 
-  async executePaginated(page: number, limit: number, search?: string, status?: string): Promise<StandardResponse<PaginatedUsers>> {
+  async executePaginated(page: number, limit: number, search?: string, status?: UserStatus): Promise<StandardResponse<PaginatedUsers>> {
     try {
       const result = await this.userRepository.findPaginated(page, limit, search, status);
       return new StandardResponse<PaginatedUsers>(true, 'Lista paginada obtenida con éxito.', result, HttpStatus.OK);

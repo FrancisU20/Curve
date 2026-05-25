@@ -28,7 +28,11 @@ export class CreateClassUseCase {
         throw new BadRequestException('¡Ya existe una clase en esa fecha y horario! 😱');
       }
 
-      const newClass = this.classRepository.create(createClassDto);
+      const newClass = this.classRepository.create({
+        classDate: createClassDto.classDate,
+        availableClasses: createClassDto.availableClasses,
+        schedule: { id: createClassDto.schedule } as any,
+      });
       const savedClass = await this.classRepository.save(newClass);
       const classWithRelations =
         await this.classRepository.findByIdWithSchedule(savedClass.id);

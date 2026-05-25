@@ -2,6 +2,11 @@
   "app": "npx ts-node bin/curve-pilates-root.ts",
   "output": "/tmp/cdk-out",
   "context": {
+    "curve:hostedZoneId": "Z05548489G2F9DSWW4MS",
+    "curve:cloudFrontCertificateArn": "arn:aws:acm:us-east-1:588738589669:certificate/4b619f65-22d9-4c6b-a393-8a4ab1531014",
+    "curve:apiCertificateArn": "arn:aws:acm:us-east-2:588738589669:certificate/d66a4789-8d13-4f9b-a152-2308a82e4e8a",
+    "curve:appSecretsArn": "arn:aws:secretsmanager:us-east-2:588738589669:secret:curve-api-prod-secrets-kXkXHs",
+    "curve:dev:appSecretsArn": "PLACEHOLDER — reemplazar con el ARN del secret de dev en Secrets Manager",
     "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
     "@aws-cdk/core:stackRelativeExports": true,
     "@aws-cdk/aws-rds:lowercaseDbIdentifier": true,
