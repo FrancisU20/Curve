@@ -13,6 +13,9 @@ jobs:
   deploy-dev:
     name: Build & Deploy dev stack
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       # ─── Checkout ─────────────────────────────────────────────────────────────
@@ -26,13 +29,12 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      # ─── AWS credentials ──────────────────────────────────────────────────────
+      # ─── AWS credentials (OIDC — no long-lived keys needed) ──────────────────
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region:            ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::588738589669:role/github-actions-curve-deploy
+          aws-region:     ${{ env.AWS_REGION }}
 
       # ─── CDK + root deps ──────────────────────────────────────────────────────
       - name: Install CDK / root dependencies
