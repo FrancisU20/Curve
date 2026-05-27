@@ -11,6 +11,7 @@ import { CustomText } from '@/components/common/CustomText';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { authService } from '@/services/auth.service';
 import { colors, borderRadius, rh, rw } from '@/theme';
+import { validatePassword } from '@/utils/validators';
 
 type Step    = 'email' | 'otp' | 'done';
 type Channel = 'email' | 'sms';
@@ -93,9 +94,10 @@ export default function RecoverPasswordPage() {
   };
 
   const handleConfirm = async () => {
-    if (!code.trim())         { setError('Ingresa el código de verificación'); return; }
-    if (password.length < 8)  { setError('La contraseña debe tener al menos 8 caracteres'); return; }
-    if (password !== confirm)  { setError('Las contraseñas no coinciden'); return; }
+    if (!code.trim())                  { setError('Ingresa el código de verificación'); return; }
+    const pwdError = validatePassword(password);
+    if (pwdError)                      { setError(pwdError); return; }
+    if (password !== confirm)          { setError('Las contraseñas no coinciden'); return; }
     setError('');
     setFeedback('');
     setLoading(true);
@@ -251,7 +253,13 @@ export default function RecoverPasswordPage() {
                 label="Código de verificación" value={code}
                 onChangeText={setCode} placeholder="123456" type="dni"
               />
-              <CustomTextField label="Nueva contraseña" type="password" value={password} onChangeText={setPassword} />
+              <CustomTextField
+                label="Nueva contraseña"
+                type="password"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Mín. 8 car., mayúscula, número y símbolo"
+              />
               <CustomTextField
                 label="Confirmar contraseña" type="password"
                 value={confirm} onChangeText={setConfirm} error={error}
