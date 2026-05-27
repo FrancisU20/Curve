@@ -417,7 +417,7 @@ export class CurvePilatesRootStack extends Stack {
             preload: true,
             override: true,
           },
-          contentTypeOptions: { override: true },      // X-Content-Type-Options: nosniff
+          contentTypeOptions: { override: true },
           frameOptions: {
             frameOption: cloudfront.HeadersFrameOption.SAMEORIGIN,
             override: true,
@@ -427,6 +427,19 @@ export class CurvePilatesRootStack extends Stack {
             override: true,
           },
           xssProtection: { protection: true, modeBlock: true, override: true },
+          contentSecurityPolicy: {
+            contentSecurityPolicy: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob: https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
+              `connect-src 'self' https://${apiDomainName} https://cognito-idp.us-east-2.amazonaws.com`,
+              "font-src 'self' data:",
+              "media-src 'self'",
+              "frame-ancestors 'none'",
+            ].join('; '),
+            override: true,
+          },
         },
         customHeadersBehavior: {
           customHeaders: [
@@ -435,20 +448,6 @@ export class CurvePilatesRootStack extends Stack {
               header: 'Cache-Control',
               value: 'no-store, no-cache, must-revalidate',
               override: false,
-            },
-            {
-              header: 'Content-Security-Policy',
-              value: [
-                "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-                "style-src 'self' 'unsafe-inline'",
-                "img-src 'self' data: blob: https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
-                `connect-src 'self' https://${apiDomainName} https://cognito-idp.us-east-2.amazonaws.com`,
-                "font-src 'self' data:",
-                "media-src 'self'",
-                "frame-ancestors 'none'",
-              ].join('; '),
-              override: true,
             },
           ],
         },
