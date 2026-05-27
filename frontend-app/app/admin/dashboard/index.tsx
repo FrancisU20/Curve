@@ -411,7 +411,11 @@ export default function AdminDashboardPage() {
     return acc;
   }, {});
 
-  const bookedTotal = allUserClasses.filter((c) => c.status !== 'X').length;
+  const bookedTotal = allUserClasses.filter((c) => {
+    if (c.status === 'X') return false;
+    const classDate = new Date((c.classModel?.classDate ?? '').slice(0, 10) + 'T00:00:00');
+    return classDate >= monthStart && classDate < monthEnd;
+  }).length;
   const todayStr    = toLocalDate(now);
   const todayCount  = allClassModels.filter(
     (c) => c.classDate.slice(0, 10) === todayStr
