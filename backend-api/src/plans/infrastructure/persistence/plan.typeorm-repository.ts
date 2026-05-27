@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreatePlanDto } from '../../dto/create-plan.dto';
-import { UpdatePlanDto } from '../../dto/update-plan.dto';
 import { Plan } from '../../entities/plan.entity';
 import { PlanRepositoryPort } from '../../domain/ports/plan.repository.port';
 
@@ -13,7 +11,7 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
     private readonly repository: Repository<Plan>,
   ) {}
 
-  create(plan: CreatePlanDto): Plan {
+  create(plan: Partial<Plan>): Plan {
     return this.repository.create(plan);
   }
 
@@ -29,11 +27,8 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
     return this.repository.findOne({ where: { id } });
   }
 
-  update(plan: Plan, changes: UpdatePlanDto): Promise<Plan> {
-    return this.repository.save({
-      ...plan,
-      ...changes,
-    });
+  update(plan: Plan, changes: Partial<Plan>): Promise<Plan> {
+    return this.repository.save({ ...plan, ...changes });
   }
 
   remove(plan: Plan): Promise<Plan> {

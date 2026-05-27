@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 import { UpdateUsersPlanDto } from '../../dto/update-users-plan.dto';
 import { UsersPlan } from '../../entities/users-plan.entity';
 import {
@@ -27,10 +28,10 @@ export class UpdateUsersPlanUseCase {
         throw new NotFoundException('¡El plan del usuario no existe! 😅');
       }
 
-      if (updateUsersPlanDto.status === 'A') {
+      if (updateUsersPlanDto.status === UserPlanStatus.ACTIVE) {
         const existingActive = await this.usersPlanRepository.findByUserIdAndStatus(
           userPlan.user.id,
-          'A',
+          UserPlanStatus.ACTIVE,
         );
         if (existingActive && existingActive.id !== id) {
           throw new BadRequestException(
@@ -48,10 +49,13 @@ export class UpdateUsersPlanUseCase {
         throw new BadRequestException('¡La fecha de inicio no puede ser mayor que la fecha de fin! 😅');
       }
 
-      const updateUserPlan = await this.usersPlanRepository.update(
-        userPlan,
-        updateUsersPlanDto,
-      );
+      const changes: Partial<UsersPlan> = {};
+      if (updateUsersPlanDto.status)    changes.status   = updateUsersPlanDto.status;
+      if (updateUsersPlanDto.planId)    changes.plan     = { id: updateUsersPlanDto.planId } as any;
+      if (updateUsersPlanDto.planStart) changes.planStart = updateUsersPlanDto.planStart;
+      if (updateUsersPlanDto.planEnd)   changes.planEnd   = updateUsersPlanDto.planEnd;
+
+      const updateUserPlan = await this.usersPlanRepository.update(userPlan, changes);
       const updateMessage = getPlanUpdateMessage(updateUserPlan.status);
 
       return new StandardResponse<UsersPlan>(

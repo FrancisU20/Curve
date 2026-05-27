@@ -1,4 +1,5 @@
 import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { User } from '../../entities/user.entity';
@@ -25,10 +26,11 @@ export class RemoveUserUseCase {
 
       await this.userRepository.deleteById(id);
 
-      // Best-effort: remove from Cognito; if not found there, ignore silently
       try {
         await this.cognito.adminDeleteUser(user.email);
-      } catch (_) {}
+      } catch (e) {
+        AppLogger.error('Error al eliminar usuario de Cognito', e);
+      }
 
       return new StandardResponse<User>(
         true,

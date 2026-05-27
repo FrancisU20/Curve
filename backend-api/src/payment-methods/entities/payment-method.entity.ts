@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { PaymentMethodStatus } from 'src/common/constants/status.enum';
 
 @Entity('payment_methods') // Nombre de la tabla en la base de datos
 export class PaymentMethod {
@@ -26,8 +27,8 @@ export class PaymentMethod {
 
   @Column({
     type: 'enum',
-    enum: ['A', 'I'], // Estados disponibles
+    enum: PaymentMethodStatus,
     name: 'status',
-  }) // Estado del método de pago
-  status: 'A' | 'I';
+  })
+  status: PaymentMethodStatus;
 }

@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { UserStatus } from 'src/common/constants/status.enum';
 
 @Entity('users') // Especifica el nombre de la tabla
 export class User {
@@ -43,11 +44,11 @@ export class User {
   role: string;
 
   @Column({
-    type: 'enum', // Usa un tipo ENUM para restringir los valores permitidos
-    enum: ['A', 'I'], // 'A' para activo, 'I' para inactivo
-    default: 'A',
+    type: 'enum',
+    enum: UserStatus,
+    default: UserStatus.ACTIVE,
   })
-  status: string;
+  status: UserStatus;
 
   @Column({ name: 'sms_otp', type: 'varchar', length: 6, nullable: true })
   smsOtp: string | null;

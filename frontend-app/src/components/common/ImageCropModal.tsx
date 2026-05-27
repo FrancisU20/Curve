@@ -284,16 +284,16 @@ export function ImageCropModal({ visible, imageUri, imageWidth, imageHeight, asp
             <View ref={containerRef} style={[s.cropFrame, { width: frameW, height: frameH }]}>
               {!imageSize && <ActivityIndicator color={colors.beige200} style={StyleSheet.absoluteFill} />}
 
-              {imageSize && (
-                // Raw <img> for direct DOM ref access — this component is web-only
-                // @ts-ignore
-                <img
-                  ref={displayImgRef}
-                  src={imageUri}
-                  draggable={false}
-                  style={{ position: 'absolute', userSelect: 'none', pointerEvents: 'none' } as any}
-                />
-              )}
+              {imageSize && React.createElement('img', {
+                ref:      displayImgRef,
+                src:      imageUri,
+                draggable: false,
+                style:    {
+                  position:      'absolute',
+                  userSelect:    'none',
+                  pointerEvents: 'none',
+                } as React.CSSProperties,
+              })}
 
               {/* Rule-of-thirds grid */}
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>

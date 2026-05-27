@@ -3,8 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-export const BASE_URL     = 'https://api.curvexperience.com';
-export const FRONTEND_URL = 'https://curvexperience.com';
+export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
+export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -26,9 +26,13 @@ let isRefreshing = false;
 type QueueItem = { resolve: (token: string) => void; reject: (err: unknown) => void };
 let failedQueue: QueueItem[] = [];
 
-function processQueue(error: unknown, token: string | null = null) {
-  failedQueue.forEach(({ resolve, reject }) => error ? reject(error) : resolve(token!));
+function processQueue(error: unknown, token?: string) {
+  const queue = failedQueue;
   failedQueue = [];
+  queue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(token!);
+  });
 }
 
 async function forceLogout() {
@@ -89,7 +93,7 @@ api.interceptors.response.use(
       const { useAuthStore } = await import('@/stores/auth.store');
       await useAuthStore.getState().updateToken(newAccessToken);
 
-      processQueue(null, newAccessToken);
+      processQueue(undefined, newAccessToken);
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
       return api(originalRequest);
     } catch (refreshError) {

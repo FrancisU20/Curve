@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { UserPlanStatus } from 'src/common/constants/status.enum';
 import { CreateUsersPlanDto } from './dto/create-users-plan.dto';
 import { UpdateUsersPlanDto } from './dto/update-users-plan.dto';
 import { UsersPlan } from './entities/users-plan.entity';
@@ -28,7 +29,7 @@ export class UsersPlansService {
   }
 
   async findAll(
-    status?: 'A' | 'I' | 'C',
+    status?: UserPlanStatus,
     startDate?: string,
     endDate?: string,
     userId?: string,

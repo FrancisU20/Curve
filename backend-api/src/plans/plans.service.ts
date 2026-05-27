@@ -23,7 +23,7 @@ export class PlansService {
 
   async create(
     createPlanDto: CreatePlanDto,
-  ): Promise<StandardResponse<Plan[]>> {
+  ): Promise<StandardResponse<Plan>> {
     return this.createPlanUseCase.execute(createPlanDto);
   }
 
@@ -38,11 +38,11 @@ export class PlansService {
   async update(
     id: string,
     updatePlanDto: UpdatePlanDto,
-  ): Promise<StandardResponse<Plan[]>> {
+  ): Promise<StandardResponse<Plan>> {
     return this.updatePlanUseCase.execute(id, updatePlanDto);
   }
 
-  async remove(id: string): Promise<StandardResponse<Plan[]>> {
+  async remove(id: string): Promise<StandardResponse<Plan>> {
     return this.removePlanUseCase.execute(id);
   }
 }

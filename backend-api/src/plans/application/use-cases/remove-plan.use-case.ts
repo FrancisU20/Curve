@@ -13,7 +13,7 @@ export class RemovePlanUseCase {
     private readonly planRepository: PlanRepositoryPort,
   ) {}
 
-  async execute(id: string): Promise<StandardResponse<Plan[]>> {
+  async execute(id: string): Promise<StandardResponse<Plan>> {
     try {
       const plan = await this.planRepository.findById(id);
 
@@ -23,7 +23,7 @@ export class RemovePlanUseCase {
 
       await this.planRepository.remove(plan);
 
-      return new StandardResponse<Plan[]>(true, '¡Plan eliminado! 🎉', [], 200);
+      return new StandardResponse<Plan>(true, '¡Plan eliminado! 🎉', plan, 200);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('¡Hubo un error al eliminar el plan! 😱');

@@ -18,6 +18,7 @@ import type { Gender } from '@/stores/register.store';
 import { userService } from '@/services/user.service';
 import { authService } from '@/services/auth.service';
 import { colors, borderRadius, rw, rh, useResponsive } from '@/theme';
+import { validatePassword } from '@/utils/validators';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -93,11 +94,7 @@ function Step1({ onNext }: Step1Props) {
       : !EMAIL_RE.test(data.email)
       ? 'Correo inválido'
       : '';
-    const p = !data.password?.trim()
-      ? 'La contraseña es requerida'
-      : data.password.length < 8
-      ? 'Mínimo 8 caracteres'
-      : '';
+    const p = validatePassword(data.password);
     const r = !data.repeatPassword?.trim()
       ? 'Repite tu contraseña'
       : data.repeatPassword !== data.password
@@ -122,7 +119,7 @@ function Step1({ onNext }: Step1Props) {
         type="password"
         value={data.password ?? ''}
         onChangeText={(v) => updateData({ password: v })}
-        placeholder="Mínimo 8 caracteres"
+        placeholder="Mín. 8 car., mayúscula, número y símbolo"
         error={errors.password}
       />
       <CustomTextField

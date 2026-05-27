@@ -14,7 +14,9 @@ import {
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import * as bodyParser from 'body-parser';
+import * as compression from 'compression';
 import * as express from 'express';
+import helmet from 'helmet';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 
 // ── camelCase converter (inline — avoids ESM incompatibility of camelcase-keys) ──
@@ -244,8 +246,10 @@ async function bootstrap(): Promise<Handler> {
     origin: ['https://curvexperience.com', 'https://www.curvexperience.com'],
     credentials: true,
   });
-  app.use(bodyParser.json({ limit: '50mb' }));
-  app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
+  app.use(helmet());
+  app.use(compression());
+  app.use(bodyParser.json({ limit: '10mb' }));
+  app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }));
   app.useGlobalInterceptors(new CamelCaseInterceptor(), new LambdaHttpLoggingInterceptor());
   app.useGlobalFilters(new LambdaExceptionFilter());
 

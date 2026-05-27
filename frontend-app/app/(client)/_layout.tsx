@@ -10,9 +10,9 @@ const ALLOWED_ROLES = ['client', 'promoter', 'tester'];
 export default function ClientLayout() {
   const { user, token, storageLoaded } = useAuthStore();
 
-  if (!storageLoaded) return <AppLoading fullScreen />;
-  if (!token || !user)                          return <Redirect href="/login" />;
-  if (!ALLOWED_ROLES.includes(user.role))       return <Redirect href="/login" />;
+  if (!storageLoaded)                      return <AppLoading fullScreen />;
+  if (!token || !user)                     return <Redirect href="/login" />;
+  if (!ALLOWED_ROLES.includes(user.role))  return <Redirect href="/unauthorized" />;
 
   return (
     <View style={styles.container}>

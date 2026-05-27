@@ -16,15 +16,15 @@ export class CreatePlanUseCase {
 
   async execute(
     createPlanDto: CreatePlanDto,
-  ): Promise<StandardResponse<Plan[]>> {
+  ): Promise<StandardResponse<Plan>> {
     try {
       const newPlan = this.planRepository.create(createPlanDto);
       const savedPlan = await this.planRepository.save(newPlan);
 
-      return new StandardResponse<Plan[]>(
+      return new StandardResponse<Plan>(
         true,
         '¡El plan ha sido creado con éxito! 🎉',
-        [savedPlan],
+        savedPlan,
         HttpStatus.CREATED,
       );
     } catch (error) {

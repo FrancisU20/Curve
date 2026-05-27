@@ -10,9 +10,9 @@ IOS_SCHEME            = CurvePilatesStudio
 APPLE_TEAM_ID        ?= 45DSVBXLVW
 JAVA_HOME              ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
 ANDROID_HOME           ?= $(HOME)/Library/Android/sdk
-ANDROID_STORE_PASSWORD ?= Studiopilates2024
+ANDROID_STORE_PASSWORD ?=
 ANDROID_KEY_ALIAS      ?= curvepilateskey
-ANDROID_KEY_PASSWORD   ?= Studiopilates2024
+ANDROID_KEY_PASSWORD   ?=
 
 deploy:
 	@echo "🔨 Compilando backend (NestJS)..."

@@ -21,7 +21,7 @@ export class FindPlanUseCase {
         throw new NotFoundException('¡Plan no encontrado! 😱');
       }
 
-      return new StandardResponse<Plan[]>(
+      return new StandardResponse<Plan>(
         true,
         '¡Plan encontrado! 🎉',
         plan,

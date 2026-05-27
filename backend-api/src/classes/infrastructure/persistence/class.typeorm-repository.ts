@@ -2,8 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, Repository } from 'typeorm';
 import { Schedule } from 'src/schedules/entities/schedule.entity';
-import { CreateClassDto } from '../../dto/create-class.dto';
-import { UpdateClassDto } from '../../dto/update-class.dto';
 import { Class } from '../../entities/class.entity';
 import { ClassRepositoryPort } from '../../domain/ports/class.repository.port';
 
@@ -14,11 +12,8 @@ export class ClassTypeOrmRepository implements ClassRepositoryPort {
     private readonly classRepository: Repository<Class>,
   ) {}
 
-  create(createClassDto: CreateClassDto): Class {
-    return this.classRepository.create({
-      ...createClassDto,
-      schedule: { id: createClassDto.schedule },
-    });
+  create(cls: Partial<Class>): Class {
+    return this.classRepository.create(cls);
   }
 
   save(classEntity: Partial<Class>): Promise<Class> {
@@ -64,17 +59,8 @@ export class ClassTypeOrmRepository implements ClassRepositoryPort {
     });
   }
 
-  update(classFound: Class, updateClassDto: UpdateClassDto): Promise<Class> {
-    return this.classRepository.save({
-      ...classFound,
-      ...(updateClassDto.schedule && {
-        schedule: { id: updateClassDto.schedule },
-      }),
-      ...(updateClassDto.classDate && { classDate: updateClassDto.classDate }),
-      ...(updateClassDto.availableClasses && {
-        availableClasses: updateClassDto.availableClasses,
-      }),
-    });
+  update(classFound: Class, changes: Partial<Class>): Promise<Class> {
+    return this.classRepository.save({ ...classFound, ...changes });
   }
 
   async deleteById(id: string): Promise<void> {

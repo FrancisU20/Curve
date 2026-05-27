@@ -1,0 +1,21 @@
+export enum UserPlanStatus {
+  ACTIVE    = 'A',
+  INACTIVE  = 'I',
+  COMPLETED = 'C',
+}
+
+export enum UserClassStatus {
+  SCHEDULED  = 'A',
+  COMPLETED  = 'C',
+  CANCELLED  = 'X',
+}
+
+export enum UserStatus {
+  ACTIVE   = 'A',
+  INACTIVE = 'I',
+}
+
+export enum PaymentMethodStatus {
+  ACTIVE   = 'A',
+  INACTIVE = 'I',
+}
