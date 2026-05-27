@@ -1,0 +1,8 @@
+{
+  "CurvePilatesDevStack": {
+    "DevUserPoolId": "us-east-2_V8S48C5vU",
+    "DevApiEndpoint": "https://607gbpup5b.execute-api.us-east-2.amazonaws.com",
+    "DevFrontendUrl": "https://dssyhtbngcehg.cloudfront.net",
+    "DevUserPoolClientId": "58s9f5nos66pfgaqibmpr8u8oa"
+  }
+}

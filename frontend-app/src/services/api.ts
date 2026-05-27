@@ -1,7 +1,6 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import * as ImageManipulator from 'expo-image-manipulator';
 
 export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
 export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
@@ -106,62 +105,3 @@ api.interceptors.response.use(
   },
 );
 
-// ─── Image helpers ────────────────────────────────────────────────────────────
-
-async function compressImage(uri: string): Promise<string> {
-  try {
-    if (Platform.OS === 'web' && (uri.startsWith('blob:') || uri.startsWith('data:'))) {
-      return uri;
-    }
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 1200 } }],
-      { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG },
-    );
-    return result.uri;
-  } catch {
-    return uri;
-  }
-}
-
-export async function uploadFile(
-  uri: string,
-  folderPath = 'clients-photos',
-  identifier = '',
-): Promise<string> {
-  const compressedUri = await compressImage(uri);
-
-  const token    = await AsyncStorage.getItem('auth_token');
-  const filename = 'upload.jpg';
-  const mimeType = 'image/jpeg';
-
-  const formData = new FormData();
-
-  if (Platform.OS === 'web') {
-    const blobRes = await fetch(compressedUri);
-    const blob    = await blobRes.blob();
-    formData.append('file', blob, filename);
-  } else {
-    formData.append('file', { uri: compressedUri, name: filename, type: mimeType } as unknown as Blob);
-  }
-
-  const s3Path = identifier ? `${folderPath}/${identifier}` : folderPath;
-  formData.append('data', JSON.stringify({ path: s3Path }));
-
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const response = await fetch(`${BASE_URL}/file-asset`, {
-    method: 'POST',
-    headers,
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err?.message ?? 'Error al subir archivo');
-  }
-
-  const json = await response.json();
-  return json.data?.path ?? json.path;
-}

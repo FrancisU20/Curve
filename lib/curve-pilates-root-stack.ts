@@ -433,7 +433,7 @@ export class CurvePilatesRootStack extends Stack {
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https://curvepilates-bucket.s3.us-east-2.amazonaws.com",
-              `connect-src 'self' https://${apiDomainName} https://cognito-idp.us-east-2.amazonaws.com`,
+              `connect-src 'self' blob: https://${apiDomainName} https://cognito-idp.us-east-2.amazonaws.com`,
               "font-src 'self' data:",
               "media-src 'self'",
               "frame-ancestors 'none'",

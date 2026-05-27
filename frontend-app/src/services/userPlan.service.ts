@@ -1,4 +1,5 @@
-import { api, uploadFile } from './api';
+import { api }          from './api';
+import { uploadFile }  from './file-asset.service';
 import { normalizePlan } from './plan.service';
 import type { UserPlan, UserPlanCreateRequest } from '@/types';
 

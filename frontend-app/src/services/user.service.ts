@@ -1,5 +1,6 @@
 import type { User, UserRegisterRequest, UserRegisterResponse, UserUpdateRequest } from '@/types';
-import { api, uploadFile, BASE_URL } from './api';
+import { api, BASE_URL } from './api';
+import { uploadFile }    from './file-asset.service';
 
 export interface PublicMember {
   name:       string;
