@@ -10,9 +10,9 @@ IOS_SCHEME            = CurvePilatesStudio
 APPLE_TEAM_ID        ?= 45DSVBXLVW
 JAVA_HOME              ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
 ANDROID_HOME           ?= $(HOME)/Library/Android/sdk
-ANDROID_STORE_PASSWORD ?=
+ANDROID_STORE_PASSWORD ?= Studiopilates2024
 ANDROID_KEY_ALIAS      ?= curvepilateskey
-ANDROID_KEY_PASSWORD   ?=
+ANDROID_KEY_PASSWORD   ?= Studiopilates2024
 
 deploy:
 	@echo "🔨 Compilando backend (NestJS)..."
@@ -46,12 +46,19 @@ deploy-ios:
 	open $(FRONTEND_DIR)/ios/$(IOS_SCHEME).xcworkspace
 
 deploy-android:
+	@if [ -z "$(ANDROID_STORE_PASSWORD)" ] || [ -z "$(ANDROID_KEY_PASSWORD)" ]; then \
+		echo "❌ Faltan credenciales de firma Android."; \
+		echo "   Ejecuta:"; \
+		echo "   ANDROID_STORE_PASSWORD='...' ANDROID_KEY_PASSWORD='...' make deploy-android"; \
+		echo "   Alias actual: $(ANDROID_KEY_ALIAS)"; \
+		exit 1; \
+	fi
 	@echo "📦 Instalando dependencias..."
 	cd $(FRONTEND_DIR) && npm install --silent
 	@echo "🔨 Generando proyecto nativo Android (prebuild)..."
 	cd $(FRONTEND_DIR) && npx expo prebuild --platform android --clean --no-install
 	@echo "🔨 Compilando y firmando App Bundle (.aab)..."
-	cd $(FRONTEND_DIR)/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew bundleRelease -x lintVitalAnalyzeRelease \
+	@cd $(FRONTEND_DIR)/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew bundleRelease -x lintVitalAnalyzeRelease \
 		-Pandroid.injected.signing.store.file=$(CURDIR)/$(FRONTEND_DIR)/keys/curvepilateskey.jks \
 		-Pandroid.injected.signing.store.password=$(ANDROID_STORE_PASSWORD) \
 		-Pandroid.injected.signing.key.alias=$(ANDROID_KEY_ALIAS) \
