@@ -9,9 +9,8 @@ import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PlanGridSkeleton } from '@/components/common/Skeleton';
 import { planService } from '@/services/plan.service';
+import { buildWhatsAppUrl } from '@/constants/contact';
 import type { Plan } from '@/types';
-
-const WHATSAPP = '+593986163918';
 
 function PlanCard({ plan }: { plan: Plan }) {
   const router = useRouter();
@@ -57,7 +56,7 @@ export default function PlansPage() {
           </CustomText>
           <TouchableOpacity
             style={styles.waBtn}
-            onPress={() => Linking.openURL(`https://wa.me/${WHATSAPP.replace(/\D/g, '')}?text=Hola, me gustaría obtener información sobre los planes de Pilates.`)}
+            onPress={() => Linking.openURL(buildWhatsAppUrl('Hola, me gustaría obtener información sobre los planes de Pilates.'))}
           >
             <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
             <CustomText size="sm" weight="semibold" color="white100">Contactar</CustomText>
@@ -91,7 +90,7 @@ const styles = StyleSheet.create({
     padding: rw(14),
     alignItems: 'center',
     gap: rh(6),
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -110,7 +109,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rw(8),
-    backgroundColor: '#25D366',
+    backgroundColor: colors.whatsapp,
     paddingHorizontal: rw(20),
     paddingVertical: rh(12),
     borderRadius: borderRadius.lg,

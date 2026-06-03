@@ -4,15 +4,15 @@ import { View, TouchableOpacity, StyleSheet, Linking, ScrollView } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
+import { CONTACT, buildWhatsAppUrl } from '@/constants/contact';
 
-const WHATSAPP  = '+593986163918';
 const INSTAGRAM = 'curvereformerstudio';
 const MAPS_URL  = 'https://maps.google.com/?q=Curve+Pilates+Studio';
 
 const contacts = [
-  { icon: 'logo-whatsapp', color: '#25D366', label: 'WhatsApp', value: WHATSAPP,
-    onPress: () => Linking.openURL(`https://wa.me/${WHATSAPP.replace(/\D/g, '')}`) },
-  { icon: 'logo-instagram', color: '#E1306C', label: 'Instagram', value: `@${INSTAGRAM}`,
+  { icon: 'logo-whatsapp', color: colors.whatsapp, label: 'WhatsApp', value: CONTACT.whatsapp.display,
+    onPress: () => Linking.openURL(buildWhatsAppUrl()) },
+  { icon: 'logo-instagram', color: colors.instagram, label: 'Instagram', value: `@${INSTAGRAM}`,
     onPress: () => Linking.openURL(`https://instagram.com/${INSTAGRAM}`) },
   { icon: 'map-outline', color: colors.blue200, label: 'Ubicación', value: 'Ver en Google Maps',
     onPress: () => Linking.openURL(MAPS_URL) },
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     padding: rw(14),
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     padding: rw(14),
     gap: rh(8),
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,

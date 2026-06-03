@@ -33,6 +33,21 @@ export const colors = {
   blue200: '#475DA5',
   purple200: '#7167C1',
 
+  // Social
+  whatsapp: '#25D366',
+  instagram: '#E1306C',
+
+  // Overlays
+  black100Alpha18: 'rgba(49,48,49,0.18)',
+  black100Alpha35: 'rgba(49,48,49,0.35)',
+  blackAlpha20: 'rgba(0,0,0,0.2)',
+  blackAlpha45: 'rgba(0,0,0,0.45)',
+  blackAlpha92: 'rgba(0,0,0,0.92)',
+  whiteAlpha25: 'rgba(255,255,255,0.25)',
+  whiteAlpha40: 'rgba(255,255,255,0.4)',
+  whiteAlpha70: 'rgba(255,255,255,0.7)',
+  white100Alpha88: 'rgba(247,247,241,0.88)',
+
   // Utility
   transparent: 'transparent',
   white: '#FFFFFF',
