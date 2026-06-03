@@ -318,12 +318,13 @@ const eu = StyleSheet.create({
 
 // ─── PlanCard ─────────────────────────────────────────────────────────────────
 
-function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete }: {
+function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete, onViewPhoto }: {
   plan: UserPlan;
   onDeactivate: () => void;
   onChangePlan: () => void;
   onEditUser: () => void;
   onDelete: () => void;
+  onViewPhoto: () => void;
 }) {
   const used      = plan.scheduledClasses;
   const total     = plan.plan.classesCount;
@@ -383,6 +384,12 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
 
       {/* Actions */}
       <View style={pc.actions}>
+        {!!plan.paymentPhoto && (
+          <TouchableOpacity style={pc.actionBtn} onPress={onViewPhoto} activeOpacity={0.8}>
+            <Ionicons name="image-outline" size={rw(14)} color={colors.blue200} />
+            <CustomText size="xs" weight="semibold" style={{ color: colors.blue200 }}>Ver comprobante</CustomText>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={pc.actionBtn} onPress={onChangePlan} activeOpacity={0.8}>
           <Ionicons name="swap-horizontal-outline" size={rw(14)} color={colors.brown200} />
           <CustomText size="xs" weight="semibold" color="brown200">Cambiar plan</CustomText>
@@ -666,6 +673,7 @@ export default function AdminUsersPage() {
                 <ActivePlanCard
                   key={plan.id}
                   plan={plan}
+                  onViewPhoto={() => setPhotoUri(plan.paymentPhoto)}
                   onDeactivate={() => setConfirmModal({
                     title: 'Desactivar plan',
                     message: `¿Desactivar el plan de ${plan.user.name} ${plan.user.lastname}? Se pasará a estado pendiente.`,
