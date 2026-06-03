@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   View, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, Clipboard, Linking,
+  TouchableOpacity, Clipboard, Linking,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { planService } from '@/services/plan.service';
 import { userPlanService } from '@/services/userPlan.service';
 import { useAuthStore } from '@/stores/auth.store';
+import { CONTACT, buildWhatsAppUrl } from '@/constants/contact';
 import { colors, borderRadius, rw, rh } from '@/theme';
 
 // ─── Bank data (Produbanco — Curve Experience S.A.S.) ────────────────────────
@@ -28,7 +29,7 @@ const BANK_ROWS: { label: string; value: string; copyable?: boolean }[] = [
   { label: 'Cuenta',         value: '02005333063',  copyable: true  },
   { label: 'Razón social',   value: 'Curve Experience S.A.S.' },
   { label: 'RUC',            value: '1091798469001', copyable: true },
-  { label: 'Teléfono',       value: '0958983470'              },
+  { label: 'Teléfono',       value: CONTACT.whatsapp.local    },
   { label: 'Email',          value: 'curvexperiencegomlop@gmail.com' },
 ];
 
@@ -180,14 +181,14 @@ export default function PaymentPage() {
       queryClient.invalidateQueries({ queryKey: ['userPlans'] });
       setSubmitted(true);
     },
-    onError: (e: Error) => Alert.alert('Error', e.message),
+    onError: (e: Error) => show(e.message, 'error'),
   });
 
   const pickPhoto = () => cropperRef.current?.pick();
 
   const handleSubmit = async () => {
     if (!photoUri) {
-      Alert.alert('Comprobante requerido', 'Adjunta el comprobante de pago para continuar.');
+      show('Adjunta el comprobante de pago para continuar.', 'error');
       return;
     }
     setUploading(true);
@@ -195,7 +196,7 @@ export default function PaymentPage() {
       const url = await userPlanService.uploadPaymentPhoto(photoUri, user?.dniNumber);
       createPlanMutation.mutate(url);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      show((e as Error).message, 'error');
     } finally {
       setUploading(false);
     }
@@ -235,8 +236,8 @@ export default function PaymentPage() {
     <ImagePickerCropper
       ref={cropperRef}
       cropMode="free"
-      onPick={(uri) => setPhotoUri(uri)}
-      onError={(e) => Alert.alert('Error', e.message)}
+      onPick={(uri: string) => setPhotoUri(uri)}
+      onError={(e: Error) => show(e.message, 'error')}
     />
     <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
       <ScrollView
@@ -267,9 +268,7 @@ export default function PaymentPage() {
             {/* WhatsApp — only after submission */}
             <TouchableOpacity
               style={s.waRow}
-              onPress={() => Linking.openURL(
-                `https://wa.me/593958983470?text=Hola,%20acabo%20de%20realizar%20el%20pago%20del%20plan%20y%20adjunto%20el%20comprobante.%20C%C3%A9dula:%20${user?.dniNumber}`
-              )}
+              onPress={() => Linking.openURL(buildWhatsAppUrl(`Hola, acabo de realizar el pago del plan y adjunto el comprobante. Cédula: ${user?.dniNumber}`))}
               activeOpacity={0.8}
             >
               <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
@@ -375,7 +374,7 @@ const s = StyleSheet.create({
     borderRadius: borderRadius.xl,
     overflow: 'hidden',
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.10,
     shadowRadius: 6,
@@ -401,13 +400,13 @@ const s = StyleSheet.create({
     padding: rw(18),
     gap: rh(8),
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.10,
     shadowRadius: 4,
   },
   bankHeader:   { flexDirection: 'row', alignItems: 'center', gap: rw(8) },
-  bankDivider:  { height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginVertical: rh(2) },
+  bankDivider:  { height: 1, backgroundColor: colors.whiteAlpha25, marginVertical: rh(2) },
   bankRow:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   bankLabel:    { flex: 1, opacity: 0.85 },
   bankValueRow: { flexDirection: 'row', alignItems: 'center' },
@@ -437,7 +436,7 @@ const s = StyleSheet.create({
     borderWidth: 1.5, borderColor: colors.green200,
     padding: rw(16),
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
@@ -462,7 +461,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: rh(10),
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.10,
     shadowRadius: 4,
@@ -476,7 +475,7 @@ const s = StyleSheet.create({
   },
   waRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: rw(8), backgroundColor: '#25D366',
+    gap: rw(8), backgroundColor: colors.whatsapp,
     paddingVertical: rh(14), paddingHorizontal: rw(20),
     borderRadius: borderRadius.lg,
   },

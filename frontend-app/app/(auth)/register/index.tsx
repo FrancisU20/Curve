@@ -6,13 +6,15 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { CustomButton } from '@/components/common/CustomButton';
 import { DatePickerField } from '@/components/common/DatePickerField';
+import { ImagePickerCropper } from '@/components/common/ImagePickerCropper';
+import type { ImagePickerCropperRef } from '@/components/common/ImagePickerCropper';
+import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { useRegisterStore } from '@/stores/register.store';
 import type { Gender } from '@/stores/register.store';
 import { userService } from '@/services/user.service';
@@ -314,21 +316,20 @@ interface Step4Props {
 
 function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
   const { data, updateData } = useRegisterStore();
+  const { show } = useSnackBar();
+  const cropperRef = useRef<ImagePickerCropperRef>(null);
 
-  const pickPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!result.canceled) {
-      updateData({ photo: result.assets[0].uri });
-    }
-  };
+  const pickPhoto = () => cropperRef.current?.pick();
 
   return (
     <View style={styles.stepContent}>
+      <ImagePickerCropper
+        ref={cropperRef}
+        cropMode="square"
+        onPick={(uri: string) => updateData({ photo: uri })}
+        onError={(e: Error) => show(e.message, 'error')}
+      />
+
       <CustomText size="sm" color="grey100" align="center">
         Agrega una foto de perfil (opcional)
       </CustomText>

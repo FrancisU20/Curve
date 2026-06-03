@@ -27,13 +27,16 @@ export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerC
 
     const clearCrop = () => setCropUri(null);
 
+    if (!cropUri) return null;
+
     return (
       <ImageCropModal
-        visible={!!cropUri}
-        imageUri={cropUri ?? ''}
+        visible
+        imageUri={cropUri}
         aspect={resolvedAspect}
-        onCrop={(uri) => { clearCrop(); onPick(uri); }}
+        onCrop={(uri: string) => { clearCrop(); onPick(uri); }}
         onCancel={clearCrop}
+        onError={(error: Error) => { clearCrop(); onError?.(error); }}
       />
     );
   },

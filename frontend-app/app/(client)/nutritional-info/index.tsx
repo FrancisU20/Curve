@@ -17,6 +17,7 @@ import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
 import { userPlanService } from '@/services/userPlan.service';
 import { useAuthStore } from '@/stores/auth.store';
+import { buildWhatsAppUrl } from '@/constants/contact';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
 import type { NutritionalData } from '@/types';
 
@@ -274,7 +275,7 @@ const pick = StyleSheet.create({
     backgroundColor: colors.white100,
   },
   valueRow: { flexDirection: 'row', alignItems: 'center', marginTop: rh(2) },
-  overlay:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  overlay:  { flex: 1, backgroundColor: colors.blackAlpha45, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.white100,
     borderTopLeftRadius: rw(24), borderTopRightRadius: rw(24),
@@ -357,7 +358,7 @@ const hab = StyleSheet.create({
     padding: rw(14), gap: rh(10),
     borderWidth: 1, borderColor: colors.beige100,
     elevation: 1,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
@@ -415,7 +416,7 @@ const meal = StyleSheet.create({
     padding: rw(16), gap: rh(14),
     borderWidth: 1, borderColor: colors.beige100,
     elevation: 1,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
@@ -472,7 +473,7 @@ const dis = StyleSheet.create({
     padding: rw(14),
     borderWidth: 1.5, borderColor: colors.beige100,
     elevation: 1,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
@@ -525,7 +526,7 @@ const meas = StyleSheet.create({
     padding: rw(16),
     borderWidth: 1, borderColor: colors.beige100,
     elevation: 1,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
@@ -569,7 +570,7 @@ function NoPlanBanner() {
       />
       <TouchableOpacity
         style={npl.wa}
-        onPress={() => Linking.openURL('https://wa.me/593986163918?text=Hola,%20quiero%20activar%20un%20plan')}
+        onPress={() => Linking.openURL(buildWhatsAppUrl('Hola, quiero activar un plan'))}
         activeOpacity={0.8}
       >
         <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
@@ -589,7 +590,7 @@ const npl = StyleSheet.create({
   },
   wa: {
     flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: '#25D366',
+    backgroundColor: colors.whatsapp,
     paddingVertical: rh(12), paddingHorizontal: rw(20),
     borderRadius: borderRadius.lg,
   },

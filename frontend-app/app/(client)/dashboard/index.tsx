@@ -16,12 +16,12 @@ import { performLogout } from '@/utils/logout';
 import { userPlanService } from '@/services/userPlan.service';
 import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
 import { assets } from '@/constants/assets';
+import { buildWhatsAppUrl } from '@/constants/contact';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
 import type { UserPlan } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const WHATSAPP       = '+593986163918';
 const CARD_W_PCT     = 0.82;   // 82% of width — 18% shows peek of next card
 const CARD_H_PCT     = 0.65;   // 65% of safe area height
 const AUTO_PLAY_MS   = 3500;
@@ -85,7 +85,7 @@ function HamburgerMenu({ visible, onClose }: { visible: boolean; onClose: () => 
 const pill = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(49,48,49,0.35)',
+    backgroundColor: colors.black100Alpha35,
   },
   container: {
     position: 'absolute',
@@ -288,7 +288,7 @@ const carousel = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(49,48,49,0.18)',
+    backgroundColor: colors.black100Alpha18,
   },
   labelRow: {
     position: 'absolute',
@@ -297,7 +297,7 @@ const carousel = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rw(8),
-    backgroundColor: 'rgba(247,247,241,0.88)',
+    backgroundColor: colors.white100Alpha88,
     paddingVertical: rh(12),
     paddingHorizontal: rw(16),
     borderTopLeftRadius: borderRadius.xl,
@@ -390,9 +390,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
         </View>
         <TouchableOpacity
           style={plan.whatsapp}
-          onPress={() => Linking.openURL(
-            `https://wa.me/${WHATSAPP.replace(/\D/g, '')}?text=Hola,%20necesito%20ayuda%20con%20la%20activaci%C3%B3n%20de%20mi%20plan.`
-          )}
+          onPress={() => Linking.openURL(buildWhatsAppUrl('Hola, necesito ayuda con la activación de mi plan.'))}
           activeOpacity={0.8}
         >
           <Ionicons name="logo-whatsapp" size={rw(18)} color={colors.white} />
@@ -463,7 +461,7 @@ const plan = StyleSheet.create({
   },
   whatsapp: {
     flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: '#25D366',
+    backgroundColor: colors.whatsapp,
     paddingHorizontal: rw(20), paddingVertical: rh(12),
     borderRadius: borderRadius.lg,
   },

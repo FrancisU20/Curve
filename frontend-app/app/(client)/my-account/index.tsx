@@ -1,6 +1,6 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
 import React, { useRef, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,11 +10,14 @@ import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
 import { ImagePickerCropper } from '@/components/common/ImagePickerCropper';
 import type { ImagePickerCropperRef } from '@/components/common/ImagePickerCropper';
+import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userClassService } from '@/services/userClass.service';
 import { userPlanService } from '@/services/userPlan.service';
 import { userService } from '@/services/user.service';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -25,11 +28,90 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+function formatPlanDate(value?: string | null) {
+  if (!value) return 'Por definir';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Por definir';
+  return date.toLocaleDateString('es-EC', {
+    day:   '2-digit',
+    month: 'short',
+    year:  'numeric',
+  });
+}
+
+function formatPlanEndDate(value?: string | null) {
+  const formatted = formatPlanDate(value);
+  return formatted === 'Por definir' ? formatted : `Hasta ${formatted}`;
+}
+
+function PlanDateItem({
+  icon,
+  label,
+  value,
+  accent,
+  iconColor,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  accent: string;
+  iconColor: keyof typeof colors;
+}) {
+  return (
+    <View style={styles.planDateItem}>
+      <View style={[styles.planDateIcon, { backgroundColor: accent }]}>
+        <Ionicons name={icon} size={rw(14)} color={colors[iconColor]} />
+      </View>
+      <View style={styles.planDateText}>
+        <CustomText size="xs" color="grey100" align="center">{label}</CustomText>
+        <CustomText size="sm" weight="semibold" color="black100" align="center" numberOfLines={2}>
+          {value}
+        </CustomText>
+      </View>
+    </View>
+  );
+}
+
+function MembershipMetric({
+  icon,
+  label,
+  value,
+  color = 'brown200',
+  accent,
+  iconColor,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  color?: keyof typeof colors;
+  accent: string;
+  iconColor: keyof typeof colors;
+}) {
+  return (
+    <View style={styles.membershipMetric}>
+      <View style={[styles.metricIcon, { backgroundColor: accent }]}>
+        <Ionicons name={icon} size={rw(14)} color={colors[iconColor]} />
+      </View>
+      <CustomText size="xs" color="grey100" align="center">{label}</CustomText>
+      <CustomText
+        size={value.length > 3 ? 'sm' : '2xl'}
+        weight="bold"
+        color={color}
+        align="center"
+        numberOfLines={2}
+      >
+        {value}
+      </CustomText>
+    </View>
+  );
+}
+
 export default function MyAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoVersion,   setPhotoVersion]   = useState(0);
+  const { show } = useSnackBar();
   const cropperRef = useRef<ImagePickerCropperRef>(null);
 
   const uploadPhoto = async (uri: string) => {
@@ -41,7 +123,7 @@ export default function MyAccountPage() {
       setUser(updated);
       setPhotoVersion(v => v + 1);
     } catch (e) {
-      Alert.alert('Error', String((e as Error).message ?? e));
+      show(String((e as Error).message ?? e), 'error');
     } finally {
       setUploadingPhoto(false);
       if (Platform.OS === 'web' && uri.startsWith('blob:')) {
@@ -68,10 +150,50 @@ export default function MyAccountPage() {
   });
 
   const activePlan  = plans.find((p) => p.status === 'A');
+  const currentPlan = activePlan ?? plans.find((p) => p.status === 'I');
   const booked      = classes?.filter((c) => c.status === 'A').length ?? 0;
   const disponibles = activePlan
     ? activePlan.plan.classesCount - activePlan.scheduledClasses
     : 0;
+  const planDescription = currentPlan?.plan.description?.trim()
+    || 'Tu plan se encuentra registrado en Curve Pilates.';
+  const membershipBadge = activePlan ? 'Activa' : currentPlan ? 'En activación' : 'Sin membresía';
+  const membershipStatusText = activePlan
+    ? 'Plan listo para reservar'
+    : currentPlan
+      ? 'Validación en proceso'
+      : 'Información pendiente';
+  const membershipTitle = currentPlan ? currentPlan.plan.name : 'Sin plan activo';
+  const membershipDescription = currentPlan
+    ? planDescription
+    : 'Aún no tienes un plan activo o en proceso de activación.';
+  const membershipHint = activePlan
+    ? disponibles > 0
+      ? `Aún tienes ${disponibles} ${disponibles === 1 ? 'clase disponible' : 'clases disponibles'} para reservar.`
+      : 'Ya usaste todas las clases disponibles de este plan.'
+    : currentPlan
+      ? 'Estamos preparando tu plan. Cuando esté activo podrás reservar tus clases.'
+      : 'Cuando tengas un plan, aquí verás tus reservas, clases disponibles y vigencia.';
+  const availableValue = activePlan ? String(disponibles) : currentPlan ? 'Por activar' : 'Pendiente';
+  const availableColor: keyof typeof colors = activePlan
+    ? disponibles === 0 ? 'red300' : 'green200'
+    : currentPlan ? 'orange300' : 'red300';
+  const membershipAccent = activePlan
+    ? colors.green200
+    : currentPlan
+      ? colors.orange300
+      : colors.red300;
+  const membershipAccentText: keyof typeof colors = currentPlan && !activePlan ? 'black100' : 'white100';
+  const membershipValueColor: keyof typeof colors = activePlan
+    ? 'green200'
+    : currentPlan
+      ? 'orange300'
+      : 'red300';
+  const membershipIconName: IconName = activePlan
+    ? 'checkmark-circle-outline'
+    : currentPlan
+      ? 'hourglass-outline'
+      : 'information-circle-outline';
 
   const handleLogout = async () => {
     const handled = await performLogout();
@@ -86,7 +208,7 @@ export default function MyAccountPage() {
       ref={cropperRef}
       cropMode="square"
       onPick={uploadPhoto}
-      onError={(e) => Alert.alert('Error', e.message)}
+      onError={(e: Error) => show(e.message, 'error')}
     />
     <ScreenHeader title="Mi Cuenta" subtitle="Información de tu perfil" icon="person-circle-outline">
       <ScrollView contentContainerStyle={styles.content}>
@@ -118,19 +240,88 @@ export default function MyAccountPage() {
           <CustomText size="sm" color="grey100">{user.email}</CustomText>
         </View>
 
-        {/* Stats */}
-        <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <CustomText size="2xl" weight="bold" color="brown200">{booked}</CustomText>
-            <CustomText size="xs" color="grey100">Agendadas</CustomText>
+        {/* Membership */}
+        <View style={[styles.membershipCard, { borderTopColor: membershipAccent }]}>
+          <View style={styles.membershipTop}>
+            <View style={styles.membershipHeaderLeft}>
+              <View style={[styles.membershipIcon, { backgroundColor: membershipAccent }]}>
+                <Ionicons
+                  name={membershipIconName}
+                  size={rw(18)}
+                  color={colors[membershipAccentText]}
+                />
+              </View>
+              <View style={styles.membershipHeaderCopy}>
+                <CustomText size="sm" weight="semibold" color="brown300">
+                  Tu membresía
+                </CustomText>
+                <CustomText size="xs" color="grey100">
+                  {membershipStatusText}
+                </CustomText>
+              </View>
+            </View>
+            <View style={[styles.membershipBadge, { backgroundColor: membershipAccent }]}>
+              <CustomText size="xs" weight="semibold" color={membershipAccentText} align="center">
+                {membershipBadge}
+              </CustomText>
+            </View>
           </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <CustomText size="2xl" weight="bold" color={disponibles === 0 ? 'red300' : 'brown200'}>
-              {disponibles}
+
+          <View style={[styles.membershipHero, { borderColor: membershipAccent }]}>
+            <CustomText size="lg" weight="bold" color="black100" align="center">
+              {membershipTitle}
             </CustomText>
-            <CustomText size="xs" color="grey100">Disponibles</CustomText>
+            <CustomText size="sm" color="grey100" align="center" style={styles.membershipDescription}>
+              {membershipDescription}
+            </CustomText>
+            <CustomText size="xs" color="brown300" align="center" style={styles.membershipHint}>
+              {membershipHint}
+            </CustomText>
           </View>
+
+          <View style={styles.membershipMetrics}>
+            <MembershipMetric
+              icon="calendar-outline"
+              label="Agendadas"
+              value={String(booked)}
+              accent={membershipAccent}
+              iconColor={membershipAccentText}
+            />
+            <MembershipMetric
+              icon="ticket-outline"
+              label="Disponibles"
+              value={availableValue}
+              color={availableColor}
+              accent={membershipAccent}
+              iconColor={membershipAccentText}
+            />
+          </View>
+
+          {currentPlan ? (
+            <View style={styles.planDates}>
+              <PlanDateItem
+                icon="play-outline"
+                label="Inicio"
+                value={formatPlanDate(currentPlan.planStart)}
+                accent={membershipAccent}
+                iconColor={membershipAccentText}
+              />
+              <PlanDateItem
+                icon="calendar-outline"
+                label="Vigencia"
+                value={formatPlanEndDate(currentPlan.planEnd)}
+                accent={membershipAccent}
+                iconColor={membershipAccentText}
+              />
+            </View>
+          ) : (
+            <View style={styles.noPlanInfo}>
+              <Ionicons name="information-circle-outline" size={rw(16)} color={colors[membershipValueColor]} />
+              <CustomText size="xs" color="grey100" align="center" style={styles.noPlanInfoText}>
+                Este espacio se actualizará automáticamente cuando tu membresía esté activa.
+              </CustomText>
+            </View>
+          )}
         </View>
 
         {/* Info */}
@@ -182,26 +373,139 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 2, borderColor: colors.white,
   },
-  statsRow: {
-    flexDirection: 'row',
+  membershipCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.lg,
+    borderTopWidth: rh(4),
     padding: rw(16),
+    gap: rh(12),
     elevation: 2,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
+    shadowColor: colors.black, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
   },
-  stat:        { flex: 1, alignItems: 'center', gap: rh(2) },
-  statDivider: { width: 1, backgroundColor: colors.beige100 },
+  membershipTop: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: rw(10),
+  },
+  membershipHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rw(10),
+    flex: 1,
+  },
+  membershipIcon: {
+    width: rw(40),
+    height: rw(40),
+    borderRadius: rw(20),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  membershipHeaderCopy: {
+    flex: 1,
+    gap: rh(3),
+  },
+  membershipBadge: {
+    borderRadius: borderRadius.full,
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(6),
+  },
+  membershipHero: {
+    width: '100%',
+    alignItems: 'center',
+    gap: rh(7),
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    paddingVertical: rh(14),
+    paddingHorizontal: rw(14),
+  },
+  membershipDescription: {
+    maxWidth: rw(310),
+    lineHeight: rh(18),
+  },
+  membershipHint: {
+    maxWidth: rw(310),
+    lineHeight: rh(16),
+  },
+  membershipMetrics: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: rw(10),
+  },
+  membershipMetric: {
+    flex: 1,
+    minHeight: rh(88),
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.md,
+    paddingVertical: rh(10),
+    paddingHorizontal: rw(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rh(5),
+  },
+  metricIcon: {
+    width: rw(26),
+    height: rw(26),
+    borderRadius: rw(13),
+    backgroundColor: colors.beige100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  planDates: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: rw(10),
+    marginTop: rh(2),
+  },
+  planDateItem: {
+    flex: 1,
+    minHeight: rh(72),
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.md,
+    paddingVertical: rh(10),
+    paddingHorizontal: rw(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rh(6),
+  },
+  planDateIcon: {
+    width: rw(26),
+    height: rw(26),
+    borderRadius: rw(13),
+    backgroundColor: colors.beige100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  planDateText: {
+    alignItems: 'center',
+    gap: rh(3),
+  },
+  noPlanInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rw(8),
+    backgroundColor: colors.white200,
+    borderRadius: borderRadius.lg,
+    paddingVertical: rh(10),
+    paddingHorizontal: rw(12),
+  },
+  noPlanInfoText: {
+    flex: 1,
+    lineHeight: rh(16),
+  },
   infoCard: {
     backgroundColor: colors.white, borderRadius: borderRadius.lg, padding: rw(14), gap: rh(8),
-    elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
+    elevation: 2, shadowColor: colors.black, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
   },
   cardTitle:  { marginBottom: rh(4) },
   infoRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   infoLabel:  { flex: 0.45 },
   actionsCard: {
     backgroundColor: colors.white, borderRadius: borderRadius.lg, overflow: 'hidden',
-    elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
+    elevation: 2, shadowColor: colors.black, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
   },
   actionRow: {
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
