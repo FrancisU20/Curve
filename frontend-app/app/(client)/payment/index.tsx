@@ -204,7 +204,8 @@ export default function PaymentPage() {
   if (isLoading) return <PaymentSkeleton />;
 
   // Block: client already has an active or pending plan — never allow duplicates
-  if (hasActivePlan || hasPendingPlan) {
+  // Guard skipped if user just submitted (submitted=true), so the success view is never overridden
+  if (!submitted && (hasActivePlan || hasPendingPlan)) {
     return (
       <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
         <View style={s.blockWrap}>

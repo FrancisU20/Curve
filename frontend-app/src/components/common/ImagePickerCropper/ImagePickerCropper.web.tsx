@@ -5,8 +5,7 @@ import type { ImagePickerCropperProps, ImagePickerCropperRef } from './types';
 
 export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerCropperProps>(
   function ImagePickerCropper({ onPick, onError, cropMode = 'free', aspect }, ref) {
-    const [cropUri,  setCropUri]  = useState<string | null>(null);
-    const [cropSize, setCropSize] = useState<{ w: number; h: number } | null>(null);
+    const [cropUri, setCropUri] = useState<string | null>(null);
 
     useImperativeHandle(ref, () => ({
       pick: async () => {
@@ -16,9 +15,7 @@ export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerC
             quality: 1,
           });
           if (result.canceled) return;
-          const asset = result.assets[0];
-          setCropUri(asset.uri);
-          setCropSize({ w: asset.width, h: asset.height });
+          setCropUri(result.assets[0].uri);
         } catch (e: unknown) {
           onError?.(e instanceof Error ? e : new Error(String(e)));
         }
@@ -28,14 +25,12 @@ export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerC
     const resolvedAspect: [number, number] | undefined =
       cropMode === 'square' ? [1, 1] : aspect;
 
-    const clearCrop = () => { setCropUri(null); setCropSize(null); };
+    const clearCrop = () => setCropUri(null);
 
     return (
       <ImageCropModal
         visible={!!cropUri}
         imageUri={cropUri ?? ''}
-        imageWidth={cropSize?.w}
-        imageHeight={cropSize?.h}
         aspect={resolvedAspect}
         onCrop={(uri) => { clearCrop(); onPick(uri); }}
         onCancel={clearCrop}
