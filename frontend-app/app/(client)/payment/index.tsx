@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, Clipboard, Linking, Platform,
+  TouchableOpacity, Alert, Clipboard, Linking,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as ImagePicker from 'expo-image-picker';
-import { ImageCropModal } from '@/components/common/ImageCropModal';
+import { ImagePickerCropper } from '@/components/common/ImagePickerCropper';
+import type { ImagePickerCropperRef } from '@/components/common/ImagePickerCropper';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
@@ -143,9 +143,8 @@ export default function PaymentPage() {
   const { user }     = useAuthStore();
   const queryClient  = useQueryClient();
   const { show }     = useSnackBar();
+  const cropperRef                = useRef<ImagePickerCropperRef>(null);
   const [photoUri, setPhotoUri]   = useState<string | null>(null);
-  const [cropUri,  setCropUri]    = useState<string | null>(null);
-  const [cropSize, setCropSize]   = useState<{ w: number; h: number } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -184,28 +183,7 @@ export default function PaymentPage() {
     onError: (e: Error) => Alert.alert('Error', e.message),
   });
 
-  const pickPhoto = async () => {
-    if (Platform.OS !== 'web') {
-      // Nativo (iOS / Android): cropper libre del sistema
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        quality: 0.85,
-      });
-      if (!result.canceled) setPhotoUri(result.assets[0].uri);
-    } else {
-      // Web: modal custom
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 1,
-      });
-      if (!result.canceled) {
-        const asset = result.assets[0];
-        setCropUri(asset.uri);
-        setCropSize({ w: asset.width, h: asset.height });
-      }
-    }
-  };
+  const pickPhoto = () => cropperRef.current?.pick();
 
   const handleSubmit = async () => {
     if (!photoUri) {
@@ -226,7 +204,8 @@ export default function PaymentPage() {
   if (isLoading) return <PaymentSkeleton />;
 
   // Block: client already has an active or pending plan — never allow duplicates
-  if (hasActivePlan || hasPendingPlan) {
+  // Guard skipped if user just submitted (submitted=true), so the success view is never overridden
+  if (!submitted && (hasActivePlan || hasPendingPlan)) {
     return (
       <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
         <View style={s.blockWrap}>
@@ -253,13 +232,11 @@ export default function PaymentPage() {
 
   return (
     <>
-    <ImageCropModal
-      visible={!!cropUri}
-      imageUri={cropUri ?? ''}
-      imageWidth={cropSize?.w}
-      imageHeight={cropSize?.h}
-      onCrop={(uri) => { setPhotoUri(uri); setCropUri(null); setCropSize(null); }}
-      onCancel={() => { setCropUri(null); setCropSize(null); }}
+    <ImagePickerCropper
+      ref={cropperRef}
+      cropMode="free"
+      onPick={(uri) => setPhotoUri(uri)}
+      onError={(e) => Alert.alert('Error', e.message)}
     />
     <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
       <ScrollView

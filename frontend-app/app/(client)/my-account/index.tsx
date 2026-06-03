@@ -1,15 +1,15 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
-import { ImageCropModal } from '@/components/common/ImageCropModal';
+import { ImagePickerCropper } from '@/components/common/ImagePickerCropper';
+import type { ImagePickerCropperRef } from '@/components/common/ImagePickerCropper';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userClassService } from '@/services/userClass.service';
@@ -29,9 +29,8 @@ export default function MyAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [cropUri,        setCropUri]        = useState<string | null>(null);
-  const [cropSize,       setCropSize]       = useState<{ w: number; h: number } | null>(null);
   const [photoVersion,   setPhotoVersion]   = useState(0);
+  const cropperRef = useRef<ImagePickerCropperRef>(null);
 
   const uploadPhoto = async (uri: string) => {
     if (!user) return;
@@ -45,41 +44,15 @@ export default function MyAccountPage() {
       Alert.alert('Error', String((e as Error).message ?? e));
     } finally {
       setUploadingPhoto(false);
-      // Libera el blob URL creado por ImageCropModal (solo existe en web)
       if (Platform.OS === 'web' && uri.startsWith('blob:')) {
         URL.revokeObjectURL(uri);
       }
     }
   };
 
-  const handlePickPhoto = async () => {
-    if (uploadingPhoto) return; // evita doble-upload si el usuario toca dos veces
-    if (Platform.OS !== 'web') {
-      // Nativo (iOS / Android): cropper del sistema, instantáneo
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.85,
-      });
-      if (result.canceled) return;
-      await uploadPhoto(result.assets[0].uri);
-    } else {
-      // Web: modal custom
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 1,
-      });
-      if (result.canceled) return;
-      const asset = result.assets[0];
-      setCropUri(asset.uri);
-      setCropSize({ w: asset.width, h: asset.height });
-    }
-  };
-
-  const handleCropDone = async (croppedUri: string) => {
-    setCropUri(null);
-    await uploadPhoto(croppedUri);
+  const handlePickPhoto = () => {
+    if (uploadingPhoto) return;
+    cropperRef.current?.pick();
   };
 
   const { data: classes } = useQuery({
@@ -94,9 +67,9 @@ export default function MyAccountPage() {
     enabled: !!user?.id,
   });
 
-  const activePlan   = plans.find((p) => p.status === 'A');
-  const booked       = classes?.filter((c) => c.status === 'A').length ?? 0;
-  const disponibles  = activePlan
+  const activePlan  = plans.find((p) => p.status === 'A');
+  const booked      = classes?.filter((c) => c.status === 'A').length ?? 0;
+  const disponibles = activePlan
     ? activePlan.plan.classesCount - activePlan.scheduledClasses
     : 0;
 
@@ -109,14 +82,11 @@ export default function MyAccountPage() {
 
   return (
     <>
-    <ImageCropModal
-      visible={!!cropUri}
-      imageUri={cropUri ?? ''}
-      imageWidth={cropSize?.w}
-      imageHeight={cropSize?.h}
-      aspect={[1, 1]}
-      onCrop={handleCropDone}
-      onCancel={() => { setCropUri(null); setCropSize(null); }}
+    <ImagePickerCropper
+      ref={cropperRef}
+      cropMode="square"
+      onPick={uploadPhoto}
+      onError={(e) => Alert.alert('Error', e.message)}
     />
     <ScreenHeader title="Mi Cuenta" subtitle="Información de tu perfil" icon="person-circle-outline">
       <ScrollView contentContainerStyle={styles.content}>
@@ -168,10 +138,10 @@ export default function MyAccountPage() {
           <CustomText size="sm" weight="semibold" color="brown300" style={styles.cardTitle}>
             Datos personales
           </CustomText>
-          <InfoRow label="Cédula"       value={user.dniNumber} />
-          <InfoRow label="Teléfono"     value={user.phone} />
+          <InfoRow label="Cédula"        value={user.dniNumber} />
+          <InfoRow label="Teléfono"      value={user.phone} />
           <InfoRow label="Fecha de nac." value={new Date(user.birthdate).toLocaleDateString('es-EC')} />
-          <InfoRow label="Género"       value={user.gender} />
+          <InfoRow label="Género"        value={user.gender} />
         </View>
 
         {/* Actions */}
@@ -200,7 +170,7 @@ export default function MyAccountPage() {
 }
 
 const styles = StyleSheet.create({
-  content:       { padding: rw(16), gap: rh(14), paddingBottom: rh(24) },
+  content:        { padding: rw(16), gap: rh(14), paddingBottom: rh(24) },
   avatarSection:  { alignItems: 'center', gap: rh(6), paddingTop: rh(8) },
   avatarWrapper:  { position: 'relative' },
   avatar:         { width: rw(90), height: rw(90), borderRadius: rw(45) },
@@ -229,7 +199,7 @@ const styles = StyleSheet.create({
   cardTitle:  { marginBottom: rh(4) },
   infoRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   infoLabel:  { flex: 0.45 },
-  actionsCard:{
+  actionsCard: {
     backgroundColor: colors.white, borderRadius: borderRadius.lg, overflow: 'hidden',
     elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
   },
