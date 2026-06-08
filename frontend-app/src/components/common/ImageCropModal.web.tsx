@@ -11,6 +11,7 @@ import ReactCrop, { centerCrop, makeAspectCrop, convertToPixelCrop } from 'react
 import type { Crop, PixelCrop } from 'react-image-crop';
 import { colors, rw, rh } from '@/theme';
 import { CustomText } from './CustomText';
+import { MAX_IMAGE_DIMENSION, IMAGE_JPEG_QUALITY } from '@/utils/image.utils';
 
 // ─── CSS injection (avoids Metro CSS import issues) ───────────────────────────
 
@@ -27,20 +28,33 @@ function ensureReactCropCss() {
 
 // ─── Canvas crop utility ──────────────────────────────────────────────────────
 
+/**
+ * Recorta y, en el mismo paso, escala el resultado para que ningún lado
+ * exceda MAX_IMAGE_DIMENSION. Hacerlo en una sola pasada (un solo
+ * drawImage + un toBlob asíncrono) es lo que evita que el navegador se
+ * congele: fotos de cámara modernas pueden superar los 12 megapixeles, y
+ * codificar un canvas de ese tamaño —o peor, encadenar una segunda pasada
+ * de compresión sobre el resultado ya recortado— bloquea el hilo principal
+ * el tiempo suficiente para que Safari en iOS parezca "colgado".
+ */
 async function cropToBlob(src: string, crop: PixelCrop): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
     img.onload = () => {
+      const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(crop.width, crop.height));
+      const outWidth  = Math.max(1, Math.round(crop.width  * scale));
+      const outHeight = Math.max(1, Math.round(crop.height * scale));
+
       const canvas = document.createElement('canvas');
-      canvas.width  = crop.width;
-      canvas.height = crop.height;
+      canvas.width  = outWidth;
+      canvas.height = outHeight;
       const ctx = canvas.getContext('2d');
       if (!ctx) { reject(new Error('no 2d context')); return; }
-      ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+      ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, outWidth, outHeight);
       canvas.toBlob(
         (blob) => blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('canvas empty')),
         'image/jpeg',
-        0.9,
+        IMAGE_JPEG_QUALITY,
       );
     };
     img.onerror = () => reject(new Error('image load failed'));

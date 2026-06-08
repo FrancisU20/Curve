@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle } from 'react';
 import ImageCropPicker from 'react-native-image-crop-picker';
+import { MAX_IMAGE_DIMENSION, IMAGE_JPEG_QUALITY } from '@/utils/image.utils';
 import type { ImagePickerCropperProps, ImagePickerCropperRef } from './types';
 
 export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerCropperProps>(
@@ -13,6 +14,12 @@ export const ImagePickerCropper = forwardRef<ImagePickerCropperRef, ImagePickerC
             cropperToolbarTitle: 'Recortar imagen',
             cropperCancelText: 'Cancelar',
             cropperChooseText: 'Listo',
+            // Reduce la imagen ANTES de abrir el cropper nativo: las fotos de
+            // cámaras modernas (12+ MP) hacen que el cropper tarde en cargar
+            // y puede percibirse como un cuelgue en equipos con poca memoria.
+            compressImageMaxWidth:  MAX_IMAGE_DIMENSION,
+            compressImageMaxHeight: MAX_IMAGE_DIMENSION,
+            compressImageQuality:   IMAGE_JPEG_QUALITY,
           };
 
           if (cropMode === 'square') {
