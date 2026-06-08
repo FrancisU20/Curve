@@ -2,7 +2,7 @@
   "expo": {
     "name": "Curve Pilates Studio",
     "slug": "curve-pilates",
-    "version": "3.0.2",
+    "version": "3.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,10 +16,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.codelabs.app.curve",
-      "buildNumber": "17"
+      "buildNumber": "18"
     },
     "android": {
-      "versionCode": 17,
+      "versionCode": 18,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F7F7F1"
