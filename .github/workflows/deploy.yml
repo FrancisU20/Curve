@@ -95,16 +95,15 @@ jobs:
         run: npm run build
         working-directory: backend-api
 
-      # El frontend solo se compila si cambió
+      # El frontend siempre se compila — CDK necesita frontend-app/dist para
+      # calcular el hash del asset y desplegarlo, aunque no haya cambiado.
       - name: Compilar frontend
-        if: needs.detect.outputs.frontend == 'true' || needs.detect.outputs.cdk == 'true'
         run: npm ci && npx expo export --platform web
         working-directory: frontend-app
         env:
           EXPO_PUBLIC_OTP_ENABLED: "false"
 
       - name: Inyectar SW deregistration en index.html
-        if: needs.detect.outputs.frontend == 'true' || needs.detect.outputs.cdk == 'true'
         run: |
           node -e "
             var fs=require('fs');
@@ -116,7 +115,6 @@ jobs:
           "
 
       - name: Copiar Flutter SW kill-switch
-        if: needs.detect.outputs.frontend == 'true' || needs.detect.outputs.cdk == 'true'
         run: cp frontend-app/flutter_service_worker.js frontend-app/dist/flutter_service_worker.js
 
       - name: Deploy CDK

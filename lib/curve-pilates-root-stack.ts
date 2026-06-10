@@ -529,33 +529,13 @@ export class CurvePilatesRootStack extends Stack {
     const frontendDistPath = path.join(projectRoot, 'frontend-app', 'dist');
 
     const buildFrontendSource = (exclude: string[]) => {
-      if (fs.existsSync(frontendDistPath)) {
-        return s3deploy.Source.asset(frontendDistPath, { exclude });
+      if (!fs.existsSync(frontendDistPath)) {
+        throw new Error(
+          `frontend-app/dist no existe. Compila el frontend (npx expo export --platform web) ` +
+            `antes de ejecutar cdk deploy — el pipeline de CI siempre lo hace.`,
+        );
       }
-      // Fallback: build on the fly (used when dist/ hasn't been committed)
-      return s3deploy.Source.asset(path.join(projectRoot, 'frontend-app'), {
-        exclude,
-        bundling: {
-          local: {
-            tryBundle(outputDir: string) {
-              const hasNode =
-                spawnSync('node', ['--version'], { stdio: 'ignore' }).status === 0;
-              if (!hasNode) return false;
-
-              const appPath = path.join(projectRoot, 'frontend-app');
-              execFileSync('npm', ['ci'], { cwd: appPath, stdio: 'inherit' });
-              execFileSync('npx', ['expo', 'export', '--platform', 'web'], {
-                cwd: appPath,
-                stdio: 'inherit',
-                env: { ...process.env, EXPO_PUBLIC_OTP_ENABLED: otpEnabled },
-              });
-              fs.cpSync(path.join(appPath, 'dist'), outputDir, { recursive: true });
-              return true;
-            },
-          },
-          image: lambda.Runtime.NODEJS_22_X.bundlingImage,
-        },
-      });
+      return s3deploy.Source.asset(frontendDistPath, { exclude });
     };
 
     // Deployment 1: content-hashed assets → long-lived cache headers on S3 objects.
