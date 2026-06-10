@@ -72,7 +72,8 @@ export class CurvePilatesRootStack extends Stack {
         bundling: {
           local: {
             tryBundle(outputDir: string) {
-              // En CI el build ya fue compilado en el paso anterior — usar bundling local siempre.
+              // En CI, node_modules ya fue instalado por "Instalar dependencias backend"
+              // (.github/workflows/deploy.yml) — usar bundling local siempre.
               // Localmente con Docker disponible, usar Docker para builds reproducibles.
               const isCI = process.env.CI === 'true';
               const hasDocker = !isCI &&

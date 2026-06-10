@@ -169,9 +169,14 @@ jobs:
       - name: Instalar dependencias CDK
         run: npm ci
 
-      # CDK bundlea el backend (npm run build + npm ci --omit=dev) durante el
-      # propio `cdk deploy`, así que solo necesitamos el código fuente — no un
-      # artifact del Stage 1. Stage 1 ya validó que compila/lint/test pasan.
+      # CDK ejecuta `npm run build` dentro de backend-api durante el bundling
+      # del asset Lambda — necesita node_modules ya instalado (no corre `npm ci`).
+      # Stage 1 ya validó que lint/test/build pasan; esto solo deja node_modules
+      # listo para que el bundling de CDK pueda compilar.
+      - name: Instalar dependencias backend
+        run: npm ci
+        working-directory: backend-api
+
       - name: Descargar build del frontend
         uses: actions/download-artifact@v4
         with:
