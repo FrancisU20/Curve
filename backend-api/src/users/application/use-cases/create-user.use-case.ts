@@ -30,6 +30,7 @@ export class CreateUserUseCase {
     const plainPassword = createUserDto.password;
     const otpEnabled = isOtpEnabled();
     createUserDto.phone = toLocalEcuador(createUserDto.phone);
+    createUserDto.email = createUserDto.email.trim().toLowerCase();
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────
     const existingUser = await this.userRepository.findByEmail(createUserDto.email);

@@ -58,7 +58,7 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
   }
 
   findByEmail(email: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { email } });
+    return this.userRepository.findOne({ where: { email: ILike(email.trim()) } });
   }
 
   findByPhone(phone: string): Promise<User | null> {

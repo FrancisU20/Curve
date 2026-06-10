@@ -12,6 +12,7 @@ export class UpdateRegisterEmailUseCase {
 
   async execute(oldEmail: string, newEmail: string, password: string): Promise<StandardResponse<any>> {
     try {
+      newEmail = newEmail.trim().toLowerCase();
       const user = await this.userRepository.findByEmail(oldEmail);
       if (!user) {
         throw new NotFoundException('Usuario no encontrado.');
