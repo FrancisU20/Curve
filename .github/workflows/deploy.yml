@@ -25,9 +25,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  # ── Stage 0: Detecta qué cambió (solo informativo, para el resumen) ─────────
+  # ── Stage 0: Detect what changed (informational, for the summary) ───────────
   detect:
-    name: "0. Detectar cambios"
+    name: "0. Detect changes"
     runs-on: ubuntu-latest
     outputs:
       backend:    ${{ steps.filter.outputs.backend }}
@@ -56,7 +56,7 @@ jobs:
               - 'package.json'
               - 'tsconfig.json'
 
-  # ── Stage 1: Backend — build, lint y test ────────────────────────────────────
+  # ── Stage 1: Backend — build, lint and test ──────────────────────────────────
   build-backend:
     name: "1. Backend: build & test"
     needs: detect
@@ -70,7 +70,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend-api/package-lock.json
 
-      - name: Instalar dependencias
+      - name: Install dependencies
         run: npm ci
         working-directory: backend-api
 
@@ -78,7 +78,7 @@ jobs:
         run: npx eslint "{src,apps,libs,test}/**/*.ts"
         working-directory: backend-api
 
-      - name: Tests
+      - name: Test
         run: npm test -- --passWithNoTests
         working-directory: backend-api
 
@@ -86,7 +86,7 @@ jobs:
         run: npm run build
         working-directory: backend-api
 
-  # ── Stage 1: Frontend — build, typecheck y empaquetado ───────────────────────
+  # ── Stage 1: Frontend — build, typecheck and packaging ───────────────────────
   build-frontend:
     name: "1. Frontend: build & package"
     needs: detect
@@ -100,7 +100,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend-app/package-lock.json
 
-      - name: Instalar dependencias
+      - name: Install dependencies
         run: npm ci
         working-directory: frontend-app
 
@@ -108,13 +108,13 @@ jobs:
         run: npx tsc --noEmit
         working-directory: frontend-app
 
-      - name: Compilar (expo export)
+      - name: Build (expo export)
         run: npx expo export --platform web
         working-directory: frontend-app
         env:
           EXPO_PUBLIC_OTP_ENABLED: "false"
 
-      - name: Inyectar SW deregistration en index.html
+      - name: Inject SW deregistration into index.html
         run: |
           node -e "
             var fs=require('fs');
@@ -125,17 +125,17 @@ jobs:
             else{console.log('SW deregistration already present');}
           "
 
-      - name: Copiar Flutter SW kill-switch
+      - name: Copy Flutter SW kill-switch
         run: cp frontend-app/flutter_service_worker.js frontend-app/dist/flutter_service_worker.js
 
-      - name: Subir build del frontend
+      - name: Upload frontend build
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
           path: frontend-app/dist
           retention-days: 7
 
-  # ── Stage 2: Deploy de infraestructura (CDK) ─────────────────────────────────
+  # ── Stage 2: Infrastructure deploy (CDK) ─────────────────────────────────────
   deploy:
     name: "2. Deploy (CDK)"
     needs: [detect, build-backend, build-frontend]
@@ -153,24 +153,24 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Autenticar con AWS
+      - name: Authenticate with AWS
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/CurveGitHubActionsRole
           aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Instalar dependencias CDK
+      - name: Install CDK dependencies
         run: npm ci
 
-      # CDK ejecuta `npm run build` dentro de backend-api durante el bundling
-      # del asset Lambda — necesita node_modules ya instalado (no corre `npm ci`).
-      # Stage 1 ya validó que lint/test/build pasan; esto solo deja node_modules
-      # listo para que el bundling de CDK pueda compilar.
-      - name: Instalar dependencias backend
+      # CDK runs `npm run build` inside backend-api during Lambda asset
+      # bundling — it needs node_modules already installed (it doesn't run `npm ci`).
+      # Stage 1 already validated lint/test/build pass; this just gets
+      # node_modules ready so CDK's bundling can compile.
+      - name: Install backend dependencies
         run: npm ci
         working-directory: backend-api
 
-      - name: Descargar build del frontend
+      - name: Download frontend build
         uses: actions/download-artifact@v4
         with:
           name: frontend-dist
@@ -181,33 +181,33 @@ jobs:
         env:
           AWS_PROFILE: ""
 
-  # ── Stage 3: Smoke test contra producción ────────────────────────────────────
+  # ── Stage 3: Smoke test against production ───────────────────────────────────
   smoke-test:
     name: "3. Smoke test"
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: API responde y está saludable
+      - name: API is up and healthy
         run: |
           curl -sf https://api.curvexperience.com/health-check/health | tee /tmp/health.json
           grep -q '"success":true' /tmp/health.json
 
-      - name: Frontend sirve un bundle con la URL de la API
+      - name: Frontend serves a bundle with the API URL
         run: |
           html=$(curl -sf https://curvexperience.com/)
           bundle=$(echo "$html" | grep -oE '_expo/static/js/web/entry-[a-f0-9]+\.js' | head -1)
           if [ -z "$bundle" ]; then
-            echo "::error::No se encontró el bundle JS en index.html"
+            echo "::error::JS bundle not found in index.html"
             exit 1
           fi
           echo "Bundle: $bundle"
           curl -sf "https://curvexperience.com/$bundle" -o /tmp/entry.js
           if ! grep -q "api.curvexperience.com" /tmp/entry.js; then
-            echo "::error::El bundle no contiene la URL de la API — build de frontend roto"
+            echo "::error::Bundle does not contain the API URL — frontend build is broken"
             exit 1
           fi
 
-      - name: Login de la API responde JSON válido
+      - name: API login returns valid JSON
         run: |
           status=$(curl -s -o /tmp/login.json -w "%{http_code}" -X POST https://api.curvexperience.com/users/login \
             -H "Content-Type: application/json" \
@@ -216,14 +216,14 @@ jobs:
           cat /tmp/login.json
           python3 -c "import json; json.load(open('/tmp/login.json'))"
 
-  # ── Stage 4: Resumen ──────────────────────────────────────────────────────────
+  # ── Stage 4: Summary ──────────────────────────────────────────────────────────
   summary:
-    name: "4. Resumen"
+    name: "4. Summary"
     needs: [detect, build-backend, build-frontend, deploy, smoke-test]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Resumen del deploy
+      - name: Deploy summary
         shell: python3 {0}
         run: |
           import os
@@ -232,30 +232,30 @@ jobs:
           e = os.getenv('EXPIRATION') == 'true'
           c = os.getenv('CDK')        == 'true'
           rows = [
-            ('Backend (NestJS API)',          b, 'Compilado y deployado'),
-            ('Frontend (Expo Web)',           f, 'Compilado y deployado'),
-            ('Expiration Processor (Python)', e, 'Deployado via CDK'),
-            ('Infraestructura (CDK)',         c, 'Stack actualizado'),
+            ('Backend (NestJS API)',          b, 'Built and deployed'),
+            ('Frontend (Expo Web)',           f, 'Built and deployed'),
+            ('Expiration Processor (Python)', e, 'Deployed via CDK'),
+            ('Infrastructure (CDK)',          c, 'Stack updated'),
           ]
-          lines = ['## Resumen del deploy 🚀', '',
-                   '| Proyecto | Estado |', '|---|---|']
+          lines = ['## Deploy summary 🚀', '',
+                   '| Project | Status |', '|---|---|']
           for name, changed, action in rows:
-              status = f'✅ {action}' if changed else '— Sin cambios'
+              status = f'✅ {action}' if changed else '— No changes'
               lines.append(f'| {name} | {status} |')
 
           stages = [
-            ('Backend: build & test',  os.getenv('BUILD_BACKEND')),
+            ('Backend: build & test',    os.getenv('BUILD_BACKEND')),
             ('Frontend: build & package', os.getenv('BUILD_FRONTEND')),
-            ('Deploy (CDK)',           os.getenv('DEPLOY')),
-            ('Smoke test',             os.getenv('SMOKE_TEST')),
+            ('Deploy (CDK)',              os.getenv('DEPLOY')),
+            ('Smoke test',                os.getenv('SMOKE_TEST')),
           ]
           icons = {'success': '✅', 'failure': '❌', 'skipped': '⏭️', 'cancelled': '🚫'}
-          lines += ['', '| Stage | Resultado |', '|---|---|']
+          lines += ['', '| Stage | Result |', '|---|---|']
           for name, result in stages:
               lines.append(f'| {name} | {icons.get(result, result)} |')
 
           lines += ['',
-                    f"**Commit:** `{os.getenv('SHA','')[:7]}`  **Por:** {os.getenv('ACTOR','')}"]
+                    f"**Commit:** `{os.getenv('SHA','')[:7]}`  **By:** {os.getenv('ACTOR','')}"]
           output = '\n'.join(lines) + '\n'
           print(output)
           with open(os.getenv('GITHUB_STEP_SUMMARY',''), 'a') as fp:
