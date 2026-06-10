@@ -1,4 +1,9 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreatePlanDto } from '../../dto/create-plan.dto';
 import { Plan } from '../../entities/plan.entity';
@@ -14,9 +19,7 @@ export class CreatePlanUseCase {
     private readonly planRepository: PlanRepositoryPort,
   ) {}
 
-  async execute(
-    createPlanDto: CreatePlanDto,
-  ): Promise<StandardResponse<Plan>> {
+  async execute(createPlanDto: CreatePlanDto): Promise<StandardResponse<Plan>> {
     try {
       const newPlan = this.planRepository.create(createPlanDto);
       const savedPlan = await this.planRepository.save(newPlan);
@@ -27,8 +30,10 @@ export class CreatePlanUseCase {
         savedPlan,
         HttpStatus.CREATED,
       );
-    } catch (error) {
-      throw new InternalServerErrorException('¡Hubo un error al crear el plan! 😱');
+    } catch {
+      throw new InternalServerErrorException(
+        '¡Hubo un error al crear el plan! 😱',
+      );
     }
   }
 }

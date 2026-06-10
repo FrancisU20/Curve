@@ -15,8 +15,17 @@ export const USERS_PLAN_REPOSITORY = Symbol('USERS_PLAN_REPOSITORY');
 export interface UsersPlanRepositoryPort {
   findPlanById(planId: string): Promise<Plan | null>;
   findUserById(userId: string): Promise<User | null>;
-  findByUserIdAndStatus(userId: string, status: UserPlanStatus): Promise<UsersPlan | null>;
-  create(user: User, plan: Plan, planStart: Date, planEnd: Date, paymentPhoto: string | null): UsersPlan;
+  findByUserIdAndStatus(
+    userId: string,
+    status: UserPlanStatus,
+  ): Promise<UsersPlan | null>;
+  create(
+    user: User,
+    plan: Plan,
+    planStart: Date,
+    planEnd: Date,
+    paymentPhoto: string | null,
+  ): UsersPlan;
   save(usersPlan: Partial<UsersPlan>): Promise<UsersPlan>;
   findByIdWithRelations(id: string): Promise<UsersPlan | null>;
   findAll(filters: UsersPlanFilters): Promise<UsersPlan[]>;

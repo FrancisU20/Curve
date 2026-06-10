@@ -21,9 +21,7 @@ export class PlansService {
     private readonly removePlanUseCase: RemovePlanUseCase,
   ) {}
 
-  async create(
-    createPlanDto: CreatePlanDto,
-  ): Promise<StandardResponse<Plan>> {
+  async create(createPlanDto: CreatePlanDto): Promise<StandardResponse<Plan>> {
     return this.createPlanUseCase.execute(createPlanDto);
   }
 

@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserPlanStatus } from 'src/common/constants/status.enum';
@@ -33,7 +38,9 @@ export class CreateUsersPlanUseCase {
         UserPlanStatus.ACTIVE,
       );
       if (activePlan) {
-        throw new BadRequestException('¡El usuario ya tiene un plan activo! 😅');
+        throw new BadRequestException(
+          '¡El usuario ya tiene un plan activo! 😅',
+        );
       }
 
       const inactivePlan = await this.usersPlanRepository.findByUserIdAndStatus(
@@ -41,7 +48,9 @@ export class CreateUsersPlanUseCase {
         UserPlanStatus.INACTIVE,
       );
       if (inactivePlan) {
-        throw new BadRequestException('¡El usuario tiene un plan en proceso de activación, no se puede crear otro! 😅');
+        throw new BadRequestException(
+          '¡El usuario tiene un plan en proceso de activación, no se puede crear otro! 😅',
+        );
       }
 
       const planEndDate = new Date(currentDate);
@@ -57,7 +66,9 @@ export class CreateUsersPlanUseCase {
       }
 
       if (!createUsersPlanDto.paymentPhoto) {
-        throw new BadRequestException('¡Debes proporcionar una foto del comprobante de pago! 📸');
+        throw new BadRequestException(
+          '¡Debes proporcionar una foto del comprobante de pago! 📸',
+        );
       }
 
       const newUsersPlan = this.usersPlanRepository.create(
@@ -79,11 +90,18 @@ export class CreateUsersPlanUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      if (error?.code === '23505' && error?.constraint === 'UQ_one_active_plan_per_user') {
-        throw new BadRequestException('¡La clienta ya tiene un plan activo! No puede adquirir otro hasta completarlo.');
+      if (
+        error?.code === '23505' &&
+        error?.constraint === 'UQ_one_active_plan_per_user'
+      ) {
+        throw new BadRequestException(
+          '¡La clienta ya tiene un plan activo! No puede adquirir otro hasta completarlo.',
+        );
       }
       AppLogger.error('Error al crear el UsersPlan', error);
-      throw new InternalServerErrorException('¡Hubo un error al crear el plan del usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al crear el plan del usuario! 😓',
+      );
     }
   }
 }

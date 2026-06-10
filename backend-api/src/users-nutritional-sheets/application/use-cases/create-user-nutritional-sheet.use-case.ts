@@ -1,4 +1,10 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreateUsersNutritionalSheetDto } from '../../dto/create-users-nutritional-sheet.dto';
@@ -42,7 +48,9 @@ export class CreateUserNutritionalSheetUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al crear la hoja nutricional', error);
-      throw new InternalServerErrorException('¡Error al crear la ficha nutricional! 😱');
+      throw new InternalServerErrorException(
+        '¡Error al crear la ficha nutricional! 😱',
+      );
     }
   }
 }

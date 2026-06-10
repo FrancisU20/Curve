@@ -12,7 +12,10 @@ import {
   Index,
 } from 'typeorm';
 
-@Index('UQ_one_active_plan_per_user', ['user'], { unique: true, where: `status = '${UserPlanStatus.ACTIVE}'` })
+@Index('UQ_one_active_plan_per_user', ['user'], {
+  unique: true,
+  where: `status = '${UserPlanStatus.ACTIVE}'`,
+})
 @Entity('users_plans')
 export class UsersPlan {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID

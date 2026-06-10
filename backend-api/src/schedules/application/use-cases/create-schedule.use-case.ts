@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreateScheduleDto } from '../../dto/create-schedule.dto';
 import { Schedule } from '../../entities/schedule.entity';
@@ -26,7 +31,9 @@ export class CreateScheduleUseCase {
         );
 
       if (existingSchedule) {
-        throw new BadRequestException('¡Ya existe un horario con esa hora de inicio y categoría de día! 😱');
+        throw new BadRequestException(
+          '¡Ya existe un horario con esa hora de inicio y categoría de día! 😱',
+        );
       }
 
       const savedSchedule = await this.scheduleRepository.save(newSchedule);
@@ -39,7 +46,9 @@ export class CreateScheduleUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      throw new InternalServerErrorException('¡Ha ocurrido un error al crear el horario! 😱');
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al crear el horario! 😱',
+      );
     }
   }
 }

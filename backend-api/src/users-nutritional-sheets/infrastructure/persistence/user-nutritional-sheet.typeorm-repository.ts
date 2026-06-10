@@ -55,7 +55,10 @@ export class UserNutritionalSheetTypeOrmRepository
     return this.userNutritionalSheetRepository.findOne({ where: { id } });
   }
 
-  async updateById(id: string, changes: Partial<UserNutritionalSheet>): Promise<void> {
+  async updateById(
+    id: string,
+    changes: Partial<UserNutritionalSheet>,
+  ): Promise<void> {
     await this.userNutritionalSheetRepository.update(id, changes);
   }
 

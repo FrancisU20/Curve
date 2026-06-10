@@ -20,7 +20,10 @@ export class GeneratePresignedUrlUseCase {
       const parts = withoutPrefix.split('/');
       bucket = parts[0];
       key = parts.slice(1).join('/');
-    } else if (s3Uri.startsWith('https://') && s3Uri.includes('.s3.amazonaws.com/')) {
+    } else if (
+      s3Uri.startsWith('https://') &&
+      s3Uri.includes('.s3.amazonaws.com/')
+    ) {
       const url = new URL(s3Uri);
       bucket = url.hostname.split('.')[0];
       key = url.pathname.replace(/^\//, '');

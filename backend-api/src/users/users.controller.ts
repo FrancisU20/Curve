@@ -1,6 +1,14 @@
 import {
-  Controller, Get, Post, Body, Patch, Param, Delete,
-  HttpCode, ParseUUIDPipe, Query,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpCode,
+  ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { Public } from 'src/auth/public.decorator';
 import { UserStatus } from 'src/common/constants/status.enum';
@@ -34,21 +42,22 @@ export class UsersController {
   @Post('/complete-new-password')
   @HttpCode(200)
   async completeNewPassword(
-    @Body('email')       email: string,
+    @Body('email') email: string,
     @Body('newPassword') newPassword: string,
-    @Body('session')     session: string,
+    @Body('session') session: string,
   ) {
-    return await this.usersService.completeNewPassword(email, newPassword, session);
+    return await this.usersService.completeNewPassword(
+      email,
+      newPassword,
+      session,
+    );
   }
 
   @Public()
   /** Confirm email OTP after registration */
   @Post('/confirm-email')
   @HttpCode(200)
-  async confirmEmail(
-    @Body('email') email: string,
-    @Body('code')  code: string,
-  ) {
+  async confirmEmail(@Body('email') email: string, @Body('code') code: string) {
     return await this.usersService.confirmEmail(email, code);
   }
 
@@ -75,10 +84,7 @@ export class UsersController {
   /** Confirm registration using SMS OTP */
   @Post('/confirm-phone')
   @HttpCode(200)
-  async confirmPhone(
-    @Body('email') email: string,
-    @Body('code')  code: string,
-  ) {
+  async confirmPhone(@Body('email') email: string, @Body('code') code: string) {
     return await this.usersService.confirmPhone(email, code);
   }
 
@@ -87,11 +93,15 @@ export class UsersController {
   @Post('/update-register-email')
   @HttpCode(200)
   async updateRegisterEmail(
-    @Body('oldEmail')  oldEmail: string,
-    @Body('newEmail')  newEmail: string,
-    @Body('password')  password: string,
+    @Body('oldEmail') oldEmail: string,
+    @Body('newEmail') newEmail: string,
+    @Body('password') password: string,
   ) {
-    return await this.usersService.updateRegisterEmail(oldEmail, newEmail, password);
+    return await this.usersService.updateRegisterEmail(
+      oldEmail,
+      newEmail,
+      password,
+    );
   }
 
   @Public()
@@ -99,8 +109,8 @@ export class UsersController {
   @Post('/forgot-password')
   @HttpCode(200)
   async forgotPassword(
-    @Body('email')   email: string,
-    @Body('phone')   phone: string,
+    @Body('email') email: string,
+    @Body('phone') phone: string,
     @Body('channel') channel: 'email' | 'sms' = 'email',
   ) {
     return await this.usersService.forgotPassword(email, channel, phone);
@@ -111,7 +121,7 @@ export class UsersController {
   @Post('/notify-new-password')
   @HttpCode(200)
   async notifyNewPassword(
-    @Body('email')   email: string,
+    @Body('email') email: string,
     @Body('channel') channel: 'sms' | 'email',
   ) {
     return await this.usersService.notifyNewPassword(email, channel);
@@ -129,20 +139,26 @@ export class UsersController {
   @Post('/confirm-forgot-password')
   @HttpCode(200)
   async confirmForgotPassword(
-    @Body('email')       email: string,
-    @Body('phone')       phone: string,
-    @Body('channel')     channel: 'email' | 'sms' = 'email',
-    @Body('code')        code: string,
+    @Body('email') email: string,
+    @Body('phone') phone: string,
+    @Body('channel') channel: 'email' | 'sms' = 'email',
+    @Body('code') code: string,
     @Body('newPassword') newPassword: string,
   ) {
-    return await this.usersService.confirmForgotPassword(email, code, newPassword, channel, phone);
+    return await this.usersService.confirmForgotPassword(
+      email,
+      code,
+      newPassword,
+      channel,
+      phone,
+    );
   }
 
   @Get()
   async findAll(
     @Query('status') status?: UserStatus,
-    @Query('page')   page?: string,
-    @Query('limit')  limit?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
     @Query('search') search?: string,
   ) {
     if (page !== undefined || limit !== undefined) {

@@ -29,7 +29,9 @@ export class UsersNutritionalSheetsService {
     );
   }
 
-  async findAll(userId?: string): Promise<StandardResponse<UserNutritionalSheet[]>> {
+  async findAll(
+    userId?: string,
+  ): Promise<StandardResponse<UserNutritionalSheet[]>> {
     return this.findAllUserNutritionalSheetsUseCase.execute(userId);
   }
 

@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateScheduleDto } from '../../dto/update-schedule.dto';
 import { Schedule } from '../../entities/schedule.entity';
@@ -32,7 +38,9 @@ export class UpdateScheduleUseCase {
         );
 
       if (existingSchedule && existingSchedule.id !== id) {
-        throw new BadRequestException('¡Ya existe un horario con esa hora de inicio y categoría de día! 😱');
+        throw new BadRequestException(
+          '¡Ya existe un horario con esa hora de inicio y categoría de día! 😱',
+        );
       }
 
       const updatedSchedule = await this.scheduleRepository.update(
@@ -47,8 +55,14 @@ export class UpdateScheduleUseCase {
         200,
       );
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
-      throw new InternalServerErrorException('Error interno al actualizar el horario.');
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      )
+        throw error;
+      throw new InternalServerErrorException(
+        'Error interno al actualizar el horario.',
+      );
     }
   }
 }

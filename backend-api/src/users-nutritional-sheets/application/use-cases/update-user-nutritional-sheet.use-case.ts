@@ -1,4 +1,10 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateUsersNutritionalSheetDto } from '../../dto/update-users-nutritional-sheet.dto';
@@ -22,7 +28,9 @@ export class UpdateUserNutritionalSheetUseCase {
     try {
       const userNutritionalSheet = await this.repository.findByIdWithUser(id);
       if (!userNutritionalSheet) {
-        throw new NotFoundException('¡No se encontró la ficha nutricional del cliente! 😱');
+        throw new NotFoundException(
+          '¡No se encontró la ficha nutricional del cliente! 😱',
+        );
       }
 
       await this.repository.updateById(id, {
@@ -38,7 +46,9 @@ export class UpdateUserNutritionalSheetUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al actualizar la hoja nutricional', error);
-      throw new InternalServerErrorException('¡Error al actualizar la ficha nutricional! 😱');
+      throw new InternalServerErrorException(
+        '¡Error al actualizar la ficha nutricional! 😱',
+      );
     }
   }
 }

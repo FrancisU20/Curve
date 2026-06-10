@@ -7,6 +7,9 @@ export interface PaymentMethodRepositoryPort {
   save(paymentMethod: Partial<PaymentMethod>): Promise<PaymentMethod>;
   findAll(): Promise<PaymentMethod[]>;
   findById(id: string): Promise<PaymentMethod | null>;
-  update(paymentMethod: PaymentMethod, changes: Partial<PaymentMethod>): Promise<PaymentMethod>;
+  update(
+    paymentMethod: PaymentMethod,
+    changes: Partial<PaymentMethod>,
+  ): Promise<PaymentMethod>;
   deleteById(id: string): Promise<void>;
 }

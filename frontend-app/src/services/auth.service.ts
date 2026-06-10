@@ -13,7 +13,7 @@ export const authService = {
     const res  = await api.post('/users/login', data);
     const body = res.data.data ?? res.data;
     if (body?.challengeName === 'NEW_PASSWORD_REQUIRED') return body;
-    return body as User;
+    return body as LoginSuccessResponse;
   },
 
   completeNewPassword: async (email: string, newPassword: string, session: string): Promise<LoginSuccessResponse> => {

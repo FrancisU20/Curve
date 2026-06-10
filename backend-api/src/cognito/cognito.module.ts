@@ -4,6 +4,6 @@ import { CognitoService } from './cognito.service';
 @Global()
 @Module({
   providers: [CognitoService],
-  exports:   [CognitoService],
+  exports: [CognitoService],
 })
 export class CognitoModule {}

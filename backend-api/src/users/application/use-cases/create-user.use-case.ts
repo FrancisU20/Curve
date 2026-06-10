@@ -1,6 +1,10 @@
 import {
-  ConflictException, HttpException, Inject, Injectable,
-  InternalServerErrorException, ServiceUnavailableException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { HttpStatus } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
@@ -9,7 +13,10 @@ import { StandardResponse } from 'src/common/dto/standard-response/standard-resp
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { CreateUserDto } from '../../dto/create-user.dto';
-import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import {
+  USER_REPOSITORY,
+  UserRepositoryPort,
+} from '../../domain/ports/user.repository.port';
 import { User } from '../../entities/user.entity';
 
 // PostgreSQL unique/FK constraint codes
@@ -22,7 +29,8 @@ function isOtpEnabled(): boolean {
 @Injectable()
 export class CreateUserUseCase {
   constructor(
-    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepositoryPort,
+    @Inject(USER_REPOSITORY)
+    private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
   ) {}
 
@@ -33,35 +41,52 @@ export class CreateUserUseCase {
     createUserDto.email = createUserDto.email.trim().toLowerCase();
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────
-    const existingUser = await this.userRepository.findByEmail(createUserDto.email);
+    const existingUser = await this.userRepository.findByEmail(
+      createUserDto.email,
+    );
     if (existingUser) {
-      const cognitoStatus = await this.cognito.adminGetUserStatus(existingUser.email);
-      const isPendingVerification = cognitoStatus === 'UNCONFIRMED' || cognitoStatus === null;
+      const cognitoStatus = await this.cognito.adminGetUserStatus(
+        existingUser.email,
+      );
+      const isPendingVerification =
+        cognitoStatus === 'UNCONFIRMED' || cognitoStatus === null;
 
       if (isPendingVerification) {
         if (existingUser.dniNumber !== createUserDto.dniNumber) {
-          throw new ConflictException('El correo ya tiene una cuenta pendiente con otra cédula.');
+          throw new ConflictException(
+            'El correo ya tiene una cuenta pendiente con otra cédula.',
+          );
         }
 
-        const phoneOwner = await this.userRepository.findByPhone(createUserDto.phone);
+        const phoneOwner = await this.userRepository.findByPhone(
+          createUserDto.phone,
+        );
         if (phoneOwner && phoneOwner.id !== existingUser.id) {
-          throw new ConflictException('El teléfono ingresado ya está registrado. Por favor, utiliza otro.');
+          throw new ConflictException(
+            'El teléfono ingresado ya está registrado. Por favor, utiliza otro.',
+          );
         }
 
-        existingUser.name             = createUserDto.name;
-        existingUser.lastname         = createUserDto.lastname;
-        existingUser.phone            = createUserDto.phone;
-        existingUser.birthdate        = createUserDto.birthdate;
-        existingUser.gender           = createUserDto.gender;
-        existingUser.photo            = createUserDto.photo ?? existingUser.photo;
-        existingUser.smsOtp           = null;
-        existingUser.smsOtpExpiresAt  = null;
+        existingUser.name = createUserDto.name;
+        existingUser.lastname = createUserDto.lastname;
+        existingUser.phone = createUserDto.phone;
+        existingUser.birthdate = createUserDto.birthdate;
+        existingUser.gender = createUserDto.gender;
+        existingUser.photo = createUserDto.photo ?? existingUser.photo;
+        existingUser.smsOtp = null;
+        existingUser.smsOtpExpiresAt = null;
         const savedUser = await this.userRepository.save(existingUser);
 
         try {
           await this.cognito.adminDeleteUser(savedUser.email);
           if (otpEnabled) {
-            await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+            await this.cognito.signUp(
+              savedUser.email,
+              plainPassword,
+              savedUser.role,
+              savedUser.dniNumber,
+              savedUser.phone,
+            );
           } else {
             await this.cognito.adminCreateConfirmedUser(
               savedUser.email,
@@ -85,11 +110,17 @@ export class CreateUserUseCase {
           otpEnabled
             ? 'Actualizamos tu cuenta pendiente. Revisa tu correo para confirmar.'
             : 'Cuenta actualizada y activada. Ya puedes iniciar sesión.',
-          { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled },
+          {
+            userId: savedUser.id,
+            email: savedUser.email,
+            requiresVerification: otpEnabled,
+          },
           HttpStatus.OK,
         );
       }
-      throw new ConflictException('El correo electrónico ingresado ya está registrado. Por favor, utiliza otro. 😅');
+      throw new ConflictException(
+        'El correo electrónico ingresado ya está registrado. Por favor, utiliza otro. 😅',
+      );
     }
 
     // ── Create in DB ────────────────────────────────────────────────────────
@@ -103,13 +134,21 @@ export class CreateUserUseCase {
       }
       if (error instanceof HttpException) throw error;
       AppLogger.error('Unexpected error creating user', error);
-      throw new InternalServerErrorException('Error inesperado al crear el usuario.');
+      throw new InternalServerErrorException(
+        'Error inesperado al crear el usuario.',
+      );
     }
 
     // ── Register in Cognito — failure rolls back the DB user ─────────────────
     try {
       if (otpEnabled) {
-        await this.cognito.signUp(savedUser.email, plainPassword, savedUser.role, savedUser.dniNumber, savedUser.phone);
+        await this.cognito.signUp(
+          savedUser.email,
+          plainPassword,
+          savedUser.role,
+          savedUser.dniNumber,
+          savedUser.phone,
+        );
       } else {
         await this.cognito.adminCreateConfirmedUser(
           savedUser.email,
@@ -122,7 +161,9 @@ export class CreateUserUseCase {
     } catch (cognitoErr: any) {
       AppLogger.error('Cognito signUp error, rolling back DB user', cognitoErr);
       await this.userRepository.deleteById(savedUser.id).catch((e) =>
-        AppLogger.error('Rollback failed for user', e, { userId: savedUser.id }),
+        AppLogger.error('Rollback failed for user', e, {
+          userId: savedUser.id,
+        }),
       );
       throw new ServiceUnavailableException(
         otpEnabled
@@ -133,8 +174,14 @@ export class CreateUserUseCase {
 
     return new StandardResponse(
       true,
-      otpEnabled ? '¡Cuenta creada! Revisa tu correo para confirmar.' : '¡Cuenta creada! Ya puedes iniciar sesión.',
-      { userId: savedUser.id, email: savedUser.email, requiresVerification: otpEnabled },
+      otpEnabled
+        ? '¡Cuenta creada! Revisa tu correo para confirmar.'
+        : '¡Cuenta creada! Ya puedes iniciar sesión.',
+      {
+        userId: savedUser.id,
+        email: savedUser.email,
+        requiresVerification: otpEnabled,
+      },
       HttpStatus.CREATED,
     );
   }

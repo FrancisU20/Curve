@@ -8,14 +8,18 @@ import {
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
-import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import {
+  USER_REPOSITORY,
+  UserRepositoryPort,
+} from '../../domain/ports/user.repository.port';
 
 const TEMPORARY_PASSWORD = 'Curve1234#';
 
 @Injectable()
 export class SyncUserCognitoUseCase {
   constructor(
-    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepositoryPort,
+    @Inject(USER_REPOSITORY)
+    private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
   ) {}
 

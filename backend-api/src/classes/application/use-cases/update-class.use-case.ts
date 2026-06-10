@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateClassDto } from '../../dto/update-class.dto';
@@ -32,7 +38,9 @@ export class UpdateClassUseCase {
         );
 
         if (!schedule) {
-          throw new BadRequestException('¡El horario proporcionado no existe! 😢');
+          throw new BadRequestException(
+            '¡El horario proporcionado no existe! 😢',
+          );
         }
 
         updateClassDto.schedule = schedule.id;
@@ -44,15 +52,23 @@ export class UpdateClassUseCase {
       );
 
       if (existingClass) {
-        throw new BadRequestException('¡Ya existe una clase en esa fecha y horario! 😱');
+        throw new BadRequestException(
+          '¡Ya existe una clase en esa fecha y horario! 😱',
+        );
       }
 
       const changes: Partial<Class> = {};
-      if (updateClassDto.classDate) changes.classDate = updateClassDto.classDate;
-      if (updateClassDto.availableClasses !== undefined) changes.availableClasses = updateClassDto.availableClasses;
-      if (updateClassDto.schedule) changes.schedule = { id: updateClassDto.schedule } as any;
+      if (updateClassDto.classDate)
+        changes.classDate = updateClassDto.classDate;
+      if (updateClassDto.availableClasses !== undefined)
+        changes.availableClasses = updateClassDto.availableClasses;
+      if (updateClassDto.schedule)
+        changes.schedule = { id: updateClassDto.schedule } as any;
 
-      const updatedClass = await this.classRepository.update(classFound, changes);
+      const updatedClass = await this.classRepository.update(
+        classFound,
+        changes,
+      );
 
       return new StandardResponse<Class>(
         true,
@@ -61,9 +77,15 @@ export class UpdateClassUseCase {
         200,
       );
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      )
+        throw error;
       AppLogger.error('Error al actualizar la clase', error);
-      throw new InternalServerErrorException('¡Ha ocurrido un error al actualizar la clase! 😱');
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al actualizar la clase! 😱',
+      );
     }
   }
 }

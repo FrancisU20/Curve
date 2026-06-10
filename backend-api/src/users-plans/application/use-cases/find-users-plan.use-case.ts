@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UsersPlan } from '../../entities/users-plan.entity';
@@ -32,7 +37,9 @@ export class FindUsersPlanUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al obtener el UsersPlan', error);
-      throw new InternalServerErrorException('¡Hubo un error al obtener el plan del usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al obtener el plan del usuario! 😓',
+      );
     }
   }
 }

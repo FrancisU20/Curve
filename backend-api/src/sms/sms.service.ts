@@ -4,9 +4,18 @@ import { AWS_REGION } from 'src/common/config/aws.config';
 import { toE164Ecuador } from 'src/common/helpers/phone.helper';
 
 const MS_DOMAINS = new Set([
-  'hotmail.com', 'hotmail.es', 'hotmail.co.uk', 'hotmail.com.ar', 'hotmail.com.mx',
-  'outlook.com', 'outlook.es', 'outlook.com.mx', 'outlook.com.ar',
-  'live.com',    'live.com.mx', 'live.co.uk',
+  'hotmail.com',
+  'hotmail.es',
+  'hotmail.co.uk',
+  'hotmail.com.ar',
+  'hotmail.com.mx',
+  'outlook.com',
+  'outlook.es',
+  'outlook.com.mx',
+  'outlook.com.ar',
+  'live.com',
+  'live.com.mx',
+  'live.co.uk',
   'msn.com',
 ]);
 
@@ -40,10 +49,15 @@ export class SmsService {
         PhoneNumber: formattedPhone,
         Message: message,
         MessageAttributes: {
-          'AWS.SNS.SMS.SMSType': { DataType: 'String', StringValue: 'Transactional' },
+          'AWS.SNS.SMS.SMSType': {
+            DataType: 'String',
+            StringValue: 'Transactional',
+          },
         },
       }),
     );
-    this.logger.log(`SMS published to ${this.maskPhone(formattedPhone)} with MessageId ${result.MessageId}`);
+    this.logger.log(
+      `SMS published to ${this.maskPhone(formattedPhone)} with MessageId ${result.MessageId}`,
+    );
   }
 }

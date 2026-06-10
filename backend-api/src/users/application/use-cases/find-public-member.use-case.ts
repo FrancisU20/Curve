@@ -26,9 +26,9 @@ export class FindPublicMemberUseCase {
       true,
       'Miembro verificado.',
       {
-        name:       row.name,
-        lastname:   row.lastname,
-        photo:      row.photo ?? null,
+        name: row.name,
+        lastname: row.lastname,
+        photo: row.photo ?? null,
         activePlan: row.plan_name ? { name: row.plan_name } : null,
       },
       HttpStatus.OK,

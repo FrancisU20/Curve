@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UsersPlan } from '../../entities/users-plan.entity';
@@ -34,7 +39,9 @@ export class RemoveUsersPlanUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al eliminar el UsersPlan', error);
-      throw new InternalServerErrorException('¡Hubo un error al eliminar el plan del usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al eliminar el plan del usuario! 😓',
+      );
     }
   }
 }

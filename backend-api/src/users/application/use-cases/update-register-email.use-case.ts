@@ -1,16 +1,31 @@
-import { ConflictException, HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
-import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import {
+  USER_REPOSITORY,
+  UserRepositoryPort,
+} from '../../domain/ports/user.repository.port';
 
 @Injectable()
 export class UpdateRegisterEmailUseCase {
   constructor(
-    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepositoryPort,
+    @Inject(USER_REPOSITORY)
+    private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
   ) {}
 
-  async execute(oldEmail: string, newEmail: string, password: string): Promise<StandardResponse<any>> {
+  async execute(
+    oldEmail: string,
+    newEmail: string,
+    password: string,
+  ): Promise<StandardResponse<any>> {
     try {
       newEmail = newEmail.trim().toLowerCase();
       const user = await this.userRepository.findByEmail(oldEmail);
@@ -33,7 +48,13 @@ export class UpdateRegisterEmailUseCase {
       // SignUp with new email → triggers OTP email
       let cognitoError: boolean = false;
       try {
-        await this.cognito.signUp(newEmail, password, user.role, user.dniNumber, user.phone);
+        await this.cognito.signUp(
+          newEmail,
+          password,
+          user.role,
+          user.dniNumber,
+          user.phone,
+        );
       } catch {
         cognitoError = true;
       }
@@ -42,10 +63,21 @@ export class UpdateRegisterEmailUseCase {
         ? 'Correo actualizado, pero no se pudo enviar el código de verificación. Solicita uno nuevo desde la app.'
         : '¡Correo actualizado! Revisa tu bandeja de entrada.';
 
-      return new StandardResponse(true, message, { email: newEmail, cognitoError }, HttpStatus.OK);
+      return new StandardResponse(
+        true,
+        message,
+        { email: newEmail, cognitoError },
+        HttpStatus.OK,
+      );
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
-      throw new InternalServerErrorException('Error interno al actualizar el correo. Intenta de nuevo.');
+      if (
+        error instanceof NotFoundException ||
+        error instanceof ConflictException
+      )
+        throw error;
+      throw new InternalServerErrorException(
+        'Error interno al actualizar el correo. Intenta de nuevo.',
+      );
     }
   }
 }

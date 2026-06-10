@@ -1,4 +1,10 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
@@ -18,7 +24,9 @@ export class RemoveUserNutritionalSheetUseCase {
     try {
       const userNutritionalSheet = await this.repository.findByIdWithUser(id);
       if (!userNutritionalSheet) {
-        throw new NotFoundException('¡No se encontró la ficha nutricional del cliente! 😱');
+        throw new NotFoundException(
+          '¡No se encontró la ficha nutricional del cliente! 😱',
+        );
       }
 
       await this.repository.deleteById(id);
@@ -32,7 +40,9 @@ export class RemoveUserNutritionalSheetUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al eliminar la hoja nutricional', error);
-      throw new InternalServerErrorException('¡Error al eliminar la ficha nutricional! 😱');
+      throw new InternalServerErrorException(
+        '¡Error al eliminar la ficha nutricional! 😱',
+      );
     }
   }
 }

@@ -4,7 +4,10 @@ import { Between, FindOptionsWhere, Repository } from 'typeorm';
 import { Plan } from 'src/plans/entities/plan.entity';
 import { User } from 'src/users/entities/user.entity';
 import { UsersPlan } from '../../entities/users-plan.entity';
-import { UsersPlanFilters, UsersPlanRepositoryPort } from '../../domain/ports/users-plan.repository.port';
+import {
+  UsersPlanFilters,
+  UsersPlanRepositoryPort,
+} from '../../domain/ports/users-plan.repository.port';
 
 @Injectable()
 export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
@@ -37,8 +40,20 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  create(user: User, plan: Plan, planStart: Date, planEnd: Date, paymentPhoto: string | null): UsersPlan {
-    return this.usersPlansRepository.create({ user, plan, planStart, planEnd, paymentPhoto });
+  create(
+    user: User,
+    plan: Plan,
+    planStart: Date,
+    planEnd: Date,
+    paymentPhoto: string | null,
+  ): UsersPlan {
+    return this.usersPlansRepository.create({
+      user,
+      plan,
+      planStart,
+      planEnd,
+      paymentPhoto,
+    });
   }
 
   save(usersPlan: Partial<UsersPlan>): Promise<UsersPlan> {
@@ -57,7 +72,10 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     if (filters.status) where.status = filters.status as any;
     if (filters.userId) where.user = { id: filters.userId };
     if (filters.planStartFrom && filters.planStartTo) {
-      where.planStart = Between(filters.planStartFrom, filters.planStartTo) as any;
+      where.planStart = Between(
+        filters.planStartFrom,
+        filters.planStartTo,
+      ) as any;
     }
     return this.usersPlansRepository.find({
       where,
@@ -66,8 +84,15 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  update(usersPlan: UsersPlan, changes: Partial<UsersPlan>): Promise<UsersPlan> {
-    return this.usersPlansRepository.save({ ...usersPlan, ...changes, updatedAt: new Date() });
+  update(
+    usersPlan: UsersPlan,
+    changes: Partial<UsersPlan>,
+  ): Promise<UsersPlan> {
+    return this.usersPlansRepository.save({
+      ...usersPlan,
+      ...changes,
+      updatedAt: new Date(),
+    });
   }
 
   async deleteById(id: string): Promise<void> {

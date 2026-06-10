@@ -1,4 +1,8 @@
-import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Schedule } from '../../entities/schedule.entity';
 import {
@@ -23,8 +27,10 @@ export class FindAllSchedulesUseCase {
         schedules,
         200,
       );
-    } catch (error) {
-      throw new InternalServerErrorException('Error interno al obtener los horarios.');
+    } catch {
+      throw new InternalServerErrorException(
+        'Error interno al obtener los horarios.',
+      );
     }
   }
 }

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, MoreThanOrEqual, Repository } from 'typeorm';
 import { UserClass } from '../../entities/users-class.entity';
-import { UsersClassFilters, UsersClassRepositoryPort } from '../../domain/ports/users-class.repository.port';
+import {
+  UsersClassFilters,
+  UsersClassRepositoryPort,
+} from '../../domain/ports/users-class.repository.port';
 
 @Injectable()
 export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
@@ -20,7 +23,9 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
     if (filters.classId) {
       where.class = { id: filters.classId };
     } else if (filters.classDateFrom) {
-      where.class = { classDate: MoreThanOrEqual(filters.classDateFrom) as any };
+      where.class = {
+        classDate: MoreThanOrEqual(filters.classDateFrom) as any,
+      };
     }
 
     return this.usersClassesRepository.find({

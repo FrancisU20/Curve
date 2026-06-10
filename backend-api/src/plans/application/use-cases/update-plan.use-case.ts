@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdatePlanDto } from '../../dto/update-plan.dto';
 import { Plan } from '../../entities/plan.entity';
@@ -35,7 +40,9 @@ export class UpdatePlanUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('¡Hubo un error al actualizar el plan! 😱');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al actualizar el plan! 😱',
+      );
     }
   }
 }

@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { PaymentMethod } from '../../entities/payment-method.entity';
 import {
@@ -29,7 +34,9 @@ export class FindPaymentMethodUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('¡Ha ocurrido un error al buscar el método de pago! 😱');
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al buscar el método de pago! 😱',
+      );
     }
   }
 }

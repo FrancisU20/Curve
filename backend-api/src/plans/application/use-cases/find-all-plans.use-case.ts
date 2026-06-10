@@ -1,4 +1,9 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Plan } from '../../entities/plan.entity';
 import {
@@ -16,9 +21,16 @@ export class FindAllPlansUseCase {
   async execute(): Promise<StandardResponse<Plan[]>> {
     try {
       const plans = await this.planRepository.findAll();
-      return new StandardResponse<Plan[]>(true, '¡Planes encontrados con exito! 🎉', plans, HttpStatus.OK);
-    } catch (error) {
-      throw new InternalServerErrorException('¡Hubo un error al buscar los planes! 😱');
+      return new StandardResponse<Plan[]>(
+        true,
+        '¡Planes encontrados con exito! 🎉',
+        plans,
+        HttpStatus.OK,
+      );
+    } catch {
+      throw new InternalServerErrorException(
+        '¡Hubo un error al buscar los planes! 😱',
+      );
     }
   }
 }

@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
 import { CreateClassDto } from '../../dto/create-class.dto';
@@ -25,7 +30,9 @@ export class CreateClassUseCase {
       );
 
       if (existingClass) {
-        throw new BadRequestException('¡Ya existe una clase en esa fecha y horario! 😱');
+        throw new BadRequestException(
+          '¡Ya existe una clase en esa fecha y horario! 😱',
+        );
       }
 
       const newClass = this.classRepository.create({

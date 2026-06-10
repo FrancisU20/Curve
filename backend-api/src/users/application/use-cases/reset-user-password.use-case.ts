@@ -9,25 +9,34 @@ import {
 } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
-import { USER_REPOSITORY, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import {
+  USER_REPOSITORY,
+  UserRepositoryPort,
+} from '../../domain/ports/user.repository.port';
 
 const TEMPORARY_PASSWORD = 'Curve1234#';
 
 @Injectable()
 export class ResetUserPasswordUseCase {
   constructor(
-    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepositoryPort,
+    @Inject(USER_REPOSITORY)
+    private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
   ) {}
 
-  async execute(id: string): Promise<StandardResponse<{ temporaryPassword: string }>> {
+  async execute(
+    id: string,
+  ): Promise<StandardResponse<{ temporaryPassword: string }>> {
     const user = await this.userRepository.findById(id);
     if (!user) {
       throw new NotFoundException('Usuario no encontrado.');
     }
 
     try {
-      await this.cognito.adminSetTemporaryPassword(user.email, TEMPORARY_PASSWORD);
+      await this.cognito.adminSetTemporaryPassword(
+        user.email,
+        TEMPORARY_PASSWORD,
+      );
     } catch (error: any) {
       const errorName = error?.name ?? error?.Code ?? error?.code;
 
@@ -38,21 +47,30 @@ export class ResetUserPasswordUseCase {
       }
 
       if (errorName === 'InvalidPasswordException') {
-        throw new BadRequestException('La contraseña temporal Curve1234# no cumple la política de seguridad de Cognito.');
+        throw new BadRequestException(
+          'La contraseña temporal Curve1234# no cumple la política de seguridad de Cognito.',
+        );
       }
 
       if (errorName === 'InvalidParameterException') {
-        throw new BadRequestException('No se pudo resetear la contraseña: parámetros inválidos. Verifica el estado del usuario en Cognito.');
+        throw new BadRequestException(
+          'No se pudo resetear la contraseña: parámetros inválidos. Verifica el estado del usuario en Cognito.',
+        );
       }
 
-      if (errorName === 'TooManyRequestsException' || errorName === 'LimitExceededException') {
+      if (
+        errorName === 'TooManyRequestsException' ||
+        errorName === 'LimitExceededException'
+      ) {
         throw new HttpException(
           'Cognito rechazó temporalmente la solicitud. Intenta nuevamente en unos minutos.',
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
 
-      throw new BadGatewayException('No se pudo resetear la contraseña en Cognito. Intenta de nuevo o contacta soporte.');
+      throw new BadGatewayException(
+        'No se pudo resetear la contraseña en Cognito. Intenta de nuevo o contacta soporte.',
+      );
     }
 
     return new StandardResponse(

@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Plan } from '../../entities/plan.entity';
 import {
@@ -26,7 +31,9 @@ export class RemovePlanUseCase {
       return new StandardResponse<Plan>(true, '¡Plan eliminado! 🎉', plan, 200);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('¡Hubo un error al eliminar el plan! 😱');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al eliminar el plan! 😱',
+      );
     }
   }
 }

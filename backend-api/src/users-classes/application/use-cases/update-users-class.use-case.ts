@@ -1,10 +1,18 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Class } from 'src/classes/entities/class.entity';
 import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
 import { AppLogger } from 'src/common/logging/app-logger';
-import { UserClassStatus, UserPlanStatus } from 'src/common/constants/status.enum';
+import {
+  UserClassStatus,
+  UserPlanStatus,
+} from 'src/common/constants/status.enum';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateUsersClassDto } from '../../dto/update-users-class.dto';
 import { UserClass } from '../../entities/users-class.entity';
@@ -21,21 +29,24 @@ export class UpdateUsersClassUseCase {
     private readonly usersClassRepository: UsersClassRepositoryPort,
   ) {}
 
-  async execute(id: string, dto: UpdateUsersClassDto): Promise<StandardResponse<UserClass>> {
+  async execute(
+    id: string,
+    dto: UpdateUsersClassDto,
+  ): Promise<StandardResponse<UserClass>> {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
-      const plansRepo   = queryRunner.manager.getRepository(UsersPlan);
-      const classRepo   = queryRunner.manager.getRepository(Class);
+      const plansRepo = queryRunner.manager.getRepository(UsersPlan);
+      const classRepo = queryRunner.manager.getRepository(Class);
       const bookingRepo = queryRunner.manager.getRepository(UserClass);
 
       const booking = await bookingRepo
         .createQueryBuilder('uc')
-        .innerJoinAndSelect('uc.user',          'user')
-        .innerJoinAndSelect('uc.class',         'class')
-        .innerJoinAndSelect('class.schedule',   'schedule')
+        .innerJoinAndSelect('uc.user', 'user')
+        .innerJoinAndSelect('uc.class', 'class')
+        .innerJoinAndSelect('class.schedule', 'schedule')
         .where('uc.id = :id', { id })
         .setLock('pessimistic_write')
         .getOne();
@@ -46,7 +57,9 @@ export class UpdateUsersClassUseCase {
 
       if (dto.status === UserClassStatus.CANCELLED) {
         if (booking.status !== UserClassStatus.SCHEDULED) {
-          throw new BadRequestException('Solo se pueden cancelar clases con estado activo.');
+          throw new BadRequestException(
+            'Solo se pueden cancelar clases con estado activo.',
+          );
         }
 
         // El cupo siempre se libera para que otra clienta pueda tomarlo
@@ -57,7 +70,10 @@ export class UpdateUsersClassUseCase {
         // Solo se restaura el crédito si la clienta tiene un plan activo
         // Si el plan es 'C' (completado/expirado), ese plan está cerrado
         const activePlan = await plansRepo.findOne({
-          where: { user: { id: booking.user.id }, status: UserPlanStatus.ACTIVE },
+          where: {
+            user: { id: booking.user.id },
+            status: UserPlanStatus.ACTIVE,
+          },
           lock: { mode: 'pessimistic_write' },
         });
 
@@ -72,13 +88,19 @@ export class UpdateUsersClassUseCase {
       await queryRunner.commitTransaction();
 
       const result = await this.usersClassRepository.findByIdWithRelations(id);
-      return new StandardResponse(true, '¡Clase actualizada con éxito! 🎉', result, 200);
-
+      return new StandardResponse(
+        true,
+        '¡Clase actualizada con éxito! 🎉',
+        result,
+        200,
+      );
     } catch (error) {
       await queryRunner.rollbackTransaction();
       AppLogger.error('Error al actualizar la clase', error);
       if (error?.status) throw error;
-      throw new BadRequestException('No se pudo actualizar la clase. Intenta de nuevo.');
+      throw new BadRequestException(
+        'No se pudo actualizar la clase. Intenta de nuevo.',
+      );
     } finally {
       await queryRunner.release();
     }

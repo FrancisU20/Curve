@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
-import { PaginatedUsers, UserRepositoryPort } from '../../domain/ports/user.repository.port';
+import {
+  PaginatedUsers,
+  UserRepositoryPort,
+} from '../../domain/ports/user.repository.port';
 import { UserStatus } from 'src/common/constants/status.enum';
 
 @Injectable()
@@ -28,7 +31,12 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     return this.userRepository.find();
   }
 
-  async findPaginated(page: number, limit: number, search?: string, status?: UserStatus): Promise<PaginatedUsers> {
+  async findPaginated(
+    page: number,
+    limit: number,
+    search?: string,
+    status?: UserStatus,
+  ): Promise<PaginatedUsers> {
     const skip = (page - 1) * limit;
 
     const where: any[] = [];
@@ -58,7 +66,9 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
   }
 
   findByEmail(email: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { email: ILike(email.trim()) } });
+    return this.userRepository.findOne({
+      where: { email: ILike(email.trim()) },
+    });
   }
 
   findByPhone(phone: string): Promise<User | null> {

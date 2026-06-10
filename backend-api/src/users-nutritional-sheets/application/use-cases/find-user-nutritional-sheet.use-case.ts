@@ -1,4 +1,10 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
@@ -21,7 +27,9 @@ export class FindUserNutritionalSheetUseCase {
       const userNutritionalSheet =
         await this.repository.findLatestByUserId(userId);
       if (!userNutritionalSheet) {
-        throw new NotFoundException('¡No se encontró la ficha nutricional del cliente! 😱');
+        throw new NotFoundException(
+          '¡No se encontró la ficha nutricional del cliente! 😱',
+        );
       }
 
       return new StandardResponse<UserNutritionalSheet>(
@@ -33,7 +41,9 @@ export class FindUserNutritionalSheetUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al buscar la ficha nutricional', error);
-      throw new InternalServerErrorException('¡Error al buscar la ficha nutricional! 😱');
+      throw new InternalServerErrorException(
+        '¡Error al buscar la ficha nutricional! 😱',
+      );
     }
   }
 }

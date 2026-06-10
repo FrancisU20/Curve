@@ -50,8 +50,18 @@ export class UsersService {
     return this.findAllUsersUseCase.execute(status);
   }
 
-  async findPaginated(page: number, limit: number, search?: string, status?: UserStatus) {
-    return this.findAllUsersUseCase.executePaginated(page, limit, search, status);
+  async findPaginated(
+    page: number,
+    limit: number,
+    search?: string,
+    status?: UserStatus,
+  ) {
+    return this.findAllUsersUseCase.executePaginated(
+      page,
+      limit,
+      search,
+      status,
+    );
   }
 
   async findOne(id: string): Promise<StandardResponse<User>> {
@@ -62,7 +72,10 @@ export class UsersService {
     return this.findPublicMemberUseCase.execute(id);
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto): Promise<StandardResponse<User>> {
+  async update(
+    id: string,
+    updateUserDto: UpdateUserDto,
+  ): Promise<StandardResponse<User>> {
     return this.updateUserUseCase.execute(id, updateUserDto);
   }
 
@@ -74,7 +87,11 @@ export class UsersService {
     return this.loginUserUseCase.execute(email, password);
   }
 
-  async completeNewPassword(email: string, newPassword: string, session: string) {
+  async completeNewPassword(
+    email: string,
+    newPassword: string,
+    session: string,
+  ) {
     return this.completeNewPasswordUseCase.execute(email, newPassword, session);
   }
 
@@ -94,7 +111,11 @@ export class UsersService {
     return this.confirmEmailUseCase.confirmPhone(email, code);
   }
 
-  async forgotPassword(email: string, channel: 'email' | 'sms' = 'email', phone?: string) {
+  async forgotPassword(
+    email: string,
+    channel: 'email' | 'sms' = 'email',
+    phone?: string,
+  ) {
     return this.confirmForgotPasswordUseCase.sendOtp(email, channel, phone);
   }
 
@@ -109,11 +130,25 @@ export class UsersService {
     channel: 'email' | 'sms' = 'email',
     phone?: string,
   ) {
-    return this.confirmForgotPasswordUseCase.confirm(email, code, newPassword, channel, phone);
+    return this.confirmForgotPasswordUseCase.confirm(
+      email,
+      code,
+      newPassword,
+      channel,
+      phone,
+    );
   }
 
-  async updateRegisterEmail(oldEmail: string, newEmail: string, password: string) {
-    return this.updateRegisterEmailUseCase.execute(oldEmail, newEmail, password);
+  async updateRegisterEmail(
+    oldEmail: string,
+    newEmail: string,
+    password: string,
+  ) {
+    return this.updateRegisterEmailUseCase.execute(
+      oldEmail,
+      newEmail,
+      password,
+    );
   }
 
   async resetPassword(id: string) {

@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
@@ -40,7 +45,9 @@ export class RemoveUserUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('¡Error al remover el usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Error al remover el usuario! 😓',
+      );
     }
   }
 }

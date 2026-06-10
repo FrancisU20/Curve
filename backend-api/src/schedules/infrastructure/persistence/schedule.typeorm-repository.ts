@@ -23,7 +23,10 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
     return this.scheduleRepository.findOne({ where: { id } });
   }
 
-  findByStartHourAndDayCategory(startHour: string, dayCategory: 'H' | 'W' | 'S'): Promise<Schedule | null> {
+  findByStartHourAndDayCategory(
+    startHour: string,
+    dayCategory: 'H' | 'W' | 'S',
+  ): Promise<Schedule | null> {
     return this.scheduleRepository.findOne({
       where: {
         startHour,

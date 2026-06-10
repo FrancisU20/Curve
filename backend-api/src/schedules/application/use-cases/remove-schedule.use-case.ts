@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import {
   SCHEDULE_REPOSITORY,
@@ -30,7 +35,9 @@ export class RemoveScheduleUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('Error interno al eliminar el horario.');
+      throw new InternalServerErrorException(
+        'Error interno al eliminar el horario.',
+      );
     }
   }
 }

@@ -1,4 +1,9 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateUserDto } from '../../dto/update-user.dto';
@@ -37,7 +42,9 @@ export class UpdateUserUseCase {
       );
     } catch (error) {
       AppLogger.error('Error no controlado', error);
-      throw new InternalServerErrorException('¡Error al actualizar los datos del usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Error al actualizar los datos del usuario! 😓',
+      );
     }
   }
 }

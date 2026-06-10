@@ -29,7 +29,10 @@ export class PaymentMethodTypeOrmRepository
     return this.repository.findOne({ where: { id } });
   }
 
-  update(paymentMethod: PaymentMethod, changes: Partial<PaymentMethod>): Promise<PaymentMethod> {
+  update(
+    paymentMethod: PaymentMethod,
+    changes: Partial<PaymentMethod>,
+  ): Promise<PaymentMethod> {
     return this.repository.save({ ...paymentMethod, ...changes });
   }
 

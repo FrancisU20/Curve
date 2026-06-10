@@ -6,7 +6,9 @@ export class ParseJSONPipe implements PipeTransform {
     try {
       return JSON.parse(value);
     } catch {
-      throw new BadRequestException('El formato del dato enviado no es válido.');
+      throw new BadRequestException(
+        'El formato del dato enviado no es válido.',
+      );
     }
   }
 }

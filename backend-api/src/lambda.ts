@@ -140,7 +140,11 @@ class CamelCaseInterceptor implements NestInterceptor {
     return next.handle().pipe(
       map((data) => {
         if (data === null || data === undefined) return data;
-        try { return deepCamelCase(data); } catch { return data; }
+        try {
+          return deepCamelCase(data);
+        } catch {
+          return data;
+        }
       }),
     );
   }
@@ -204,8 +208,8 @@ class LambdaHttpLoggingInterceptor implements NestInterceptor {
 @Catch()
 class LambdaExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
-    const http     = host.switchToHttp();
-    const request  = http.getRequest();
+    const http = host.switchToHttp();
+    const request = http.getRequest();
     const response = http.getResponse();
 
     if (!request?.__lambdaErrorLogged) {
@@ -218,11 +222,12 @@ class LambdaExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof HttpException) {
-      const status  = exception.getStatus();
-      const exRes   = exception.getResponse();
-      const body    = typeof exRes === 'string'
-        ? { statusCode: status, message: exRes, error: exception.name }
-        : { ...(exRes as object), statusCode: status };
+      const status = exception.getStatus();
+      const exRes = exception.getResponse();
+      const body =
+        typeof exRes === 'string'
+          ? { statusCode: status, message: exRes, error: exception.name }
+          : { ...(exRes as object), statusCode: status };
       response.status(status).json(body);
     } else {
       response.status(500).json({
@@ -250,7 +255,10 @@ async function bootstrap(): Promise<Handler> {
   app.use(compression());
   app.use(bodyParser.json({ limit: '10mb' }));
   app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }));
-  app.useGlobalInterceptors(new CamelCaseInterceptor(), new LambdaHttpLoggingInterceptor());
+  app.useGlobalInterceptors(
+    new CamelCaseInterceptor(),
+    new LambdaHttpLoggingInterceptor(),
+  );
   app.useGlobalFilters(new LambdaExceptionFilter());
 
   await app.init();

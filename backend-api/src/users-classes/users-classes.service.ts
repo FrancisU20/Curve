@@ -27,12 +27,17 @@ export class UsersClassesService {
   }
 
   async findAll(
-    userId?:  string,
-    status?:  UserClassStatus,
+    userId?: string,
+    status?: UserClassStatus,
     startAt?: string,
     classId?: string,
   ): Promise<StandardResponse<UserClass[]>> {
-    return this.findAllUsersClassesUseCase.execute(userId, status, startAt, classId);
+    return this.findAllUsersClassesUseCase.execute(
+      userId,
+      status,
+      startAt,
+      classId,
+    );
   }
 
   async findOne(id: string) {

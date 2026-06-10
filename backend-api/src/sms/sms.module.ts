@@ -4,6 +4,6 @@ import { SmsService } from './sms.service';
 @Global()
 @Module({
   providers: [SmsService],
-  exports:   [SmsService],
+  exports: [SmsService],
 })
 export class SmsModule {}

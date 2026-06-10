@@ -42,7 +42,7 @@ jobs:
               - 'frontend-app/**'
 
   backend:
-    name: Backend: lint & test
+    name: "Backend: lint & test"
     needs: detect
     if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -59,9 +59,7 @@ jobs:
         run: npm ci
         working-directory: backend-api
 
-      # Informativo por ahora: ~437 issues de formato preexistentes (deuda técnica)
-      - name: Lint (informativo)
-        continue-on-error: true
+      - name: Lint
         run: npx eslint "{src,apps,libs,test}/**/*.ts"
         working-directory: backend-api
 
@@ -74,7 +72,7 @@ jobs:
         working-directory: backend-api
 
   frontend:
-    name: Frontend: typecheck
+    name: "Frontend: typecheck"
     needs: detect
     if: needs.detect.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -91,8 +89,6 @@ jobs:
         run: npm ci
         working-directory: frontend-app
 
-      # Informativo por ahora: errores de tipos preexistentes (deuda técnica)
-      - name: Typecheck (informativo)
-        continue-on-error: true
+      - name: Typecheck
         run: npx tsc --noEmit
         working-directory: frontend-app

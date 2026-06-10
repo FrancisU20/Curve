@@ -6,7 +6,10 @@ export const CLASS_REPOSITORY = Symbol('CLASS_REPOSITORY');
 export interface ClassRepositoryPort {
   create(cls: Partial<Class>): Class;
   save(classEntity: Partial<Class>): Promise<Class>;
-  findByDateAndSchedule(classDate: string, scheduleId: string): Promise<Class | null>;
+  findByDateAndSchedule(
+    classDate: string,
+    scheduleId: string,
+  ): Promise<Class | null>;
   findById(id: string): Promise<Class | null>;
   findByIdWithSchedule(id: string): Promise<Class | null>;
   findUpcoming(fromDate: string, toDate: string): Promise<Class[]>;

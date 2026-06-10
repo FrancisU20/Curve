@@ -23,7 +23,10 @@ export class CreateFileAssetUseCase {
   ) {}
 
   private static readonly ALLOWED_MIME_TYPES = new Set([
-    'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
     'application/pdf',
   ]);
 

@@ -1,4 +1,8 @@
-import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreatePaymentMethodDto } from '../../dto/create-payment-method.dto';
 import { PaymentMethod } from '../../entities/payment-method.entity';
@@ -30,8 +34,10 @@ export class CreatePaymentMethodUseCase {
         [savedPaymentMethod],
         201,
       );
-    } catch (error) {
-      throw new InternalServerErrorException('¡Ha ocurrido un error al crear el método de pago! 😱');
+    } catch {
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al crear el método de pago! 😱',
+      );
     }
   }
 }

@@ -1,4 +1,8 @@
-import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { addDays } from 'date-fns';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Class } from '../../entities/class.entity';
@@ -29,8 +33,10 @@ export class FindAllClassesUseCase {
         classes,
         200,
       );
-    } catch (error) {
-      throw new InternalServerErrorException('¡Ha ocurrido un error al buscar las clases! 😱');
+    } catch {
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al buscar las clases! 😱',
+      );
     }
   }
 }

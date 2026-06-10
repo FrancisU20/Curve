@@ -1,4 +1,9 @@
-import { HttpStatus, Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
@@ -14,7 +19,9 @@ export class FindAllUserNutritionalSheetsUseCase {
     private readonly repository: UserNutritionalSheetRepositoryPort,
   ) {}
 
-  async execute(userId?: string): Promise<StandardResponse<UserNutritionalSheet[]>> {
+  async execute(
+    userId?: string,
+  ): Promise<StandardResponse<UserNutritionalSheet[]>> {
     try {
       const usersNutritionalSheets = await this.repository.findAll(userId);
       return new StandardResponse<UserNutritionalSheet[]>(
@@ -25,7 +32,9 @@ export class FindAllUserNutritionalSheetsUseCase {
       );
     } catch (error) {
       AppLogger.error('Error al buscar la hoja nutricional', error);
-      throw new InternalServerErrorException('¡Error al buscar las fichas nutricionales! 😱');
+      throw new InternalServerErrorException(
+        '¡Error al buscar las fichas nutricionales! 😱',
+      );
     }
   }
 }

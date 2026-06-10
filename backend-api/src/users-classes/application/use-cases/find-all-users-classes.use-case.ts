@@ -1,4 +1,8 @@
-import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserClassStatus } from 'src/common/constants/status.enum';
@@ -17,8 +21,8 @@ export class FindAllUsersClassesUseCase {
   ) {}
 
   async execute(
-    userId?:  string,
-    status?:  UserClassStatus,
+    userId?: string,
+    status?: UserClassStatus,
     startAt?: string,
     classId?: string,
   ): Promise<StandardResponse<UserClass[]>> {
@@ -42,7 +46,12 @@ export class FindAllUsersClassesUseCase {
 
       const usersClasses = await this.usersClassRepository.findAll(filters);
 
-      return new StandardResponse(true, '¡Clases encontradas! 🎉', usersClasses, 200);
+      return new StandardResponse(
+        true,
+        '¡Clases encontradas! 🎉',
+        usersClasses,
+        200,
+      );
     } catch (error) {
       AppLogger.error('Error al buscar las clases', error);
       throw new InternalServerErrorException('¡Error al buscar las clases! 😓');

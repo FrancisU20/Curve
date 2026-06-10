@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import {
@@ -32,7 +37,9 @@ export class RemoveUsersClassUseCase {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       AppLogger.error('Error al eliminar la clase reservada', error);
-      throw new InternalServerErrorException('¡Error al eliminar la clase reservada! 😓');
+      throw new InternalServerErrorException(
+        '¡Error al eliminar la clase reservada! 😓',
+      );
     }
   }
 }

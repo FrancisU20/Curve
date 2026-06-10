@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserPlanStatus } from 'src/common/constants/status.enum';
@@ -29,10 +35,11 @@ export class UpdateUsersPlanUseCase {
       }
 
       if (updateUsersPlanDto.status === UserPlanStatus.ACTIVE) {
-        const existingActive = await this.usersPlanRepository.findByUserIdAndStatus(
-          userPlan.user.id,
-          UserPlanStatus.ACTIVE,
-        );
+        const existingActive =
+          await this.usersPlanRepository.findByUserIdAndStatus(
+            userPlan.user.id,
+            UserPlanStatus.ACTIVE,
+          );
         if (existingActive && existingActive.id !== id) {
           throw new BadRequestException(
             'Esta clienta ya tiene un plan activo. Debe completarse antes de activar uno nuevo.',
@@ -46,16 +53,24 @@ export class UpdateUsersPlanUseCase {
         new Date(updateUsersPlanDto.planStart) >
           new Date(updateUsersPlanDto.planEnd)
       ) {
-        throw new BadRequestException('¡La fecha de inicio no puede ser mayor que la fecha de fin! 😅');
+        throw new BadRequestException(
+          '¡La fecha de inicio no puede ser mayor que la fecha de fin! 😅',
+        );
       }
 
       const changes: Partial<UsersPlan> = {};
-      if (updateUsersPlanDto.status)    changes.status   = updateUsersPlanDto.status;
-      if (updateUsersPlanDto.planId)    changes.plan     = { id: updateUsersPlanDto.planId } as any;
-      if (updateUsersPlanDto.planStart) changes.planStart = updateUsersPlanDto.planStart;
-      if (updateUsersPlanDto.planEnd)   changes.planEnd   = updateUsersPlanDto.planEnd;
+      if (updateUsersPlanDto.status) changes.status = updateUsersPlanDto.status;
+      if (updateUsersPlanDto.planId)
+        changes.plan = { id: updateUsersPlanDto.planId } as any;
+      if (updateUsersPlanDto.planStart)
+        changes.planStart = updateUsersPlanDto.planStart;
+      if (updateUsersPlanDto.planEnd)
+        changes.planEnd = updateUsersPlanDto.planEnd;
 
-      const updateUserPlan = await this.usersPlanRepository.update(userPlan, changes);
+      const updateUserPlan = await this.usersPlanRepository.update(
+        userPlan,
+        changes,
+      );
       const updateMessage = getPlanUpdateMessage(updateUserPlan.status);
 
       return new StandardResponse<UsersPlan>(
@@ -65,9 +80,15 @@ export class UpdateUsersPlanUseCase {
         200,
       );
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      )
+        throw error;
       AppLogger.error('Error al actualizar el UsersPlan', error);
-      throw new InternalServerErrorException('¡Hubo un error al actualizar el plan del usuario! 😓');
+      throw new InternalServerErrorException(
+        '¡Hubo un error al actualizar el plan del usuario! 😓',
+      );
     }
   }
 }

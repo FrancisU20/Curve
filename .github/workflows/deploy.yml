@@ -74,11 +74,7 @@ jobs:
         run: npm ci
         working-directory: backend-api
 
-      # Informativo por ahora: hay ~437 issues de formato preexistentes
-      # (deuda técnica). No bloquea el deploy hasta que se limpien con --fix
-      # en un commit dedicado.
-      - name: Lint (informativo)
-        continue-on-error: true
+      - name: Lint
         run: npx eslint "{src,apps,libs,test}/**/*.ts"
         working-directory: backend-api
 
@@ -108,10 +104,7 @@ jobs:
         run: npm ci
         working-directory: frontend-app
 
-      # Informativo por ahora: hay errores de tipos preexistentes
-      # (deuda técnica). No bloquea el deploy.
-      - name: Typecheck (informativo)
-        continue-on-error: true
+      - name: Typecheck
         run: npx tsc --noEmit
         working-directory: frontend-app
 

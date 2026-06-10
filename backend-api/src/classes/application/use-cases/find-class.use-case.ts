@@ -1,4 +1,9 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Class } from '../../entities/class.entity';
 import {
@@ -29,7 +34,9 @@ export class FindClassUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('¡Ha ocurrido un error al buscar la clase! 😱');
+      throw new InternalServerErrorException(
+        '¡Ha ocurrido un error al buscar la clase! 😱',
+      );
     }
   }
 }
