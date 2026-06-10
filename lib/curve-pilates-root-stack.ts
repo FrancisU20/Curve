@@ -528,6 +528,8 @@ export class CurvePilatesRootStack extends Stack {
     // ── Frontend deployment ───────────────────────────────────────────────────
     const frontendDistPath = path.join(projectRoot, 'frontend-app', 'dist');
 
+    // dist/ es generado por el job "Frontend: build & package" del pipeline
+    // (.github/workflows/deploy.yml) y descargado como artifact antes de cdk deploy.
     const buildFrontendSource = (exclude: string[]) => {
       if (!fs.existsSync(frontendDistPath)) {
         throw new Error(

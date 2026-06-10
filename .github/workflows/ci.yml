@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend-api/**'
+      - 'frontend-app/**'
+      - 'expiration-processor/**'
+      - 'lib/**'
+      - 'bin/**'
+      - 'cdk.json'
+      - 'package.json'
+      - 'tsconfig.json'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  detect:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      backend:  ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend-api/**'
+            frontend:
+              - 'frontend-app/**'
+
+  backend:
+    name: Backend: lint & test
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend-api/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+        working-directory: backend-api
+
+      # Informativo por ahora: ~437 issues de formato preexistentes (deuda técnica)
+      - name: Lint (informativo)
+        continue-on-error: true
+        run: npx eslint "{src,apps,libs,test}/**/*.ts"
+        working-directory: backend-api
+
+      - name: Tests
+        run: npm test -- --passWithNoTests
+        working-directory: backend-api
+
+      - name: Build
+        run: npm run build
+        working-directory: backend-api
+
+  frontend:
+    name: Frontend: typecheck
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-app/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+        working-directory: frontend-app
+
+      # Informativo por ahora: errores de tipos preexistentes (deuda técnica)
+      - name: Typecheck (informativo)
+        continue-on-error: true
+        run: npx tsc --noEmit
+        working-directory: frontend-app
