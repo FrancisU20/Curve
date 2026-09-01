@@ -1,9 +1,9 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CreateAdminStatisticsHistory202608310001
+export class CreateAdminStatisticsHistory1788236859982
   implements MigrationInterface
 {
-  name = 'CreateAdminStatisticsHistory202608310001';
+  name = 'CreateAdminStatisticsHistory1788236859982';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

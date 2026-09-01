@@ -65,7 +65,7 @@ define cuándo eliminar cada fila.
 
 |R12 |Medio
 |La cobertura automatizada es muy reducida y CI acepta cero tests.
-|Solo ocho pruebas cubren periodos estadísticos y `RolesGuard`; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
+|Solo nueve pruebas cubren periodos estadísticos, `RolesGuard` y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
 |Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
 
 |R13 |Medio
@@ -85,6 +85,6 @@ define cuándo eliminar cada fila.
 
 |R16 |Medio
 |Ventas anteriores a la migración no tienen fecha ni precio histórico verificable; el backfill solo puede estimarlos.
-|`CreateAdminStatisticsHistory202608310001` usa `plans.base_price` y `users_plans.updated_at` actuales y marca `is_historical_estimate=true`.
+|`CreateAdminStatisticsHistory1788236859982` usa `plans.base_price` y `users_plans.updated_at` actuales y marca `is_historical_estimate=true`.
 |Reconciliar con una fuente externa verificable o aceptar formalmente el corte histórico; nunca mezclar estimados como contabilidad exacta.
 |===

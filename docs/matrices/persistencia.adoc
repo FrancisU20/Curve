@@ -67,13 +67,13 @@ objetos.
 |`bigserial`; `user_plan_id` único; ids de negocio sin FK deliberadamente
 |Snapshots de plan/precio, importes, moneda, estado, fechas y bandera de estimación
 |Backfill idempotente y captura por trigger de `users_plans`; lectura agregada
-|`database/migrations/202608310001-CreateAdminStatisticsHistory.ts`
+|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`
 
 |Evento de plan / `users_plan_events`
 |`bigserial`; ids de plan de usuario, usuario y plan sin FK deliberadamente
 |Tipo, transición de estado, fecha, actor y metadata JSONB
 |Append por backfill/trigger; lectura analítica
-|`database/migrations/202608310001-CreateAdminStatisticsHistory.ts`
+|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`
 |===
 
 Las dos tablas analíticas omiten FK para que una eliminación hard delete de las tablas
@@ -91,7 +91,7 @@ otro bucket privado detrás de CloudFront.
 
 `DatabaseModule` carga entidades automáticamente. `synchronize` está deshabilitado en
 producción y solo puede activarse fuera de producción con `DB_SYNCHRONIZE=true`.
-`migrationsRun` está activo. La migración `CreateAdminStatisticsHistory202608310001`
+`migrationsRun` está activo. La migración `CreateAdminStatisticsHistory1788236859982`
 es aditiva: crea historial/trigger/índices y amplía `users_classes`. Asume que las nueve
 tablas operativas ya existen; al no haber una migración baseline anterior, el
 repositorio todavía no puede reconstruir desde cero el esquema productivo completo.

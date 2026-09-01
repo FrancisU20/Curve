@@ -109,11 +109,11 @@ link:../matrices/interfaces.adoc[interfaces].
 locks explícitos. Los CRUD restantes operan por repositorios TypeORM. Detalle en
 link:../matrices/persistencia.adoc[persistencia].
 
-La migración aditiva `CreateAdminStatisticsHistory202608310001` crea el historial de
+La migración aditiva `CreateAdminStatisticsHistory1788236859982` crea el historial de
 ventas/eventos, amplía asistencia y agrega triggers/índices. No es un baseline: asume
 que las tablas operativas existen, por lo que el esquema productivo completo todavía no
-puede reconstruirse desde este repositorio. Hay dos suites Jest con ocho pruebas
-focalizadas en periodos estadísticos y autorización; no constituyen cobertura amplia de
+puede reconstruirse desde este repositorio. Hay tres suites Jest con nueve pruebas
+focalizadas en periodos estadísticos, autorización y convención de migraciones; no constituyen cobertura amplia de
 los flujos heredados.
 
 == Seguridad y observabilidad

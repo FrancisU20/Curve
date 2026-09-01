@@ -692,8 +692,9 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay dos suites con ocho pruebas
-focalizadas en periodos estadísticos y el guard de rol, sin cobertura integral.</p>
+Los tests Jest permiten cero tests; actualmente hay tres suites con nueve pruebas
+focalizadas en periodos estadísticos, guard de rol y convención de migraciones, sin
+cobertura integral.</p>
 </div>
 <div class="paragraph">
 <p>Los comandos de validación son <code>npm run build</code> y <code>CI=true npm run synth</code> en raíz,
