@@ -3,8 +3,9 @@
 :toclevels: 2
 
 Esta matriz define la propiedad del conocimiento documental y su vínculo con la
-evidencia técnica. Su última revisión integral corresponde al worktree del
-2026-08-18. No reemplaza la verificación contra el sistema real.
+evidencia técnica. Su revisión integral corresponde al worktree del 2026-08-18 y su
+actualización incremental del módulo estadístico al 2026-08-31. No reemplaza la
+verificación contra el sistema real.
 
 == Fuentes, derivados y límites
 
@@ -67,7 +68,7 @@ no forman parte de la documentación del producto y quedan fuera del alcance can
 |Secciones 1–3 del resumen; módulos de backend e infraestructura; `arquitectura.mmd`
 
 |Interfaces HTTP
-|Controladores y DTO bajo `backend-api/src/`
+|Controladores y DTO bajo `backend-api/src/`, incluidos `admin-statistics/` y `auth/roles.guard.ts`
 |Sección 4; `matrices/interfaces.adoc`
 
 |Flujos y reglas de dominio
@@ -79,7 +80,7 @@ no forman parte de la documentación del producto y quedan fuera del alcance can
 |Sección 6; módulos de backend/frontend; `matrices/riesgos.adoc`
 
 |Persistencia
-|Entidades, repositorios TypeORM, `DatabaseModule` y SQL de expiración
+|Entidades, repositorios TypeORM, `DatabaseModule`, migraciones y SQL de expiración
 |Sección 7; `matrices/persistencia.adoc`
 
 |Catálogo de implementación
@@ -109,7 +110,7 @@ no forman parte de la documentación del producto y quedan fuera del alcance can
 |Trazabilidad |Conforme |Interfaces, persistencia, dominios, seguridad y operación enlazan a evidencia técnica identificable.
 |Derivados |Conforme |HTML y PDF se regeneran desde la fuente AsciiDoc; no deben editarse manualmente.
 |Privacidad |Conforme con riesgo técnico abierto |La documentación no conserva valores secretos; las credenciales codificadas del sistema permanecen registradas como R07 sin reproducir sus valores.
-|Alineación con el worktree |Conforme con discrepancias técnicas abiertas |La documentación representa la falta de migraciones/pruebas, la limitación del bundling Docker local y los demás riesgos sin presentarlos como resueltos.
+|Alineación con el worktree |Conforme con discrepancias técnicas abiertas |La documentación distingue la migración aditiva del baseline ausente, la cobertura focalizada de pruebas, la limitación del bundling Docker local y los demás riesgos sin presentarlos como resueltos.
 |===
 
 Las discrepancias técnicas abiertas no son defectos de cobertura documental: se

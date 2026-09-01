@@ -26,6 +26,12 @@ Reservar incrementa `scheduledClasses`; al alcanzar `classesCount`, el plan camb
 `C`. Cada 30 minutos, expiración también cambia a `C` los planes `A` cuyo `plan_end` sea
 anterior al día local calculado. No hay pasarela, conciliación o notificación automática.
 
+El historial analítico separa la solicitud de la aprobación y conserva snapshots de
+plan/precio. Las filas anteriores a la migración se reconstruyen con el estado, precio
+y `updated_at` disponibles y se identifican como estimadas. Las solicitudes creadas
+después conservan snapshot exacto; una fila importada sigue estimada aunque se apruebe
+más tarde. Por ello, ingresos estadísticos no equivalen a conciliación contable.
+
 == Clases y reservas
 
 `Schedule` define una franja recurrente y `Class` una fecha/cupo concreto. La creación
@@ -35,6 +41,24 @@ valida crédito/cupo/duplicidad y actualiza tres agregados en una transacción.
 Cancelar solo acepta reserva `A`, libera cupo y restaura crédito si todavía existe un
 plan `A`. Borrar una reserva no ejecuta estas compensaciones. El job completa reservas
 al pasar la fecha o `end_hour`, sin modificar cupos ni planes.
+
+Administración puede registrar `ATTENDED`, `NO_SHOW` o volver a `UNKNOWN`; se conserva
+fecha y usuario administrador. La asistencia marcada es la fuente exacta para nuevas
+mediciones. En registros anteriores, el estado `C` solo se informa como proxy de clase
+finalizada, no como prueba de presencia.
+
+== Estadísticas administrativas
+
+El módulo calcula por día, semana, mes o año, con zona `America/Guayaquil` y comparación
+contra el periodo previo. Incluye ingresos/ventas/ticket, participación y ranking de
+planes, altas/estados/uso/renovación de membresías, reservas/asistencia/no-show/
+ocupación de clases, fidelidad/retención/cohortes/segmentos de clientas, alertas
+operativas y calidad de datos. Las consultas son agregaciones PostgreSQL de solo
+lectura, salvo el marcado explícito de asistencia.
+
+El score de fidelidad es una clasificación operativa, no una regla contractual: pondera
+compras 35 %, ingresos 25 %, reservas 25 % y presencia de compra 15 %, con penalización
+de 20 % por cancelaciones. Debe interpretarse junto a sus componentes.
 
 == Nutrición
 
@@ -51,5 +75,6 @@ consultado.
 |`User` |`A` / `I` |Activo / inactivo
 |`UsersPlan` |`I` / `A` / `C` |Pendiente / activo / completado o expirado
 |`UserClass` |`A` / `C` / `X` |Reservada / completada / cancelada
+|Asistencia `UserClass` |`UNKNOWN` / `ATTENDED` / `NO_SHOW` |Sin marcar / asistió / ausencia
 |`PaymentMethod` |`A` / `I` |Activo / inactivo
 |===

@@ -166,6 +166,8 @@ export interface UserClass {
   status: UserClassStatus;
   user: User;
   classModel: ClassModel;
+  attendanceStatus?: 'UNKNOWN' | 'ATTENDED' | 'NO_SHOW';
+  attendanceMarkedAt?: string | null;
 }
 
 export interface UserClassCreateRequest {
@@ -257,4 +259,98 @@ export interface AdminMonthlyData {
   activePlans: number;
   totalClasses: number;
   newUsers: number;
+}
+
+export type AdminStatisticsGranularity = 'day' | 'week' | 'month' | 'year';
+
+export interface StatisticsQuery {
+  granularity: AdminStatisticsGranularity;
+  from?: string;
+  to?: string;
+  compare?: boolean;
+  domain?: 'sales' | 'plans' | 'classes' | 'clients';
+}
+
+export interface StatisticsPeriod {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  granularity: AdminStatisticsGranularity;
+  timezone: string;
+  compare: boolean;
+}
+
+export interface StatisticsComparisonValue {
+  previous: number;
+  absolute: number;
+  percentage: number | null;
+}
+
+export interface AdminStatisticsOverview {
+  period: StatisticsPeriod;
+  sales: {
+    totalRevenue: number;
+    totalSales: number;
+    averageTicket: number;
+    exactRevenue: number;
+    estimatedRevenue: number;
+    estimatedSales: number;
+    pendingSales: number;
+    pendingAmount: number;
+    averagePendingHours: number;
+    comparison: {
+      revenue: StatisticsComparisonValue;
+      sales: StatisticsComparisonValue;
+    } | null;
+  };
+  memberships: {
+    created: number;
+    active: number;
+    pending: number;
+    completed: number;
+    consumedClasses: number;
+    currentActive: number;
+    currentPending: number;
+    expiringIn7Days: number;
+    activePastEnd: number;
+  };
+  classes: {
+    classes: number;
+    bookings: number;
+    completedProxy: number;
+    attended: number;
+    noShow: number;
+    cancelled: number;
+    inferredCapacity: number;
+    occupancy: number;
+    cancellationRate: number;
+    fullClasses: number;
+    emptyClasses: number;
+  };
+  clients: {
+    totalUsers: number;
+    totalClients: number;
+    newClients: number;
+    buyingClients: number;
+    clientsWithActivePlan: number;
+    clientsWithNutrition: number;
+    nutritionAdoption: number;
+    profilePhotoCompletion: number;
+  };
+  topPlans: Array<Record<string, any>>;
+  topClasses: Array<Record<string, any>>;
+  loyalClients: Array<Record<string, any>>;
+  salesSeries: Array<{
+    period: string;
+    sales: number;
+    revenue: number;
+    estimatedSales: number;
+  }>;
+  alerts: Record<string, any>;
+  dataQuality: {
+    level: 'exact' | 'estimated';
+    estimatedSales: number;
+    definition: string;
+  };
 }

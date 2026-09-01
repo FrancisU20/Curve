@@ -9,9 +9,9 @@ define cuándo eliminar cada fila.
 |ID |Impacto |Problema y causa |Evidencia técnica |Condición de resolución
 
 |R01 |Crítico
-|La API autentica, pero no autoriza por rol ni propietario; vistas admin protegidas solo en frontend.
-|`auth/auth.module.ts` registra únicamente `JwtAuthGuard`; no existen `RolesGuard`/`@Roles`.
-|Políticas backend verificadas por operación y pruebas de acceso negativo.
+|La mayor parte de la API autentica, pero no autoriza por rol ni propietario; solo el nuevo módulo estadístico tiene control backend específico.
+|`admin-statistics` usa `RolesGuard`/`@Roles('admin')`; los controladores heredados conservan solo `JwtAuthGuard`.
+|Políticas backend verificadas en todas las operaciones sensibles y pruebas de acceso negativo.
 
 |R02 |Alto
 |Carga de archivos y firma de lectura son públicas, habilitando abuso y exposición de objetos conocidos.
@@ -30,7 +30,7 @@ define cuándo eliminar cada fila.
 
 |R05 |Alto
 |Producción no puede reconstruir evolución de esquema desde el repo.
-|`synchronize=false` en producción, `migrationsRun=true`, cero migraciones versionadas.
+|`synchronize=false`, `migrationsRun=true`; la única migración es aditiva y asume las tablas operativas preexistentes.
 |Baseline/migraciones verificadas y procedimiento de despliegue reproducible.
 
 |R06 |Medio
@@ -64,8 +64,8 @@ define cuándo eliminar cada fila.
 |Política de allowlist/redacción verificada, eliminación de credenciales en logs existentes y retención acorde.
 
 |R12 |Medio
-|No hay cobertura de pruebas real; CI acepta cero tests.
-|No hay `*.spec.*`/tests versionados y Jest usa `--passWithNoTests`.
+|La cobertura automatizada es muy reducida y CI acepta cero tests.
+|Solo ocho pruebas cubren periodos estadísticos y `RolesGuard`; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
 |Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
 
 |R13 |Medio
@@ -82,4 +82,9 @@ define cuándo eliminar cada fila.
 |Borrar una reserva no compensa cupo ni crédito, a diferencia de cancelar.
 |`RemoveUsersClassUseCase` frente a `UpdateUsersClassUseCase`.
 |Restringir delete o unificar semántica con pruebas transaccionales.
+
+|R16 |Medio
+|Ventas anteriores a la migración no tienen fecha ni precio histórico verificable; el backfill solo puede estimarlos.
+|`CreateAdminStatisticsHistory202608310001` usa `plans.base_price` y `users_plans.updated_at` actuales y marca `is_historical_estimate=true`.
+|Reconciliar con una fuente externa verificable o aceptar formalmente el corte histórico; nunca mezclar estimados como contabilidad exacta.
 |===

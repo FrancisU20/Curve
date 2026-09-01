@@ -14,6 +14,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthCheckModule } from './health-check/health-check.module';
 import { FileAssetModule } from './file-asset/file-asset.module';
 import { S3Module } from './s3/s3.module';
+import { AdminStatisticsModule } from './admin-statistics/admin-statistics.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { S3Module } from './s3/s3.module';
     HealthCheckModule,
     FileAssetModule,
     S3Module,
+    AdminStatisticsModule,
   ],
 })
 export class AppModule {}

@@ -19,6 +19,7 @@ export default function AdminLayout() {
         <Stack.Screen name="user-class/index" />
         <Stack.Screen name="users/index" />
         <Stack.Screen name="clients/index" />
+        <Stack.Screen name="statistics/index" />
       </Stack>
       <AdminNavBar />
     </View>

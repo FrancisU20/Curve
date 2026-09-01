@@ -28,15 +28,17 @@ para no presentar los grupos organizativos como segmentos de URL.
 |Cliente |`/(client)/nutritional-info`, `/(client)/nutritional-info/pdf` |`/nutritional-info`, `/nutritional-info/pdf` |Ficha y exportación PDF
 |Cliente |`/(client)/my-account`, `/(client)/digital-id`, `/(client)/contact` |`/my-account`, `/digital-id`, `/contact` |Perfil, identificación y contacto
 |Admin |`/admin/dashboard` |`/admin/dashboard` |Métricas operativas
+|Admin |`/admin/statistics` |`/admin/statistics` |Estadísticas por periodo, comparativas y alertas
 |Admin |`/admin/users`, `/admin/clients` |`/admin/users`, `/admin/clients` |Planes/usuarios y gestión de clientes
-|Admin |`/admin/user-class` |`/admin/user-class` |Roster de clases
+|Admin |`/admin/user-class` |`/admin/user-class` |Roster de clases y marcado de asistencia/no-show
 |Pública |`/verify/[id]` |`/verify/:id` |Perfil público por UUID
 |Auxiliares |`app/privacy-policy.tsx`, `app/unauthorized.tsx` |`/privacy-policy`, `/unauthorized` |Política y acceso denegado
 |Fallback |`app/+not-found.tsx` |Cualquier pathname no resuelto |Pantalla 404; `+not-found` es el nombre reservado del fallback, no una URL funcional de negocio
 |===
 
 Los layouts `(client)` y `admin` leen usuario/token local y redirigen por rol. Son
-controles de navegación, no controles de seguridad backend.
+controles de navegación; `admin/statistics` tiene además autorización backend propia,
+pero los demás contratos administrativos heredados no.
 
 == Servicios y contratos
 
@@ -48,7 +50,8 @@ controles de navegación, no controles de seguridad backend.
 |`plan.service.ts` |`/plans` |Catálogo
 |`userPlan.service.ts` |`/users-plans` |Compra, aprobación y cambio de plan
 |`class.service.ts` |`/classes` |Clases disponibles
-|`userClass.service.ts` |`/users-classes` |Reserva, consulta y cancelación
+|`userClass.service.ts` |`/users-classes`, `/admin/statistics/classes/attendance/*` |Reserva, consulta, cancelación y asistencia admin
+|`adminStatistics.service.ts` |`/admin/statistics/*` |Resumen y detalle por dominio, opciones y exportación
 |`nutritionalInfo.service.ts` |`/users-nutritional-sheets` |Ficha más reciente y escritura
 |`file-asset.service.ts` |`/file-asset` |Multipart para comprobantes y fotos
 |`S3Image.tsx` |`/files/signed-url` |Resolución temporal de medios privados
@@ -57,6 +60,13 @@ controles de navegación, no controles de seguridad backend.
 `api.ts` usa producción como fallback, timeout 15 s y una cola única durante refresh.
 Las respuestas se normalizan por servicio cuando el backend puede devolver
 `StandardResponse` o payload directo.
+
+La pantalla estadística ofrece periodos diario, semanal, mensual y anual y secciones
+de resumen, ventas, planes, clases, clientas y alertas/calidad. React Query solicita el
+resumen y solo el detalle de la sección activa. Expone KPIs, rankings, cohortes,
+segmentos y descarga CSV por dominio; en nativo comparte el contenido mediante el
+diálogo del sistema. El roster invalida sus caches al marcar asistencia para refrescar
+los agregados.
 
 == Sesión y almacenamiento
 

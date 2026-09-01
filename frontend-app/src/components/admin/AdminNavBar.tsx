@@ -7,6 +7,7 @@ import { colors, rw, rh } from '@/theme';
 
 const tabs = [
   { icon: 'bar-chart-outline',   route: '/admin/dashboard'  },
+  { icon: 'stats-chart-outline', route: '/admin/statistics' },
   { icon: 'calendar-outline',    route: '/admin/user-class' },
   { icon: 'card-outline',        route: '/admin/users'      },
   { icon: 'people-circle-outline', route: '/admin/clients'  },

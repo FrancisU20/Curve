@@ -23,4 +23,11 @@ export const userClassService = {
   cancel: async (id: string): Promise<void> => {
     await api.patch(`/users-classes/${id}`, { status: 'X' });
   },
+
+  markAttendance: async (
+    id: string,
+    status: 'UNKNOWN' | 'ATTENDED' | 'NO_SHOW',
+  ): Promise<void> => {
+    await api.patch(`/admin/statistics/classes/attendance/${id}`, { status });
+  },
 };

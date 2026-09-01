@@ -441,7 +441,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="header">
 <h1>Resumen técnico de Curve Pilates</h1>
 <div class="details">
-<span id="revnumber">version 1.2,</span>
+<span id="revnumber">version 1.3,</span>
 <span id="revdate">2026-08-31</span>
 </div>
 <div id="toc" class="toc2">
@@ -467,8 +467,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Este AsciiDoc es la fuente narrativa formal. <code>resumen_tecnico_curve.html</code> y
 <code>resumen_tecnico_curve.pdf</code> son derivados y no deben editarse manualmente. La línea
 base fue contrastada con código, configuración, manifiestos y workflows del worktree
-el 2026-08-18; los entrypoints CDK se reconciliaron el 2026-08-31. La propiedad de cada
-artefacto, sus fuentes de evidencia y el resultado
+el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron el
+2026-08-31. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
 de la auditoría de duplicidad se registran en
 <a href="matrices/trazabilidad_documental.adoc">trazabilidad documental</a>.</p>
 </div>
@@ -499,7 +499,7 @@ de la auditoría de duplicidad se registran en
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Responsabilidad</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Experiencia de clientes, administración de estudio, planes, reservas y fichas nutricionales</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Experiencia de clientes, administración de estudio, planes, reservas, estadísticas y fichas nutricionales</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Tecnologías</p></td>
@@ -529,13 +529,13 @@ de la auditoría de duplicidad se registran en
 <div class="paragraph">
 <p>El sistema permite registrar y autenticar personas, mantener perfiles, publicar planes,
 recibir comprobantes de transferencia, aprobar planes, programar clases, reservar o
-cancelar cupos y conservar fichas nutricionales. La app incorpora vistas diferenciadas
-para cliente y administración.</p>
+cancelar cupos, registrar asistencia, analizar operación/ventas y conservar fichas
+nutricionales. La app incorpora vistas diferenciadas para cliente y administración.</p>
 </div>
 <div class="paragraph">
-<p>No implementa pasarela ni conciliación de pagos, autorización backend por rol,
-notificaciones automáticas de aprobación, ni gestión administrativa del catálogo de
-planes desde la app. Los límites funcionales y ciclos de estado se detallan en
+<p>No implementa pasarela ni conciliación de pagos, autorización backend por rol fuera del
+módulo estadístico, notificaciones automáticas de aprobación, ni gestión administrativa
+del catálogo de planes desde la app. Los límites funcionales y ciclos de estado se detallan en
 <a href="modules/dominios.adoc">Dominios</a>.</p>
 </div>
 </div>
@@ -561,9 +561,10 @@ entre producción y desarrollo están en
 <h2 id="_4_interfaces_y_contratos">4. Interfaces y contratos</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>La API no utiliza prefijo global. Tiene 57 operaciones HTTP detectadas en controladores:
-12 operaciones públicas de identidad y sesión, un perfil público, health check y dos
-operaciones públicas de archivos; las restantes requieren JWT por guard global, sin
+<p>La API no utiliza prefijo global. Tiene 78 operaciones HTTP detectadas en controladores:
+12 operaciones públicas de identidad y sesión, un perfil público, health check, dos
+operaciones públicas de archivos y 21 operaciones estadísticas que requieren JWT y rol
+<code>admin</code> activo vigente en PostgreSQL. Las restantes requieren JWT por guard global, sin
 autorización de rol o propietario.</p>
 </div>
 <div class="paragraph">
@@ -574,8 +575,9 @@ camelCase. El inventario trazable está en
 <a href="matrices/interfaces.adoc">Matriz de interfaces</a>.</p>
 </div>
 <div class="paragraph">
-<p>No se detectaron eventos de dominio, colas ni contratos asíncronos propios. EventBridge
-solo agenda la Lambda de expiración.</p>
+<p>No se detectaron colas ni contratos asíncronos propios. Un trigger PostgreSQL registra
+eventos internos del ciclo de <code>UsersPlan</code> para analítica; no los publica fuera de la
+base. EventBridge solo agenda la Lambda de expiración.</p>
 </div>
 </div>
 </div>
@@ -606,6 +608,13 @@ solo agenda la Lambda de expiración.</p>
 <p>expiración cada 30 minutos de planes por <code>plan_end</code> y reservas por fecha/hora;</p>
 </li>
 <li>
+<p>captura histórica de solicitud/aprobación de planes y agregación estadística por
+periodo, con datos anteriores identificados como estimados;</p>
+</li>
+<li>
+<p>marcado administrativo de asistencia/no-show con actor y fecha;</p>
+</li>
+<li>
 <p>persistencia de ficha nutricional como JSON serializado dentro de una columna <code>text</code>.</p>
 </li>
 </ul>
@@ -621,8 +630,9 @@ solo agenda la Lambda de expiración.</p>
 <div class="paragraph">
 <p>Cognito emite JWT RS256; <code>JwtStrategy</code> obtiene JWKS, comprueba expiración y expone
 <code>sub</code>, email y <code>custom:role</code>. <code>JwtAuthGuard</code> es global y permite <code>OPTIONS</code> y métodos
-marcados <code>@Public()</code>. No existe <code>RolesGuard</code>, por lo que el claim de rol no restringe
-operaciones backend.</p>
+marcados <code>@Public()</code>. <code>admin/statistics</code> aplica <code>RolesGuard</code>, que resuelve por email el
+rol vigente en PostgreSQL y exige <code>admin</code>; los controladores heredados no aplican ese
+guard.</p>
 </div>
 <div class="paragraph">
 <p>La Lambda usa CORS de dominios productivos, Helmet, compresión y logging estructurado.
@@ -631,8 +641,9 @@ añade HSTS, CSP y otras cabeceras. Secretos de base de datos se resuelven desde
 Manager; <code>EXPO_PUBLIC_*</code> contiene solo configuración pública.</p>
 </div>
 <div class="paragraph">
-<p>Riesgos abiertos: URLs firmadas y carga de archivos públicas; ausencia de autorización
-por rol/propietario; falta de <code>ValidationPipe</code> global; tokens de la app en
+<p>Riesgos abiertos: URLs firmadas y carga de archivos públicas; autorización por
+rol/propietario incompleta fuera de estadísticas; falta de <code>ValidationPipe</code> global;
+tokens de la app en
 <code>AsyncStorage</code>; logging potencial de PII, OTP y tokens de sesión; y credenciales
 operativas codificadas.
 Véase <a href="matrices/riesgos.adoc">Riesgos y deuda</a>.</p>
@@ -649,8 +660,10 @@ observa un índice parcial explícito para impedir más de un <code>UsersPlan</c
 usuario.</p>
 </div>
 <div class="paragraph">
-<p>Producción desactiva <code>synchronize</code> y activa <code>migrationsRun</code>, pero el repositorio no
-contiene migraciones. El detalle de tablas, claves y operaciones está en
+<p>La migración estadística agrega dos tablas de historial sin FK, cuatro campos de
+asistencia/cancelación en <code>users_classes</code>, triggers e índices. Producción desactiva
+<code>synchronize</code> y activa <code>migrationsRun</code>; la migración es aditiva y no reemplaza el
+baseline ausente del esquema previo. El detalle de tablas, claves y operaciones está en
 <a href="matrices/persistencia.adoc">Matriz de persistencia</a>.</p>
 </div>
 </div>
@@ -660,8 +673,8 @@ contiene migraciones. El detalle de tablas, claves y operaciones está en
 <div class="sectionbody">
 <div class="paragraph">
 <p>La API contiene módulos de usuarios, planes, planes de usuario, horarios, clases,
-reservas, fichas nutricionales, métodos de pago, archivos, firma S3, autenticación,
-Cognito, SMS y health check. Los módulos de negocio separan controller/service, casos
+reservas, estadísticas administrativas, fichas nutricionales, métodos de pago, archivos,
+firma S3, autenticación, Cognito, SMS y health check. Los módulos de negocio separan controller/service, casos
 de uso y repositorios/puertos en distinto grado. El catálogo por módulo está en
 <a href="modules/backend-api.adoc">Backend API</a>.</p>
 </div>
@@ -679,7 +692,8 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests y actualmente no hay archivos de prueba versionados.</p>
+Los tests Jest permiten cero tests; actualmente hay dos suites con ocho pruebas
+focalizadas en periodos estadísticos y el guard de rol, sin cobertura integral.</p>
 </div>
 <div class="paragraph">
 <p>Los comandos de validación son <code>npm run build</code> y <code>CI=true npm run synth</code> en raíz,
@@ -701,14 +715,16 @@ debe evitarse hasta corregirlo.</p>
 <div class="sectionbody">
 <div class="paragraph">
 <p>La línea base no oculta defectos preexistentes. Los de mayor impacto son autorización
-backend inexistente por rol/propiedad, exposición pública de archivos, falta de
-validación global, incompatibilidad de longitud para el hash SMS OTP, ausencia de
-migraciones, credenciales operativas codificadas y bundling Docker local defectuoso.</p>
+backend incompleta por rol/propiedad, exposición pública de archivos, falta de
+validación global, incompatibilidad de longitud para el hash SMS OTP, ausencia de un
+baseline de migraciones, credenciales operativas codificadas y bundling Docker local
+defectuoso.</p>
 </div>
 <div class="paragraph">
 <p>También existen inconsistencias de contrato (<code>scheduledClasses</code> ignorado al actualizar
 plan), manejo de error de expiración que puede evitar reintentos, almacenamiento de
-tokens en <code>AsyncStorage</code>, semántica ambigua de nutrición y ausencia de pruebas reales.
+tokens en <code>AsyncStorage</code>, semántica ambigua de nutrición, historial de ventas previo
+estimado y cobertura de pruebas reducida.
 Estado, impacto, evidencia y condición de resolución se mantienen en
 <a href="matrices/riesgos.adoc">Matriz de riesgos y deuda</a>. La cobertura entre documentación
 y sistema real se mantiene en
@@ -719,7 +735,7 @@ y sistema real se mantiene en
 </div>
 <div id="footer">
 <div id="footer-text">
-Version 1.2<br>
+Version 1.3<br>
 Last updated 1970-01-01 00:00:00 UTC
 </div>
 </div>

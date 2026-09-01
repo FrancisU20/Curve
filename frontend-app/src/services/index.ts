@@ -5,3 +5,4 @@ export { userPlanService } from './userPlan.service';
 export { classService } from './class.service';
 export { userClassService } from './userClass.service';
 export { nutritionalInfoService } from './nutritionalInfo.service';
+export { adminStatisticsService } from './adminStatistics.service';

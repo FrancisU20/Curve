@@ -17,6 +17,7 @@ export const ROUTES = {
 
   // Admin
   ADMIN_DASHBOARD:    '/admin/dashboard',
+  ADMIN_STATISTICS:   '/admin/statistics',
 
   // Error screens
   UNAUTHORIZED:       '/unauthorized',

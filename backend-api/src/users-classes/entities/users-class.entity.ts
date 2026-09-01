@@ -37,4 +37,21 @@ export class UserClass {
     comment: 'A (Scheduled), C (Completed), X (Cancelled)',
   })
   status: UserClassStatus;
+
+  @Column({
+    type: 'varchar',
+    length: 12,
+    name: 'attendance_status',
+    default: 'UNKNOWN',
+  })
+  attendanceStatus: 'UNKNOWN' | 'ATTENDED' | 'NO_SHOW';
+
+  @Column({ type: 'timestamptz', name: 'attendance_marked_at', nullable: true })
+  attendanceMarkedAt: Date | null;
+
+  @Column({ type: 'uuid', name: 'attendance_marked_by', nullable: true })
+  attendanceMarkedBy: string | null;
+
+  @Column({ type: 'timestamptz', name: 'cancelled_at', nullable: true })
+  cancelledAt: Date | null;
 }

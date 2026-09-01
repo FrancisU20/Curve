@@ -1,0 +1,1235 @@
+import React, { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
+import { CustomText } from "@/components/common/CustomText";
+import { useSnackBar } from "@/components/common/CustomSnackBar";
+import { adminStatisticsService } from "@/services/adminStatistics.service";
+import { borderRadius, colors, rh, rw, useResponsive } from "@/theme";
+import type {
+  AdminStatisticsGranularity,
+  AdminStatisticsOverview,
+  StatisticsQuery,
+} from "@/types";
+
+type Section =
+  "overview" | "sales" | "plans" | "classes" | "clients" | "alerts";
+
+const PERIODS: Array<{ value: AdminStatisticsGranularity; label: string }> = [
+  { value: "day", label: "Día" },
+  { value: "week", label: "Semana" },
+  { value: "month", label: "Mes" },
+  { value: "year", label: "Año" },
+];
+
+const SECTIONS: Array<{ value: Section; label: string; icon: string }> = [
+  { value: "overview", label: "Resumen", icon: "grid-outline" },
+  { value: "sales", label: "Ventas", icon: "cash-outline" },
+  { value: "plans", label: "Planes", icon: "card-outline" },
+  { value: "classes", label: "Clases", icon: "calendar-outline" },
+  { value: "clients", label: "Clientas", icon: "people-outline" },
+  { value: "alerts", label: "Alertas", icon: "warning-outline" },
+];
+
+const ALERT_LABELS: Record<string, string> = {
+  pendingOver24h: "Pendientes por más de 24 h",
+  pendingOver72h: "Pendientes por más de 72 h",
+  plansExpiring7d: "Planes que vencen en 7 días",
+  activeExpired: "Planes activos ya vencidos",
+  classesAlmostFull: "Clases próximas con 1 cupo o menos",
+  upcomingEmptyClasses: "Clases próximas sin reservas",
+  overconsumedPlans: "Planes con sobreconsumo",
+};
+
+const QUALITY_LABELS: Record<string, string> = {
+  estimatedSales: "Ventas históricas estimadas",
+  activeExpired: "Planes activos ya vencidos",
+  overconsumedPlans: "Planes con sobreconsumo",
+  negativeAvailability: "Clases con cupos negativos",
+  missingPaymentProof: "Planes sin comprobante",
+  usersWithMultiplePending: "Clientas con varios planes pendientes",
+  incompleteIdentity: "Clientas con identidad incompleta",
+};
+
+function csvCell(value: unknown): string {
+  const text =
+    value === null || value === undefined
+      ? ""
+      : typeof value === "object"
+        ? JSON.stringify(value)
+        : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function money(value: number): string {
+  return `$${Number(value ?? 0).toLocaleString("es-EC", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function shortDate(value: string): string {
+  if (!value) return "—";
+  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(
+    "es-EC",
+    {
+      day: "2-digit",
+      month: "short",
+    },
+  );
+}
+
+function Card({
+  label,
+  value,
+  icon,
+  color,
+  comparison,
+}: {
+  label: string;
+  value: string | number;
+  icon: string;
+  color: string;
+  comparison?: number | null;
+}) {
+  return (
+    <View style={[styles.kpiCard, { borderTopColor: color }]}>
+      <View style={[styles.iconCircle, { backgroundColor: `${color}18` }]}>
+        <Ionicons name={icon as any} size={rw(18)} color={color} />
+      </View>
+      <CustomText size="xl" weight="bold" color="black100">
+        {value}
+      </CustomText>
+      <CustomText size="xs" color="grey100">
+        {label}
+      </CustomText>
+      {comparison !== undefined && comparison !== null && (
+        <View style={styles.comparisonRow}>
+          <Ionicons
+            name={comparison >= 0 ? "trending-up" : "trending-down"}
+            size={rw(12)}
+            color={comparison >= 0 ? colors.green200 : colors.red300}
+          />
+          <CustomText
+            size="xs"
+            style={{ color: comparison >= 0 ? colors.green200 : colors.red300 }}
+          >
+            {comparison >= 0 ? "+" : ""}
+            {comparison}%
+          </CustomText>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Panel({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.panel}>
+      <View style={styles.panelHeader}>
+        <View style={styles.panelIcon}>
+          <Ionicons name={icon as any} size={rw(15)} color={colors.brown200} />
+        </View>
+        <CustomText size="md" weight="bold" color="brown400">
+          {title}
+        </CustomText>
+      </View>
+      <View style={styles.divider} />
+      <View style={styles.panelBody}>{children}</View>
+    </View>
+  );
+}
+
+function ProgressRow({
+  title,
+  subtitle,
+  value,
+  maximum,
+  trailing,
+  color = colors.brown200,
+}: {
+  title: string;
+  subtitle?: string;
+  value: number;
+  maximum: number;
+  trailing: string;
+  color?: string;
+}) {
+  const width = maximum > 0 ? Math.min(100, (value / maximum) * 100) : 0;
+  return (
+    <View style={styles.progressRow}>
+      <View style={styles.rowBetween}>
+        <View style={{ flex: 1 }}>
+          <CustomText size="sm" weight="semibold" color="black100">
+            {title}
+          </CustomText>
+          {!!subtitle && (
+            <CustomText size="xs" color="grey100">
+              {subtitle}
+            </CustomText>
+          )}
+        </View>
+        <CustomText size="sm" weight="bold" color="brown200">
+          {trailing}
+        </CustomText>
+      </View>
+      <View style={styles.progressTrack}>
+        <View
+          style={[
+            styles.progressFill,
+            { width: `${width}%` as any, backgroundColor: color },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
+function MiniBars({
+  series,
+}: {
+  series: AdminStatisticsOverview["salesSeries"];
+}) {
+  const max = Math.max(1, ...series.map((item) => item.revenue));
+  if (!series.length) {
+    return (
+      <CustomText size="sm" color="grey100" align="center">
+        Sin ventas en el periodo
+      </CustomText>
+    );
+  }
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.bars}
+    >
+      {series.map((item) => (
+        <View key={item.period} style={styles.barItem}>
+          <CustomText size="xs" weight="semibold" color="brown200">
+            {money(item.revenue)}
+          </CustomText>
+          <View style={styles.barTrack}>
+            <View
+              style={[
+                styles.barFill,
+                {
+                  height: `${Math.max(6, (item.revenue / max) * 100)}%` as any,
+                },
+              ]}
+            />
+          </View>
+          <CustomText size="xs" color="grey100">
+            {shortDate(item.period)}
+          </CustomText>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+function Empty() {
+  return (
+    <CustomText size="sm" color="grey100" align="center">
+      Sin información para este periodo
+    </CustomText>
+  );
+}
+
+export default function AdminStatisticsPage() {
+  const insets = useSafeAreaInsets();
+  const { width } = useResponsive();
+  const maxWidth = Math.min(width, 980);
+  const [granularity, setGranularity] =
+    useState<AdminStatisticsGranularity>("month");
+  const [section, setSection] = useState<Section>("overview");
+  const [exporting, setExporting] = useState(false);
+  const { show } = useSnackBar();
+  const query: StatisticsQuery = useMemo(
+    () => ({ granularity, compare: true }),
+    [granularity],
+  );
+
+  const overviewQuery = useQuery({
+    queryKey: ["adminStatisticsOverview", granularity],
+    queryFn: () => adminStatisticsService.overview(query),
+    staleTime: 60_000,
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ["adminStatisticsDetail", section, granularity],
+    enabled: section !== "overview",
+    queryFn: async () => {
+      if (section === "sales") {
+        const [byPlan, timeseries] = await Promise.all([
+          adminStatisticsService.salesByPlan(query),
+          adminStatisticsService.salesTimeseries(query),
+        ]);
+        return { byPlan, timeseries };
+      }
+      if (section === "plans") {
+        const [utilization, renewals] = await Promise.all([
+          adminStatisticsService.membershipsUtilization(query),
+          adminStatisticsService.membershipsRenewals(query),
+        ]);
+        return { utilization, renewals };
+      }
+      if (section === "classes") {
+        const [ranking, occupancy] = await Promise.all([
+          adminStatisticsService.classesRanking(query),
+          adminStatisticsService.classesOccupancy(query),
+        ]);
+        return { ranking, occupancy };
+      }
+      if (section === "clients") {
+        const [ranking, retention, cohorts, segments] = await Promise.all([
+          adminStatisticsService.clientsRanking(query),
+          adminStatisticsService.clientsRetention(query),
+          adminStatisticsService.clientsCohorts(query),
+          adminStatisticsService.clientsSegments(query),
+        ]);
+        return { ranking, retention, cohorts, segments };
+      }
+      const [alerts, quality] = await Promise.all([
+        adminStatisticsService.operationsAlerts(query),
+        adminStatisticsService.dataQuality(query),
+      ]);
+      return { alerts, quality };
+    },
+    staleTime: 60_000,
+  });
+
+  const data = overviewQuery.data;
+  const detail = detailQuery.data as any;
+  const loading =
+    overviewQuery.isLoading ||
+    (section !== "overview" && detailQuery.isLoading);
+  const error = overviewQuery.isError || detailQuery.isError;
+
+  const retry = () => {
+    overviewQuery.refetch();
+    if (section !== "overview") detailQuery.refetch();
+  };
+
+  const exportDomain =
+    section === "plans"
+      ? "plans"
+      : section === "classes"
+        ? "classes"
+        : section === "clients"
+          ? "clients"
+          : section === "alerts"
+            ? null
+            : "sales";
+
+  const exportCsv = async () => {
+    if (!exportDomain) return;
+    setExporting(true);
+    try {
+      const result = await adminStatisticsService.exportData(
+        exportDomain,
+        granularity,
+      );
+      const csv = [
+        result.columns.map(csvCell).join(","),
+        ...result.rows.map((row) =>
+          result.columns.map((column) => csvCell(row[column])).join(","),
+        ),
+      ].join("\n");
+      const filename = `curve-${exportDomain}-${granularity}.csv`;
+
+      if (Platform.OS === "web") {
+        const url = URL.createObjectURL(
+          new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+      } else {
+        await Share.share({ title: filename, message: csv });
+      }
+      show("Exportación preparada", "success");
+    } catch (exportError) {
+      show(
+        exportError instanceof Error
+          ? exportError.message
+          : "No se pudo exportar la información",
+        "error",
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const renderOverview = () => {
+    if (!data) return null;
+    const revenueChange = data.sales.comparison?.revenue.percentage;
+    const salesChange = data.sales.comparison?.sales.percentage;
+    return (
+      <>
+        <View style={styles.kpiGrid}>
+          <Card
+            label="Ingresos"
+            value={money(data.sales.totalRevenue)}
+            icon="cash-outline"
+            color={colors.green200}
+            comparison={revenueChange}
+          />
+          <Card
+            label="Ventas"
+            value={data.sales.totalSales}
+            icon="bag-check-outline"
+            color={colors.blue200}
+            comparison={salesChange}
+          />
+          <Card
+            label="Planes activos"
+            value={data.memberships.currentActive}
+            icon="card-outline"
+            color={colors.gold100}
+          />
+          <Card
+            label="Ocupación"
+            value={`${data.classes.occupancy}%`}
+            icon="people-outline"
+            color={colors.purple200}
+          />
+          <Card
+            label="Nuevas clientas"
+            value={data.clients.newClients}
+            icon="person-add-outline"
+            color={colors.brown200}
+          />
+          <Card
+            label="Pendientes"
+            value={data.sales.pendingSales}
+            icon="time-outline"
+            color={colors.orange300}
+          />
+        </View>
+
+        <Panel title="Evolución de ventas" icon="analytics-outline">
+          <MiniBars series={data.salesSeries} />
+        </Panel>
+
+        <View style={styles.columns}>
+          <View style={styles.column}>
+            <Panel title="Planes más vendidos" icon="trophy-outline">
+              {data.topPlans.length ? (
+                data.topPlans.map((plan: any) => (
+                  <ProgressRow
+                    key={`${plan.planId}-${plan.planName}`}
+                    title={plan.planName}
+                    subtitle={`${plan.sales} ventas · ${plan.share}%`}
+                    value={plan.revenue}
+                    maximum={data.topPlans[0]?.revenue || 1}
+                    trailing={money(plan.revenue)}
+                  />
+                ))
+              ) : (
+                <Empty />
+              )}
+            </Panel>
+          </View>
+          <View style={styles.column}>
+            <Panel title="Clientas más fieles" icon="heart-outline">
+              {data.loyalClients.length ? (
+                data.loyalClients.map((client: any) => (
+                  <ProgressRow
+                    key={client.userId}
+                    title={`${client.name} ${client.lastname}`}
+                    subtitle={`${client.purchases} planes · ${client.bookings} clases`}
+                    value={client.loyaltyScore}
+                    maximum={100}
+                    trailing={`${client.loyaltyScore}/100`}
+                    color={colors.purple200}
+                  />
+                ))
+              ) : (
+                <Empty />
+              )}
+            </Panel>
+          </View>
+        </View>
+      </>
+    );
+  };
+
+  const renderSales = () => {
+    const plans = detail?.byPlan?.plans ?? [];
+    const series = detail?.timeseries?.series ?? [];
+    return (
+      <>
+        <View style={styles.kpiGrid}>
+          <Card
+            label="Ticket promedio"
+            value={money(data?.sales.averageTicket ?? 0)}
+            icon="receipt-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Ingreso exacto"
+            value={money(data?.sales.exactRevenue ?? 0)}
+            icon="checkmark-circle-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="Ingreso estimado"
+            value={money(data?.sales.estimatedRevenue ?? 0)}
+            icon="information-circle-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Monto pendiente"
+            value={money(data?.sales.pendingAmount ?? 0)}
+            icon="hourglass-outline"
+            color={colors.gold100}
+          />
+        </View>
+        <Panel title="Ingresos por periodo" icon="bar-chart-outline">
+          <MiniBars series={series} />
+        </Panel>
+        <Panel title="Ventas por plan" icon="card-outline">
+          {plans.length ? (
+            plans.map((plan: any) => (
+              <ProgressRow
+                key={`${plan.planId}-${plan.planName}`}
+                title={plan.planName}
+                subtitle={`${plan.sales} ventas · ${plan.share}% del total${plan.estimatedSales ? ` · ${plan.estimatedSales} estimadas` : ""}`}
+                value={plan.revenue}
+                maximum={plans[0]?.revenue || 1}
+                trailing={money(plan.revenue)}
+                color={colors.green200}
+              />
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+      </>
+    );
+  };
+
+  const renderPlans = () => {
+    const plans = detail?.utilization?.plans ?? [];
+    const renewals = detail?.renewals;
+    return (
+      <>
+        <View style={styles.kpiGrid}>
+          <Card
+            label="Planes activos"
+            value={data?.memberships.currentActive ?? 0}
+            icon="checkmark-done-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="Planes pendientes"
+            value={data?.memberships.currentPending ?? 0}
+            icon="hourglass-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Vencen en 7 días"
+            value={data?.memberships.expiringIn7Days ?? 0}
+            icon="alarm-outline"
+            color={colors.red300}
+          />
+          <Card
+            label="Renovaciones"
+            value={renewals?.renewals ?? 0}
+            icon="refresh-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="Clientas renovadas"
+            value={renewals?.renewedClients ?? 0}
+            icon="people-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Días entre compras"
+            value={renewals?.averageDaysBetweenPurchases ?? 0}
+            icon="calendar-outline"
+            color={colors.gold100}
+          />
+        </View>
+        <Panel title="Utilización por plan" icon="speedometer-outline">
+          {plans.length ? (
+            plans.map((plan: any) => (
+              <ProgressRow
+                key={plan.planId}
+                title={plan.planName}
+                subtitle={`${plan.consumed}/${plan.contracted} créditos · ${plan.memberships} membresías`}
+                value={plan.utilization}
+                maximum={100}
+                trailing={`${plan.utilization}%`}
+                color={
+                  plan.utilization >= 75 ? colors.green200 : colors.orange300
+                }
+              />
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+      </>
+    );
+  };
+
+  const renderClasses = () => {
+    const classes = detail?.ranking?.classes ?? [];
+    const schedules = detail?.occupancy?.schedules ?? [];
+    return (
+      <>
+        <View style={styles.kpiGrid}>
+          <Card
+            label="Clases"
+            value={data?.classes.classes ?? 0}
+            icon="calendar-outline"
+            color={colors.brown200}
+          />
+          <Card
+            label="Reservas"
+            value={data?.classes.bookings ?? 0}
+            icon="people-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Asistencias"
+            value={data?.classes.attended ?? 0}
+            icon="checkmark-circle-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="No-show"
+            value={data?.classes.noShow ?? 0}
+            icon="close-circle-outline"
+            color={colors.red300}
+          />
+          <Card
+            label="Cancelación"
+            value={`${data?.classes.cancellationRate ?? 0}%`}
+            icon="return-down-back-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Clases llenas"
+            value={data?.classes.fullClasses ?? 0}
+            icon="flame-outline"
+            color={colors.purple200}
+          />
+        </View>
+        <Panel title="Clases con mayor demanda" icon="trophy-outline">
+          {classes.length ? (
+            classes.map((cls: any) => (
+              <ProgressRow
+                key={cls.classId}
+                title={`${shortDate(cls.date)} · ${String(cls.startHour).slice(0, 5)}`}
+                subtitle={`${cls.booked} reservas · ${cls.attended} asistencias · ${cls.cancelled} canceladas`}
+                value={cls.occupancy}
+                maximum={100}
+                trailing={`${cls.occupancy}%`}
+                color={colors.blue200}
+              />
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+        <Panel title="Ocupación por horario" icon="time-outline">
+          {schedules.length ? (
+            schedules.map((item: any) => (
+              <ProgressRow
+                key={item.scheduleId}
+                title={`${String(item.startHour).slice(0, 5)} — ${String(item.endHour).slice(0, 5)}`}
+                subtitle={`${item.classes} clases · ${item.booked}/${item.capacity} cupos`}
+                value={item.occupancy}
+                maximum={100}
+                trailing={`${item.occupancy}%`}
+                color={colors.purple200}
+              />
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+      </>
+    );
+  };
+
+  const renderClients = () => {
+    const clients = detail?.ranking?.clients ?? [];
+    const retention = detail?.retention;
+    const cohorts = detail?.cohorts?.cohorts ?? [];
+    const segments = detail?.segments?.segments ?? [];
+    return (
+      <>
+        <View style={styles.kpiGrid}>
+          <Card
+            label="Clientas totales"
+            value={data?.clients.totalClients ?? 0}
+            icon="people-outline"
+            color={colors.brown200}
+          />
+          <Card
+            label="Compradoras"
+            value={data?.clients.buyingClients ?? 0}
+            icon="bag-check-outline"
+            color={colors.gold100}
+          />
+          <Card
+            label="Con plan activo"
+            value={data?.clients.clientsWithActivePlan ?? 0}
+            icon="card-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Ficha nutricional"
+            value={`${data?.clients.nutritionAdoption ?? 0}%`}
+            icon="nutrition-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Tasa de renovación"
+            value={`${retention?.renewalRate ?? 0}%`}
+            icon="refresh-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="Retención 30 días"
+            value={`${retention?.retained30 ?? 0}%`}
+            icon="calendar-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Retención 90 días"
+            value={`${retention?.retained90 ?? 0}%`}
+            icon="calendar-number-outline"
+            color={colors.purple200}
+          />
+        </View>
+        <Panel title="Ranking de fidelidad" icon="heart-outline">
+          {clients.length ? (
+            clients.map((client: any) => (
+              <ProgressRow
+                key={client.userId}
+                title={`${client.name} ${client.lastname}`}
+                subtitle={`${client.purchases} compras · ${money(client.revenue)} · ${client.bookings} clases`}
+                value={client.loyaltyScore}
+                maximum={100}
+                trailing={`${client.loyaltyScore}/100`}
+                color={colors.purple200}
+              />
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+        <Panel title="Segmentos de clientas" icon="pie-chart-outline">
+          {segments.length ? (
+            segments.map((segment: any) => (
+              <View key={segment.segment} style={styles.simpleRow}>
+                <CustomText size="sm" weight="semibold" color="black100">
+                  {segment.segment}
+                </CustomText>
+                <View style={{ alignItems: "flex-end" }}>
+                  <CustomText size="sm" weight="bold" color="brown200">
+                    {segment.clients}
+                  </CustomText>
+                  <CustomText size="xs" color="grey100">
+                    {money(segment.revenue)}
+                  </CustomText>
+                </View>
+              </View>
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+        <Panel title="Cohortes de renovación" icon="git-branch-outline">
+          {cohorts.length ? (
+            cohorts.map((cohort: any) => (
+              <View
+                key={`${cohort.cohortMonth}-${cohort.monthsSince}`}
+                style={styles.simpleRow}
+              >
+                <CustomText size="sm" color="black100">
+                  {shortDate(cohort.cohortMonth)} · mes {cohort.monthsSince}
+                </CustomText>
+                <CustomText size="sm" weight="bold" color="brown200">
+                  {cohort.clients} clientas
+                </CustomText>
+              </View>
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+      </>
+    );
+  };
+
+  const renderAlerts = () => {
+    const alerts = detail?.alerts ?? {};
+    const checks = detail?.quality?.checks ?? [];
+    return (
+      <>
+        <Panel title="Alertas operativas" icon="warning-outline">
+          {Object.entries(ALERT_LABELS).map(([key, label]) => {
+            const value = Number(alerts[key] ?? 0);
+            return (
+              <View key={key} style={styles.alertRow}>
+                <View
+                  style={[
+                    styles.alertIcon,
+                    {
+                      backgroundColor: value
+                        ? `${colors.red300}18`
+                        : `${colors.green200}18`,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={
+                      value
+                        ? "alert-circle-outline"
+                        : "checkmark-circle-outline"
+                    }
+                    size={rw(18)}
+                    color={value ? colors.red300 : colors.green200}
+                  />
+                </View>
+                <CustomText size="sm" color="black100" style={{ flex: 1 }}>
+                  {label}
+                </CustomText>
+                <CustomText
+                  size="md"
+                  weight="bold"
+                  color={value ? "red300" : "brown200"}
+                >
+                  {value}
+                </CustomText>
+              </View>
+            );
+          })}
+        </Panel>
+        <Panel title="Calidad de datos" icon="shield-checkmark-outline">
+          {checks.length ? (
+            checks.map((check: any) => (
+              <View key={check.key} style={styles.simpleRow}>
+                <CustomText size="sm" color="black100">
+                  {QUALITY_LABELS[check.key] ?? check.key}
+                </CustomText>
+                <CustomText
+                  size="sm"
+                  weight="bold"
+                  style={{
+                    color: check.healthy ? colors.green200 : colors.red300,
+                  }}
+                >
+                  {check.healthy ? "Correcto" : check.count}
+                </CustomText>
+              </View>
+            ))
+          ) : (
+            <Empty />
+          )}
+        </Panel>
+      </>
+    );
+  };
+
+  return (
+    <View style={styles.root}>
+      <View style={[styles.header, { paddingTop: insets.top + rh(18) }]}>
+        <View style={styles.headerTitleRow}>
+          <View>
+            <CustomText
+              size="xs"
+              style={{ color: colors.beige200, letterSpacing: 0.5 }}
+            >
+              Panel de administración
+            </CustomText>
+            <CustomText size="xl" weight="bold" color="white100">
+              Estadísticas
+            </CustomText>
+          </View>
+          {data && (
+            <View
+              style={[
+                styles.qualityBadge,
+                {
+                  backgroundColor:
+                    data.dataQuality.level === "exact"
+                      ? `${colors.green200}35`
+                      : `${colors.orange300}35`,
+                },
+              ]}
+            >
+              <Ionicons
+                name="analytics-outline"
+                size={rw(13)}
+                color={colors.white100}
+              />
+              <CustomText size="xs" weight="semibold" color="white100">
+                {data.dataQuality.level === "exact"
+                  ? "Datos exactos"
+                  : "Incluye histórico estimado"}
+              </CustomText>
+            </View>
+          )}
+        </View>
+        <View style={styles.periods}>
+          {PERIODS.map((item) => (
+            <TouchableOpacity
+              key={item.value}
+              style={[
+                styles.periodButton,
+                granularity === item.value && styles.periodButtonActive,
+              ]}
+              onPress={() => setGranularity(item.value)}
+              activeOpacity={0.8}
+            >
+              <CustomText
+                size="xs"
+                weight="semibold"
+                style={{
+                  color:
+                    granularity === item.value
+                      ? colors.brown400
+                      : colors.white100,
+                }}
+              >
+                {item.label}
+              </CustomText>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {data && (
+          <View style={styles.periodFooter}>
+            <CustomText
+              size="xs"
+              style={{ color: colors.beige200, flex: 1 }}
+            >
+              {data.period.from} — {data.period.to} · Ecuador
+            </CustomText>
+            {exportDomain && (
+              <TouchableOpacity
+                style={styles.exportButton}
+                onPress={exportCsv}
+                disabled={exporting}
+                activeOpacity={0.8}
+              >
+                {exporting ? (
+                  <ActivityIndicator size="small" color={colors.brown400} />
+                ) : (
+                  <Ionicons
+                    name="download-outline"
+                    size={rw(14)}
+                    color={colors.brown400}
+                  />
+                )}
+                <CustomText size="xs" weight="bold" color="brown400">
+                  CSV
+                </CustomText>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.sectionWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.sections}
+        >
+          {SECTIONS.map((item) => (
+            <TouchableOpacity
+              key={item.value}
+              style={[
+                styles.sectionButton,
+                section === item.value && styles.sectionButtonActive,
+              ]}
+              onPress={() => setSection(item.value)}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={item.icon as any}
+                size={rw(14)}
+                color={
+                  section === item.value ? colors.white100 : colors.grey100
+                }
+              />
+              <CustomText
+                size="xs"
+                weight="semibold"
+                style={{
+                  color:
+                    section === item.value ? colors.white100 : colors.grey100,
+                }}
+              >
+                {item.label}
+              </CustomText>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {loading ? (
+        <View style={styles.stateContainer}>
+          <ActivityIndicator size="large" color={colors.brown200} />
+          <CustomText size="sm" color="grey100">
+            Calculando estadísticas...
+          </CustomText>
+        </View>
+      ) : error ? (
+        <View style={styles.stateContainer}>
+          <Ionicons
+            name="cloud-offline-outline"
+            size={rw(48)}
+            color={colors.grey100}
+          />
+          <CustomText size="sm" color="grey100" align="center">
+            No se pudieron cargar las estadísticas
+          </CustomText>
+          <TouchableOpacity style={styles.retryButton} onPress={retry}>
+            <CustomText size="sm" weight="bold" color="white100">
+              Reintentar
+            </CustomText>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.content,
+            { maxWidth, alignSelf: "center", width: "100%" },
+          ]}
+        >
+          {section === "overview" && renderOverview()}
+          {section === "sales" && renderSales()}
+          {section === "plans" && renderPlans()}
+          {section === "classes" && renderClasses()}
+          {section === "clients" && renderClients()}
+          {section === "alerts" && renderAlerts()}
+          <View style={{ height: rh(24) }} />
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.white100 },
+  header: {
+    backgroundColor: colors.brown400,
+    paddingHorizontal: rw(18),
+    paddingBottom: rh(18),
+    gap: rh(14),
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: rw(10),
+  },
+  qualityBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(5),
+    paddingHorizontal: rw(9),
+    paddingVertical: rh(5),
+    borderRadius: borderRadius.full,
+  },
+  periods: { flexDirection: "row", gap: rw(7) },
+  periodFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(10),
+  },
+  exportButton: {
+    minWidth: rw(66),
+    minHeight: rh(30),
+    paddingHorizontal: rw(10),
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.beige100,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: rw(5),
+  },
+  periodButton: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: rh(8),
+    borderRadius: borderRadius.full,
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  periodButtonActive: { backgroundColor: colors.white100 },
+  sectionWrapper: {
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.beige100,
+  },
+  sections: { paddingHorizontal: rw(12), paddingVertical: rh(9), gap: rw(7) },
+  sectionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(5),
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(8),
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.beige100,
+  },
+  sectionButtonActive: { backgroundColor: colors.brown200 },
+  content: { padding: rw(15), gap: rh(14) },
+  stateContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: rh(12),
+    paddingHorizontal: rw(30),
+  },
+  retryButton: {
+    backgroundColor: colors.brown200,
+    paddingHorizontal: rw(28),
+    paddingVertical: rh(11),
+    borderRadius: borderRadius.lg,
+  },
+  kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: rw(9) },
+  kpiCard: {
+    width: "31%",
+    minWidth: rw(110),
+    flexGrow: 1,
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.xl,
+    padding: rw(14),
+    gap: rh(5),
+    borderTopWidth: 3,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+  },
+  iconCircle: {
+    width: rw(34),
+    height: rw(34),
+    borderRadius: rw(17),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  comparisonRow: { flexDirection: "row", alignItems: "center", gap: rw(3) },
+  panel: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.xl,
+    overflow: "hidden",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  panelHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(9),
+    padding: rw(14),
+  },
+  panelIcon: {
+    width: rw(28),
+    height: rw(28),
+    borderRadius: rw(14),
+    backgroundColor: colors.beige100,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  divider: { height: 1, backgroundColor: colors.beige100 },
+  panelBody: { padding: rw(14), gap: rh(13) },
+  columns: { gap: rh(14) },
+  column: { flex: 1 },
+  progressRow: { gap: rh(7), paddingVertical: rh(3) },
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: rw(10),
+  },
+  progressTrack: {
+    height: rh(6),
+    backgroundColor: colors.beige100,
+    borderRadius: borderRadius.full,
+    overflow: "hidden",
+  },
+  progressFill: { height: "100%", borderRadius: borderRadius.full },
+  bars: {
+    alignItems: "flex-end",
+    gap: rw(10),
+    minHeight: rh(160),
+    paddingVertical: rh(5),
+  },
+  barItem: {
+    width: rw(64),
+    height: rh(150),
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: rh(5),
+  },
+  barTrack: {
+    width: rw(28),
+    height: rh(105),
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.beige100,
+    overflow: "hidden",
+    justifyContent: "flex-end",
+  },
+  barFill: {
+    width: "100%",
+    backgroundColor: colors.green200,
+    borderRadius: borderRadius.md,
+  },
+  simpleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: rw(12),
+    paddingVertical: rh(7),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.beige100,
+  },
+  alertRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(10),
+    paddingVertical: rh(7),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.beige100,
+  },
+  alertIcon: {
+    width: rw(34),
+    height: rw(34),
+    borderRadius: rw(17),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});

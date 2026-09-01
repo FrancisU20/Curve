@@ -4,7 +4,7 @@ import {
   TouchableOpacity, SectionList,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
@@ -14,6 +14,7 @@ import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
 import { AdminSearchBar } from '@/components/admin';
+import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
 import type { ClassModel, UserClass } from '@/types';
 
@@ -114,8 +115,22 @@ const cc = StyleSheet.create({
 
 // ─── AttendeeRow ──────────────────────────────────────────────────────────────
 
-function AttendeeRow({ item, last }: { item: UserClass; last: boolean }) {
+function AttendeeRow({ item, last, onMark, loading }: {
+  item: UserClass; last: boolean;
+  onMark: (status: 'ATTENDED' | 'NO_SHOW') => void;
+  loading?: boolean;
+}) {
   const sc = STATUS_COLOR[item.status];
+  const attendanceLabel = item.attendanceStatus === 'ATTENDED'
+    ? 'Asistió'
+    : item.attendanceStatus === 'NO_SHOW'
+      ? 'No asistió'
+      : STATUS_LABEL[item.status];
+  const attendanceColor = item.attendanceStatus === 'ATTENDED'
+    ? colors.green200
+    : item.attendanceStatus === 'NO_SHOW'
+      ? colors.red300
+      : sc;
   return (
     <View style={[ar.row, !last && ar.border]}>
       <View style={ar.avatar}>
@@ -129,10 +144,30 @@ function AttendeeRow({ item, last }: { item: UserClass; last: boolean }) {
         </CustomText>
         <CustomText size="xs" color="grey100">CI: {item.user.dniNumber}</CustomText>
       </View>
-      <View style={[ar.badge, { backgroundColor: sc + '18' }]}>
-        <CustomText size="xs" weight="semibold" style={{ color: sc }}>
-          {STATUS_LABEL[item.status]}
-        </CustomText>
+      <View style={{ alignItems: 'flex-end', gap: rh(5) }}>
+        <View style={[ar.badge, { backgroundColor: attendanceColor + '18' }]}>
+          <CustomText size="xs" weight="semibold" style={{ color: attendanceColor }}>
+            {attendanceLabel}
+          </CustomText>
+        </View>
+        {item.status !== 'X' && (
+          <View style={ar.attendanceActions}>
+            <TouchableOpacity
+              style={[ar.markButton, item.attendanceStatus === 'ATTENDED' && ar.markAttended]}
+              onPress={() => onMark('ATTENDED')}
+              disabled={loading}
+            >
+              <Ionicons name="checkmark" size={rw(13)} color={colors.green200} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[ar.markButton, item.attendanceStatus === 'NO_SHOW' && ar.markNoShow]}
+              onPress={() => onMark('NO_SHOW')}
+              disabled={loading}
+            >
+              <Ionicons name="close" size={rw(13)} color={colors.red300} />
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -147,6 +182,14 @@ const ar = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   badge:  { paddingHorizontal: rw(10), paddingVertical: rh(4), borderRadius: borderRadius.full },
+  attendanceActions: { flexDirection: 'row', gap: rw(5) },
+  markButton: {
+    width: rw(25), height: rw(25), borderRadius: rw(13),
+    borderWidth: 1, borderColor: colors.beige100,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  markAttended: { backgroundColor: colors.green200 + '20', borderColor: colors.green200 },
+  markNoShow: { backgroundColor: colors.red300 + '20', borderColor: colors.red300 },
 });
 
 // ─── ClassPickerView ──────────────────────────────────────────────────────────
@@ -221,6 +264,8 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
   const { width } = useResponsive();
   const maxW        = Math.min(width, 720);
   const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
+  const { show } = useSnackBar();
 
   const start = fmtTime(cls.schedule.startHour);
   const end   = fmtTime(cls.schedule.endHour);
@@ -230,6 +275,18 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
     queryKey: ['classAttendees', cls.id],
     queryFn:  () => userClassService.getAll(undefined, cls.id),
     staleTime: 0,
+  });
+
+  const attendanceMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'ATTENDED' | 'NO_SHOW' }) =>
+      userClassService.markAttendance(id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['classAttendees', cls.id] });
+      queryClient.invalidateQueries({ queryKey: ['adminStatisticsOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStatisticsDetail'] });
+      show('Asistencia actualizada', 'success');
+    },
+    onError: (error: Error) => show(error.message, 'error'),
   });
 
   const filtered = useMemo(() => {
@@ -295,7 +352,13 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
         >
           <View style={att.card}>
             {filtered.map((item, i) => (
-              <AttendeeRow key={item.id} item={item} last={i === filtered.length - 1} />
+              <AttendeeRow
+                key={item.id}
+                item={item}
+                last={i === filtered.length - 1}
+                loading={attendanceMutation.isPending}
+                onMark={(status) => attendanceMutation.mutate({ id: item.id, status })}
+              />
             ))}
           </View>
           <View style={{ height: rh(24) }} />

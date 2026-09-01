@@ -4,7 +4,8 @@
 
 Fuente: decoradores de los controladores bajo `backend-api/src`. No hay prefijo global.
 `Pública` significa `@Public()`; `JWT sin rol` significa autenticación global sin
-autorización adicional. Se inventariaron 57 operaciones.
+autorización adicional; `JWT + admin BD` exige además que el email autenticado conserve
+rol `admin` y estado activo en PostgreSQL. Se inventariaron 78 operaciones.
 
 == Salud y archivos
 
@@ -103,6 +104,43 @@ ignora.
 |===
 
 Fuentes: `backend-api/src/schedules/`, `classes/` y `users-classes/`.
+
+== Estadísticas administrativas
+
+Las consultas aceptan `from`/`to` (`YYYY-MM-DD`), `granularity`
+(`day|week|month|year`) y `compare`; sin fechas usan el periodo actual en
+`America/Guayaquil`. La semana comienza el lunes. El rango máximo es diez años y la
+comparación usa el periodo inmediatamente anterior de igual duración.
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|GET |`/admin/statistics/overview` |JWT + admin BD |Filtros comunes; tablero agregado y comparación |`AdminStatisticsController.overview` -> `AdminStatisticsService.overview`
+|GET |`/admin/statistics/sales/summary` |JWT + admin BD |Filtros; ingresos, ventas, ticket y pendientes |`salesSummary`
+|GET |`/admin/statistics/sales/timeseries` |JWT + admin BD |Filtros; serie de ingresos/ventas |`salesTimeseries`
+|GET |`/admin/statistics/sales/by-plan` |JWT + admin BD |Filtros; ranking, participación y estimación |`salesByPlan`
+|GET |`/admin/statistics/memberships/summary` |JWT + admin BD |Filtros; altas y estados de membresía |`membershipsSummary`
+|GET |`/admin/statistics/memberships/utilization` |JWT + admin BD |Filtros; consumo por plan |`membershipsUtilization`
+|GET |`/admin/statistics/memberships/renewals` |JWT + admin BD |Filtros; renovaciones y tiempo entre compras |`membershipsRenewals`
+|GET |`/admin/statistics/classes/summary` |JWT + admin BD |Filtros; clases, reservas, asistencia y cancelación |`classesSummary`
+|GET |`/admin/statistics/classes/timeseries` |JWT + admin BD |Filtros; serie de reservas/asistencia |`classesTimeseries`
+|GET |`/admin/statistics/classes/ranking` |JWT + admin BD |Filtros; clases y horarios más concurridos |`classesRanking`
+|GET |`/admin/statistics/classes/occupancy` |JWT + admin BD |Filtros; ocupación por clase |`classesOccupancy`
+|PATCH |`/admin/statistics/classes/attendance/:reservationId` |JWT + admin BD |`status`: `UNKNOWN|ATTENDED|NO_SHOW`; reserva actualizada |`markAttendance`; registra actor y fecha
+|GET |`/admin/statistics/clients/summary` |JWT + admin BD |Filtros; altas, compradores y actividad |`clientsSummary`
+|GET |`/admin/statistics/clients/ranking` |JWT + admin BD |Filtros; fidelidad ponderada por compras, ingreso, reservas y cancelaciones |`clientsRanking`
+|GET |`/admin/statistics/clients/retention` |JWT + admin BD |Filtros; nuevas, recurrentes y retención |`clientsRetention`
+|GET |`/admin/statistics/clients/cohorts` |JWT + admin BD |Filtros; cohortes mensuales y retención |`clientsCohorts`
+|GET |`/admin/statistics/clients/segments` |JWT + admin BD |Filtros; segmentación operativa |`clientsSegments`
+|GET |`/admin/statistics/operations/alerts` |JWT + admin BD |Filtros; pendientes, vencimientos, cupos y sobreconsumo |`operationsAlerts`
+|GET |`/admin/statistics/data-quality` |JWT + admin BD |Filtros; anomalías y cobertura exacta/estimada |`dataQuality`
+|GET |`/admin/statistics/options` |JWT + admin BD |Sin entrada; granularidades, dominios y zona horaria |`options`
+|GET |`/admin/statistics/export` |JWT + admin BD |Filtros + `domain=sales|plans|classes|clients`; filas exportables |`export`
+|===
+
+Fuente: `backend-api/src/admin-statistics/`, `auth/roles.guard.ts` y
+`auth/roles.decorator.ts`. Las agregaciones usan SQL PostgreSQL y no alteran los
+endpoints CRUD existentes.
 
 == Fichas nutricionales
 

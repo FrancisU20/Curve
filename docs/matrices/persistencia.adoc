@@ -41,8 +41,8 @@ objetos.
 
 |`UserClass` / `users_classes`
 |UUID; FK User/Class CASCADE
-|Estado reservada/completada/cancelada
-|CRUD; create/update transaccional; expiración SQL
+|Estado de reserva; asistencia exacta, fecha/actor de marcado y fecha de cancelación
+|CRUD; create/update transaccional; expiración SQL; marcado admin de asistencia
 |`users-classes/entities/users-class.entity.ts`, `users-classes/infrastructure/persistence/`
 
 |`UserNutritionalSheet` / `users_nutritional_sheets`
@@ -62,7 +62,23 @@ objetos.
 |URI `s3://...`
 |Insert antes de upload; delete compensatorio si falla S3
 |`file-asset/entities/file-asset.entity.ts`, repositorio
+
+|Historial de venta / `membership_sales`
+|`bigserial`; `user_plan_id` único; ids de negocio sin FK deliberadamente
+|Snapshots de plan/precio, importes, moneda, estado, fechas y bandera de estimación
+|Backfill idempotente y captura por trigger de `users_plans`; lectura agregada
+|`database/migrations/202608310001-CreateAdminStatisticsHistory.ts`
+
+|Evento de plan / `users_plan_events`
+|`bigserial`; ids de plan de usuario, usuario y plan sin FK deliberadamente
+|Tipo, transición de estado, fecha, actor y metadata JSONB
+|Append por backfill/trigger; lectura analítica
+|`database/migrations/202608310001-CreateAdminStatisticsHistory.ts`
 |===
+
+Las dos tablas analíticas omiten FK para que una eliminación hard delete de las tablas
+operativas no borre el historial. Los identificadores siguen permitiendo correlación,
+pero ya no garantizan integridad referencial hacia filas vigentes.
 
 == Almacenamiento de objetos
 
@@ -75,6 +91,7 @@ otro bucket privado detrás de CloudFront.
 
 `DatabaseModule` carga entidades automáticamente. `synchronize` está deshabilitado en
 producción y solo puede activarse fuera de producción con `DB_SYNCHRONIZE=true`.
-`migrationsRun` está activo, pero no existe `backend-api/src/database/migrations/` en el
-repositorio. Esta ausencia impide reconstruir o auditar la evolución del esquema desde
-la fuente versionada.
+`migrationsRun` está activo. La migración `CreateAdminStatisticsHistory202608310001`
+es aditiva: crea historial/trigger/índices y amplía `users_classes`. Asume que las nueve
+tablas operativas ya existen; al no haber una migración baseline anterior, el
+repositorio todavía no puede reconstruir desde cero el esquema productivo completo.

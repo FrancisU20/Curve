@@ -10,7 +10,9 @@ respuesta a camelCase, logging y filtro de excepciones. `src/main.ts` es la entr
 local, escucha en 8081 por defecto, permite dos orígenes locales y usa body de 50 MiB.
 
 Ninguna entrada instala `ValidationPipe`. `AuthModule` instala `JwtAuthGuard` como
-`APP_GUARD`; `@Public()` exceptúa operaciones concretas. No existe autorización por rol.
+`APP_GUARD`; `@Public()` exceptúa operaciones concretas. El controlador
+`admin-statistics` instala localmente un `ValidationPipe` estricto y `RolesGuard`; no
+existe todavía autorización por rol para los demás controladores.
 
 == Catálogo de módulos
 
@@ -52,6 +54,11 @@ Ninguna entrada instala `ValidationPipe`. `AuthModule` instala `JwtAuthGuard` co
 |Reservas y cancelaciones
 |Casos de uso transaccionales, locks pesimistas y repositorio TypeORM
 |`backend-api/src/users-classes/`
+
+|`admin-statistics`
+|Analítica administrativa de ventas, planes, clases, clientas, alertas y calidad
+|21 operaciones agregadas, comparación temporal, exportación y marcado de asistencia
+|`backend-api/src/admin-statistics/`
 
 |`users-nutritional-sheets`
 |Historial nutricional
@@ -102,13 +109,20 @@ link:../matrices/interfaces.adoc[interfaces].
 locks explícitos. Los CRUD restantes operan por repositorios TypeORM. Detalle en
 link:../matrices/persistencia.adoc[persistencia].
 
-No hay migraciones ni pruebas versionadas. Los scripts `migration:*` existen, pero no
-hay artefactos que puedan reconstruir el esquema productivo desde este repositorio.
+La migración aditiva `CreateAdminStatisticsHistory202608310001` crea el historial de
+ventas/eventos, amplía asistencia y agrega triggers/índices. No es un baseline: asume
+que las tablas operativas existen, por lo que el esquema productivo completo todavía no
+puede reconstruirse desde este repositorio. Hay dos suites Jest con ocho pruebas
+focalizadas en periodos estadísticos y autorización; no constituyen cobertura amplia de
+los flujos heredados.
 
 == Seguridad y observabilidad
 
-JWT se valida contra JWKS Cognito RS256. El role del claim se expone en `request.user`,
-pero no se consume para autorizar. Los endpoints de firma y carga S3 son públicos.
+JWT se valida contra JWKS Cognito RS256. Para `admin/statistics`, `RolesGuard` usa el
+email autenticado para consultar el estado/rol actual en PostgreSQL y exige usuario
+activo `admin`; no confía en que el access token incluya `custom:role`. Las demás operaciones heredadas no
+aplican autorización por rol/propietario. Los endpoints de firma y carga S3 son
+públicos.
 
 La entrada Lambda registra request, response, duración y error; redacta nombres exactos
 como `password`, `token` y `authorization`, pero no `code`, email, teléfono ni las claves
