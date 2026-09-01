@@ -1,0 +1,80 @@
+= Matriz de persistencia
+:toc: left
+
+Fuente: entidades y repositorios TypeORM bajo `backend-api/src`. PostgreSQL es el único
+motor persistente relacional detectado; S3 se documenta aparte como almacenamiento de
+objetos.
+
+[cols="2,2,3,3,3",options="header"]
+|===
+|Entidad/tabla |Clave y relaciones |Campos de negocio |Operaciones/transaction |Fuente
+
+|`User` / `users`
+|UUID; cédula, teléfono y email únicos
+|Identidad, rol, estado, foto, OTP/expiración
+|CRUD hard delete; registro compensa BD si falla Cognito nuevo
+|`users/entities/user.entity.ts`, `users/infrastructure/persistence/`
+
+|`Plan` / `plans`
+|UUID
+|Nombre, descripción, precios, clases, vigencia
+|CRUD
+|`plans/entities/plan.entity.ts`, `plans/infrastructure/persistence/`
+
+|`UsersPlan` / `users_plans`
+|UUID; FK User/Plan CASCADE; índice único parcial para status `A`
+|Inicio/fin, consumo, estado, comprobante
+|CRUD; locks dentro de reserva/cancelación; expiración SQL
+|`users-plans/entities/users-plan.entity.ts`, `users-plans/infrastructure/persistence/`
+
+|`Schedule` / `schedules`
+|UUID
+|Categoría de día, inicio, fin
+|CRUD
+|`schedules/entities/schedule.entity.ts`, `schedules/infrastructure/persistence/`
+
+|`Class` / `classes`
+|UUID; FK Schedule CASCADE
+|Fecha y cupos disponibles
+|CRUD; lock y decremento/incremento en reservas
+|`classes/entities/class.entity.ts`, `classes/infrastructure/persistence/`
+
+|`UserClass` / `users_classes`
+|UUID; FK User/Class CASCADE
+|Estado reservada/completada/cancelada
+|CRUD; create/update transaccional; expiración SQL
+|`users-classes/entities/users-class.entity.ts`, `users-classes/infrastructure/persistence/`
+
+|`UserNutritionalSheet` / `users_nutritional_sheets`
+|UUID; FK User CASCADE
+|JSON serializado como `text`
+|CRUD; lectura latest por userId
+|`users-nutritional-sheets/entities/users-nutritional-sheet.entity.ts`, repositorio
+
+|`PaymentMethod` / `payment_methods`
+|UUID
+|Tipo enum y estado
+|CRUD
+|`payment-methods/entities/payment-method.entity.ts`, repositorio
+
+|`FileAsset` / `file_asset`
+|UUID
+|URI `s3://...`
+|Insert antes de upload; delete compensatorio si falla S3
+|`file-asset/entities/file-asset.entity.ts`, repositorio
+|===
+
+== Almacenamiento de objetos
+
+S3 contiene comprobantes, fotos y assets de aplicación. `FileAsset.path` conserva la
+URI lógica; `S3SignedUrlAdapter` crea URLs de lectura. El bucket de medios se importa por
+nombre y la API recibe permisos Get/Put sobre sus objetos. El frontend productivo usa
+otro bucket privado detrás de CloudFront.
+
+== Configuración de esquema
+
+`DatabaseModule` carga entidades automáticamente. `synchronize` está deshabilitado en
+producción y solo puede activarse fuera de producción con `DB_SYNCHRONIZE=true`.
+`migrationsRun` está activo, pero no existe `backend-api/src/database/migrations/` en el
+repositorio. Esta ausencia impide reconstruir o auditar la evolución del esquema desde
+la fuente versionada.

@@ -1,0 +1,124 @@
+= Backend API
+:toc: left
+:toclevels: 2
+
+== Ejecución
+
+`backend-api/src/lambda.ts` crea NestJS sobre Express y cachea el handler para reutilizar
+contenedor. Configura CORS productivo, Helmet, compresión, body de 10 MiB, conversión de
+respuesta a camelCase, logging y filtro de excepciones. `src/main.ts` es la entrada
+local, escucha en 8081 por defecto, permite dos orígenes locales y usa body de 50 MiB.
+
+Ninguna entrada instala `ValidationPipe`. `AuthModule` instala `JwtAuthGuard` como
+`APP_GUARD`; `@Public()` exceptúa operaciones concretas. No existe autorización por rol.
+
+== Catálogo de módulos
+
+[cols="1,2,3,3",options="header"]
+|===
+|Módulo |Responsabilidad |Implementación relevante |Fuente
+
+|`auth`
+|JWT Cognito y excepción pública
+|`JwtStrategy`, `JwtAuthGuard`, `Public`
+|`backend-api/src/auth/`
+
+|`users`
+|Registro, login, recuperación, perfil y sincronización Cognito
+|19 operaciones; casos de uso de create/login/confirm/refresh/update/remove/reset/sync
+|`backend-api/src/users/`
+
+|`plans`
+|Catálogo de planes
+|CRUD mediante casos de uso y `PlanRepositoryPort`
+|`backend-api/src/plans/`
+
+|`users-plans`
+|Compra, aprobación, consumo y vigencia
+|CRUD, filtros, índice parcial activo y repositorio TypeORM
+|`backend-api/src/users-plans/`
+
+|`schedules`
+|Plantillas de horarios
+|CRUD por casos de uso, port y repositorio TypeORM
+|`backend-api/src/schedules/`
+
+|`classes`
+|Instancias fechadas y cupos
+|CRUD, unicidad comprobada por aplicación
+|`backend-api/src/classes/`
+
+|`users-classes`
+|Reservas y cancelaciones
+|Casos de uso transaccionales, locks pesimistas y repositorio TypeORM
+|`backend-api/src/users-classes/`
+
+|`users-nutritional-sheets`
+|Historial nutricional
+|CRUD; lookup latest por userId; JSON almacenado como texto
+|`backend-api/src/users-nutritional-sheets/`
+
+|`payment-methods`
+|Catálogo de métodos de pago
+|CRUD por casos de uso, port y repositorio TypeORM
+|`backend-api/src/payment-methods/`
+
+|`file-asset`
+|Carga y registro de medios
+|Persistencia compensada, `ObjectStoragePort`, adaptador S3
+|`backend-api/src/file-asset/`
+
+|`s3`
+|URL firmada de lectura
+|`GeneratePresignedUrlUseCase`, port y adaptador AWS SDK
+|`backend-api/src/s3/`
+
+|`cognito` / `sms`
+|Integraciones Cognito y SNS
+|Servicios AWS SDK consumidos por usuarios
+|`backend-api/src/cognito/`, `backend-api/src/sms/`
+
+|`health-check`
+|Disponibilidad básica
+|GET público, sin dependencia externa verificada
+|`backend-api/src/health-check/`
+|===
+
+== Contrato de respuesta y errores
+
+`StandardResponse<T>` se usa en usuarios, planes de usuario, reservas y archivos. CRUD
+de planes, clases, horarios, nutrición y métodos de pago puede retornar directamente el
+resultado del servicio. El filtro Lambda preserva status de `HttpException` y convierte
+excepciones restantes en 500. Algunos casos de uso capturan y remapean excepciones, por
+lo que el contrato de error no es totalmente uniforme.
+
+La matriz completa de verbos, rutas, entrada e implementación está en
+link:../matrices/interfaces.adoc[interfaces].
+
+== Persistencia y transacciones
+
+`DatabaseModule` usa PostgreSQL, carga automática de entidades, pool default 10,
+`migrationsRun` y SSL según `NODE_ENV`. Solo reserva/cancelación usan `QueryRunner` y
+locks explícitos. Los CRUD restantes operan por repositorios TypeORM. Detalle en
+link:../matrices/persistencia.adoc[persistencia].
+
+No hay migraciones ni pruebas versionadas. Los scripts `migration:*` existen, pero no
+hay artefactos que puedan reconstruir el esquema productivo desde este repositorio.
+
+== Seguridad y observabilidad
+
+JWT se valida contra JWKS Cognito RS256. El role del claim se expone en `request.user`,
+pero no se consume para autorizar. Los endpoints de firma y carga S3 son públicos.
+
+La entrada Lambda registra request, response, duración y error; redacta nombres exactos
+como `password`, `token` y `authorization`, pero no `code`, email, teléfono ni las claves
+camelCase `accessToken`/`refreshToken` devueltas por login y challenge. CDK retiene logs
+un mes en producción y crea métrica/alarma cuando aparecen más de cinco líneas `ERROR`
+en cinco minutos.
+
+== Utilidades operativas
+
+`backend-api/scripts/cognito_user_sync/` contiene una utilidad Python para detectar y,
+solo con `--apply`, crear en Cognito usuarios presentes en PostgreSQL. Su `README.md` es
+el runbook de ejecución colocado junto al script; no sustituye esta descripción
+arquitectónica ni debe almacenar valores de credenciales.

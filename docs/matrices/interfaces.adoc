@@ -1,0 +1,119 @@
+= Matriz de interfaces HTTP
+:toc: left
+:toclevels: 2
+
+Fuente: decoradores de los controladores bajo `backend-api/src`. No hay prefijo global.
+`Pública` significa `@Public()`; `JWT sin rol` significa autenticación global sin
+autorización adicional. Se inventariaron 57 operaciones.
+
+== Salud y archivos
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|GET |`/health-check/health` |Pública |Health response |`HealthCheckController.getHealth`; `health-check/`
+|POST |`/file-asset` |Pública |Multipart `file` + JSON `data`; `StandardResponse<FileAsset>` |`FileAssetController.create` -> `CreateFileAssetUseCase`; `file-asset/`
+|GET |`/files/signed-url` |Pública |Query `uri`; string URL firmada 7 días |`S3Controller.getSignedUrl` -> `GeneratePresignedUrlUseCase`; `s3/`
+|===
+
+== Usuarios y autenticación
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|POST |`/users` |Pública |`CreateUserDto`; usuario/`StandardResponse` |`UsersController.create` -> `CreateUserUseCase`
+|POST |`/users/login` |Pública |email/password; sesión o challenge |`login` -> `LoginUserUseCase`
+|POST |`/users/complete-new-password` |Pública |email/newPassword/session |`completeNewPassword` -> `CompleteNewPasswordUseCase`
+|POST |`/users/confirm-email` |Pública |email/code |`confirmEmail` -> `ConfirmEmailUseCase`
+|POST |`/users/resend-confirmation` |Pública |email |`resendConfirmation` -> `ConfirmEmailUseCase.resend`
+|POST |`/users/send-phone-confirmation` |Pública |email/phone |`sendPhoneConfirmation` -> `ConfirmEmailUseCase.sendPhoneCode`
+|POST |`/users/confirm-phone` |Pública |email/code |`confirmPhone` -> `ConfirmEmailUseCase.confirmPhone`
+|POST |`/users/update-register-email` |Pública |oldEmail/newEmail/password |`updateRegisterEmail` -> `UpdateRegisterEmailUseCase`
+|POST |`/users/forgot-password` |Pública |email/phone/channel |`forgotPassword` -> `ConfirmForgotPasswordUseCase.sendOtp`
+|POST |`/users/notify-new-password` |Pública |email/channel |`notifyNewPassword` -> `NotifyNewPasswordUseCase`
+|POST |`/users/refresh-token` |Pública |refreshToken; access token |`refreshToken` -> `RefreshTokenUseCase`
+|POST |`/users/confirm-forgot-password` |Pública |email/phone/channel/code/newPassword |`confirmForgotPassword` -> `ConfirmForgotPasswordUseCase.confirm`
+|GET |`/users` |JWT sin rol |status o page/limit/search; lista/página |`findAll` -> `FindAllUsersUseCase`
+|GET |`/users/public/:id` |Pública |UUID; perfil público |`findPublic` -> `FindPublicMemberUseCase`
+|GET |`/users/:id` |JWT sin rol |id; usuario |`findOne` -> `FindUserUseCase`
+|POST |`/users/:id/reset-password` |JWT sin rol |id; resultado Cognito |`resetPassword` -> `ResetUserPasswordUseCase`
+|POST |`/users/:id/sync-cognito` |JWT sin rol |UUID; resultado sync |`syncCognito` -> `SyncUserCognitoUseCase`
+|PATCH |`/users/:id` |JWT sin rol |`UpdateUserDto`; usuario |`update` -> `UpdateUserUseCase`
+|DELETE |`/users/:id` |JWT sin rol |id; `StandardResponse<User>` |`remove` -> `RemoveUserUseCase`
+|===
+
+Fuente común: `backend-api/src/users/users.controller.ts` y casos de uso en
+`backend-api/src/users/application/use-cases/`.
+
+== Catálogos de planes y métodos de pago
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|POST |`/plans` |JWT sin rol |`CreatePlanDto`; Plan |`PlansController.create` -> `CreatePlanUseCase`
+|GET |`/plans` |JWT sin rol |Lista Plan |`findAll` -> `FindAllPlansUseCase`
+|GET |`/plans/:id` |JWT sin rol |id; Plan |`findOne` -> `FindPlanUseCase`
+|PATCH |`/plans/:id` |JWT sin rol |`UpdatePlanDto`; Plan |`update` -> `UpdatePlanUseCase`
+|DELETE |`/plans/:id` |JWT sin rol |id; resultado |`remove` -> `RemovePlanUseCase`
+|POST |`/payment-methods` |JWT sin rol |`CreatePaymentMethodDto`; método |`PaymentMethodsController.create` -> `CreatePaymentMethodUseCase`
+|GET |`/payment-methods` |JWT sin rol |Lista |`findAll` -> `FindAllPaymentMethodsUseCase`
+|GET |`/payment-methods/:id` |JWT sin rol |id; método |`findOne` -> `FindPaymentMethodUseCase`
+|PATCH |`/payment-methods/:id` |JWT sin rol |`UpdatePaymentMethodDto`; método |`update` -> `UpdatePaymentMethodUseCase`
+|DELETE |`/payment-methods/:id` |JWT sin rol |id; resultado |`remove` -> `RemovePaymentMethodUseCase`
+|===
+
+Fuentes: `backend-api/src/plans/` y `backend-api/src/payment-methods/`.
+
+== Planes de usuario
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|POST |`/users-plans` |JWT sin rol |`CreateUsersPlanDto`; `StandardResponse<UsersPlan>` |`UsersPlansController.create` -> `CreateUsersPlanUseCase`
+|GET |`/users-plans` |JWT sin rol |status/startDate/endDate/userId; lista |`findAll` -> `FindAllUsersPlansUseCase`
+|GET |`/users-plans/:id` |JWT sin rol |id; plan relacionado |`findOne` -> `FindUsersPlanUseCase`
+|PATCH |`/users-plans/:id` |JWT sin rol |`UpdateUsersPlanDto`; plan |`update` -> `UpdateUsersPlanUseCase`
+|DELETE |`/users-plans/:id` |JWT sin rol |id; resultado |`remove` -> `RemoveUsersPlanUseCase`
+|===
+
+Fuente: `backend-api/src/users-plans/`. El DTO hereda campos de creación, pero el caso
+de uso de update solo aplica status, planId, planStart y planEnd; `scheduledClasses` se
+ignora.
+
+== Horarios, clases y reservas
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|POST |`/schedules` |JWT sin rol |`CreateScheduleDto`; Schedule |`SchedulesController.create` -> `CreateScheduleUseCase`
+|GET |`/schedules` |JWT sin rol |Lista Schedule |`findAll` -> `FindAllSchedulesUseCase`
+|GET |`/schedules/:id` |JWT sin rol |id; Schedule |`findOne` -> `FindScheduleUseCase`
+|PATCH |`/schedules/:id` |JWT sin rol |`UpdateScheduleDto`; Schedule |`update` -> `UpdateScheduleUseCase`
+|DELETE |`/schedules/:id` |JWT sin rol |id; resultado |`remove` -> `RemoveScheduleUseCase`
+|POST |`/classes` |JWT sin rol |`CreateClassDto`; Class |`ClassesController.create` -> `CreateClassUseCase`
+|GET |`/classes` |JWT sin rol |Lista Class |`findAll` -> `FindAllClassesUseCase`
+|GET |`/classes/:id` |JWT sin rol |id; Class |`findOne` -> `FindClassUseCase`
+|PATCH |`/classes/:id` |JWT sin rol |`UpdateClassDto`; Class |`update` -> `UpdateClassUseCase`
+|DELETE |`/classes/:id` |JWT sin rol |id; resultado |`remove` -> `RemoveClassUseCase`
+|POST |`/users-classes` |JWT sin rol |`CreateUsersClassDto`; reserva |`UsersClassesController.create` -> `CreateUsersClassUseCase`
+|GET |`/users-classes` |JWT sin rol |userId/classId/status/startAt; lista |`findAll` -> `FindAllUsersClassesUseCase`
+|GET |`/users-classes/:id` |JWT sin rol |id; reserva |`findOne` -> `FindUsersClassUseCase`
+|PATCH |`/users-classes/:id` |JWT sin rol |`UpdateUsersClassDto`; reserva |`update` -> `UpdateUsersClassUseCase`
+|DELETE |`/users-classes/:id` |JWT sin rol |id; resultado |`remove` -> `RemoveUsersClassUseCase`
+|===
+
+Fuentes: `backend-api/src/schedules/`, `classes/` y `users-classes/`.
+
+== Fichas nutricionales
+
+[cols="1,3,2,3,4",options="header"]
+|===
+|Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
+|POST |`/users-nutritional-sheets` |JWT sin rol |userId + string JSON; ficha |`UsersNutritionalSheetsController.create` -> `CreateUserNutritionalSheetUseCase`
+|GET |`/users-nutritional-sheets` |JWT sin rol |userId opcional; lista |`findAll` -> `FindAllUserNutritionalSheetsUseCase`
+|GET |`/users-nutritional-sheets/:id` |JWT sin rol |`:id` es userId; ficha más reciente |`findOne` -> `FindUserNutritionalSheetUseCase`
+|PATCH |`/users-nutritional-sheets/:id` |JWT sin rol |`:id` es id de ficha; update |`update` -> `UpdateUserNutritionalSheetUseCase`
+|DELETE |`/users-nutritional-sheets/:id` |JWT sin rol |`:id` es id de ficha; resultado |`remove` -> `RemoveUserNutritionalSheetUseCase`
+|===
+
+Fuente: `backend-api/src/users-nutritional-sheets/`.

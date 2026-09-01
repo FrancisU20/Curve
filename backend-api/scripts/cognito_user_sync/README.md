@@ -2,6 +2,11 @@
 
 Sincroniza usuarios que existen en PostgreSQL (`users`) pero faltan en AWS Cognito.
 
+Este archivo es el runbook operativo específico del script. La arquitectura y los
+riesgos canónicos del backend se mantienen en
+[`../../../docs/modules/backend-api.adoc`](../../../docs/modules/backend-api.adoc) y
+[`../../../docs/matrices/riesgos.adoc`](../../../docs/matrices/riesgos.adoc).
+
 El script es seguro por defecto: si no pasas `--apply`, corre en `--dry-run` y no crea usuarios.
 
 ## Variables requeridas
@@ -15,6 +20,9 @@ export DB_NAME=...
 export COGNITO_USER_POOL_ID=us-east-2_...
 export AWS_REGION=us-east-2
 ```
+
+Definir los valores mediante variables de entorno o un gestor de secretos; no
+guardarlos en este README ni en archivos versionados.
 
 ## Instalacion
 

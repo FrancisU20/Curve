@@ -1,0 +1,163 @@
+= Resumen técnico de Curve Pilates
+:doctype: book
+:toc: left
+:toclevels: 3
+:icons: font
+:source-highlighter: highlight.js
+:revnumber: 1.2
+:revdate: 2026-08-31
+:description: Documentación técnica canónica del monorepo Curve Pilates.
+
+Este AsciiDoc es la fuente narrativa formal. `resumen_tecnico_curve.html` y
+`resumen_tecnico_curve.pdf` son derivados y no deben editarse manualmente. La línea
+base fue contrastada con código, configuración, manifiestos y workflows del worktree
+el 2026-08-18; los entrypoints CDK se reconciliaron el 2026-08-31. La propiedad de cada
+artefacto, sus fuentes de evidencia y el resultado
+de la auditoría de duplicidad se registran en
+link:matrices/trazabilidad_documental.adoc[trazabilidad documental].
+
+== 1. Contexto y metadatos
+
+[cols="1,3",options="header"]
+|===
+|Campo |Valor
+|Sistema |Curve Pilates
+|Repositorio |Monorepo Git único `FrancisU20/Curve`
+|Responsabilidad |Experiencia de clientes, administración de estudio, planes, reservas y fichas nutricionales
+|Tecnologías |TypeScript, NestJS 10, TypeORM, PostgreSQL, Expo 54, React Native 0.81, Python 3.11, AWS CDK v2
+|Ejecución |AWS Lambda, API Gateway HTTP, CloudFront/S3, Cognito, EventBridge y SNS en `us-east-2`
+|Estándar |Memoria, desarrollo y documentación técnica 1.0
+|===
+
+Estructura técnica: `backend-api/`, `frontend-app/`, `expiration-processor/`, `lib/` y
+`.github/workflows/`. Véanse link:modules/backend-api.adoc[API],
+link:modules/frontend-app.adoc[frontend] y
+link:modules/infraestructura.adoc[infraestructura].
+
+== 2. Propósito funcional
+
+El sistema permite registrar y autenticar personas, mantener perfiles, publicar planes,
+recibir comprobantes de transferencia, aprobar planes, programar clases, reservar o
+cancelar cupos y conservar fichas nutricionales. La app incorpora vistas diferenciadas
+para cliente y administración.
+
+No implementa pasarela ni conciliación de pagos, autorización backend por rol,
+notificaciones automáticas de aprobación, ni gestión administrativa del catálogo de
+planes desde la app. Los límites funcionales y ciclos de estado se detallan en
+link:modules/dominios.adoc[Dominios].
+
+== 3. Arquitectura
+
+La exportación web Expo se sirve desde S3 mediante CloudFront. Las apps consumen un API
+Gateway HTTP que integra una sola Lambda NestJS. La API valida JWT Cognito y persiste en
+PostgreSQL; usa S3 para medios y SNS/Cognito para mensajería/autenticación. EventBridge
+invoca una Lambda Python que completa planes y reservas vencidos.
+
+La fuente del diagrama es link:diagrams/arquitectura.mmd[arquitectura.mmd]. La reserva
+transaccional se representa en link:diagrams/reserva.mmd[reserva.mmd]. Las diferencias
+entre producción y desarrollo están en
+link:modules/infraestructura.adoc[Infraestructura y operación].
+
+== 4. Interfaces y contratos
+
+La API no utiliza prefijo global. Tiene 57 operaciones HTTP detectadas en controladores:
+12 operaciones públicas de identidad y sesión, un perfil público, health check y dos
+operaciones públicas de archivos; las restantes requieren JWT por guard global, sin
+autorización de rol o propietario.
+
+Las respuestas no son completamente uniformes: varios módulos devuelven
+`StandardResponse`, mientras CRUD más simples devuelven entidades o resultados de
+servicio. En Lambda, un interceptor convierte recursivamente claves snake_case a
+camelCase. El inventario trazable está en
+link:matrices/interfaces.adoc[Matriz de interfaces].
+
+No se detectaron eventos de dominio, colas ni contratos asíncronos propios. EventBridge
+solo agenda la Lambda de expiración.
+
+== 5. Flujos técnicos
+
+Los flujos principales son:
+
+* registro PostgreSQL/Cognito con compensación de BD ante fallo inicial de Cognito;
+* login Cognito, challenge `NEW_PASSWORD_REQUIRED`, refresh y recuperación email/SMS;
+* carga de comprobante, creación de `UsersPlan` pendiente y aprobación administrativa;
+* reserva transaccional con locks sobre plan y clase, consumo de crédito y cupo;
+* cancelación con liberación de cupo y devolución condicionada de crédito;
+* expiración cada 30 minutos de planes por `plan_end` y reservas por fecha/hora;
+* persistencia de ficha nutricional como JSON serializado dentro de una columna `text`.
+
+Los pasos y compensaciones se detallan en link:modules/dominios.adoc[Dominios].
+
+== 6. Seguridad y contexto de ejecución
+
+Cognito emite JWT RS256; `JwtStrategy` obtiene JWKS, comprueba expiración y expone
+`sub`, email y `custom:role`. `JwtAuthGuard` es global y permite `OPTIONS` y métodos
+marcados `@Public()`. No existe `RolesGuard`, por lo que el claim de rol no restringe
+operaciones backend.
+
+La Lambda usa CORS de dominios productivos, Helmet, compresión y logging estructurado.
+API Gateway aplica 100 solicitudes/s sostenidas y burst 200 en producción. CloudFront
+añade HSTS, CSP y otras cabeceras. Secretos de base de datos se resuelven desde Secrets
+Manager; `EXPO_PUBLIC_*` contiene solo configuración pública.
+
+Riesgos abiertos: URLs firmadas y carga de archivos públicas; ausencia de autorización
+por rol/propietario; falta de `ValidationPipe` global; tokens de la app en
+`AsyncStorage`; logging potencial de PII, OTP y tokens de sesión; y credenciales
+operativas codificadas.
+Véase link:matrices/riesgos.adoc[Riesgos y deuda].
+
+== 7. Persistencia
+
+TypeORM registra nueve entidades sobre PostgreSQL. Las relaciones de negocio usan
+`CASCADE` desde usuario/plan/clase; varias eliminaciones son hard delete. Solo se
+observa un índice parcial explícito para impedir más de un `UsersPlan` activo por
+usuario.
+
+Producción desactiva `synchronize` y activa `migrationsRun`, pero el repositorio no
+contiene migraciones. El detalle de tablas, claves y operaciones está en
+link:matrices/persistencia.adoc[Matriz de persistencia].
+
+== 8. Catálogo de implementación
+
+La API contiene módulos de usuarios, planes, planes de usuario, horarios, clases,
+reservas, fichas nutricionales, métodos de pago, archivos, firma S3, autenticación,
+Cognito, SMS y health check. Los módulos de negocio separan controller/service, casos
+de uso y repositorios/puertos en distinto grado. El catálogo por módulo está en
+link:modules/backend-api.adoc[Backend API].
+
+La app usa rutas Expo por archivos, servicios Axios por dominio, Zustand para sesión y
+registro, React Query y componentes por audiencia. El catálogo de rutas y consumidores
+está en link:modules/frontend-app.adoc[Frontend].
+
+== 9. Operación y configuración
+
+Producción se despliega al hacer push a `main`; CI instala, lint/test/build del backend,
+typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
+despliega desde `dev` en dos fases para obtener endpoints antes de exportar el frontend.
+Los tests Jest permiten cero tests y actualmente no hay archivos de prueba versionados.
+
+Los comandos de validación son `npm run build` y `CI=true npm run synth` en raíz,
+build/ESLint backend,
+`npm test -- --passWithNoTests`, `npx tsc --noEmit` y export web. Las variables y
+recursos se describen sin valores sensibles en
+link:modules/infraestructura.adoc[Infraestructura y operación].
+
+Los entrypoints CDK de producción y desarrollo están versionados bajo `bin/` y se
+seleccionan desde `cdk.json` o el workflow correspondiente. Ambos stacks sintetizan con
+`CI=true`; el bundling Docker local permanece limitado por un caché npm no escribible y
+debe evitarse hasta corregirlo.
+
+== 10. Riesgos y deuda
+
+La línea base no oculta defectos preexistentes. Los de mayor impacto son autorización
+backend inexistente por rol/propiedad, exposición pública de archivos, falta de
+validación global, incompatibilidad de longitud para el hash SMS OTP, ausencia de
+migraciones, credenciales operativas codificadas y bundling Docker local defectuoso.
+
+También existen inconsistencias de contrato (`scheduledClasses` ignorado al actualizar
+plan), manejo de error de expiración que puede evitar reintentos, almacenamiento de
+tokens en `AsyncStorage`, semántica ambigua de nutrición y ausencia de pruebas reales.
+Estado, impacto, evidencia y condición de resolución se mantienen en
+link:matrices/riesgos.adoc[Matriz de riesgos y deuda]. La cobertura entre documentación
+y sistema real se mantiene en
+link:matrices/trazabilidad_documental.adoc[Trazabilidad documental].

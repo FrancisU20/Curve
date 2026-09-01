@@ -1,0 +1,85 @@
+= Matriz de riesgos y deuda técnica
+:toc: left
+
+Solo se registran hallazgos respaldados por el worktree. La condición de resolución
+define cuándo eliminar cada fila.
+
+[cols="1,1,3,3,3",options="header"]
+|===
+|ID |Impacto |Problema y causa |Evidencia técnica |Condición de resolución
+
+|R01 |Crítico
+|La API autentica, pero no autoriza por rol ni propietario; vistas admin protegidas solo en frontend.
+|`auth/auth.module.ts` registra únicamente `JwtAuthGuard`; no existen `RolesGuard`/`@Roles`.
+|Políticas backend verificadas por operación y pruebas de acceso negativo.
+
+|R02 |Alto
+|Carga de archivos y firma de lectura son públicas, habilitando abuso y exposición de objetos conocidos.
+|`@Public()` en `file-asset.controller.ts` y `s3.controller.ts`; firma efectiva de siete días.
+|Autenticación/autorización, ownership, límites y pruebas; revocar firmas previas si aplica.
+
+|R03 |Alto
+|Los decoradores DTO no se aplican globalmente; entradas inválidas pueden alcanzar casos de uso/BD.
+|Ningún bootstrap instala `ValidationPipe`.
+|Pipe global configurado con estrategia acordada y regresión de contratos.
+
+|R04 |Alto
+|El hash Argon2 de OTP no cabe en la columna declarada `varchar(6)`.
+|`user.entity.ts` frente a `argon2.hash` en casos de confirmación/recuperación.
+|Migración de columna y pruebas completas de OTP SMS.
+
+|R05 |Alto
+|Producción no puede reconstruir evolución de esquema desde el repo.
+|`synchronize=false` en producción, `migrationsRun=true`, cero migraciones versionadas.
+|Baseline/migraciones verificadas y procedimiento de despliegue reproducible.
+
+|R06 |Medio
+|El bundling Docker local de la Lambda Node falla por caché npm no escribible y puede alterar `backend-api/node_modules`.
+|CDK ejecuta el contenedor con UID del host, monta `backend-api` con escritura y `npm ci` intenta crear `/.npm`; synth con `CI=true` sí fue verificado en ambos stacks.
+|Asignar HOME/caché escribible y montar entrada sin mutación, o unificar el bundling local verificado; probar Docker y CI.
+
+|R07 |Crítico
+|Credenciales operativas/temporales están codificadas en archivos versionados.
+|Asignaciones detectadas en `Makefile`, casos de uso y script de sincronización.
+|Rotación, externalización segura y escaneo sin hallazgos; no conservar valores antiguos en docs.
+
+|R08 |Medio
+|Cambio admin de plan envía `scheduledClasses`, pero backend lo ignora.
+|`userPlan.service.ts`/pantalla admin frente a `UpdateUsersPlanUseCase`.
+|Alinear contrato/intención y añadir prueba de integración.
+
+|R09 |Alto
+|Fallos del procesador pueden no activar retries de EventBridge.
+|Catch hace rollback y retorna payload `statusCode: 500` sin lanzar excepción.
+|Propagar fallo o definir destino/retry comprobado con prueba operativa.
+
+|R10 |Alto
+|Access/refresh token se almacenan en `AsyncStorage`, incluso en nativo.
+|`frontend-app/src/stores/auth.store.ts` y `services/api.ts`.
+|Migrar secretos de sesión a almacenamiento seguro por plataforma y validar migración/logout.
+
+|R11 |Alto
+|Logging Lambda puede capturar PII, códigos OTP y tokens de sesión.
+|Sanitización por nombres exactos no incluye `code`, email, teléfono, `accessToken` ni `refreshToken`; se registran bodies de request y response.
+|Política de allowlist/redacción verificada, eliminación de credenciales en logs existentes y retención acorde.
+
+|R12 |Medio
+|No hay cobertura de pruebas real; CI acepta cero tests.
+|No hay `*.spec.*`/tests versionados y Jest usa `--passWithNoTests`.
+|Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
+
+|R13 |Medio
+|Contrato nutricional ambiguo y sin esquema: GET `/:id` usa userId, PATCH/DELETE usan id de ficha.
+|Controller/casos de uso y columna `text`.
+|Versionar contrato inequívoco, validar ownership y estructura de datos.
+
+|R14 |Medio
+|Hard delete de usuario puede dejar identidad Cognito si el borrado remoto falla.
+|BD se elimina antes; Cognito es best effort y el fallo solo se registra.
+|Flujo idempotente/compensado o reconciliación observable.
+
+|R15 |Medio
+|Borrar una reserva no compensa cupo ni crédito, a diferencia de cancelar.
+|`RemoveUsersClassUseCase` frente a `UpdateUsersClassUseCase`.
+|Restringir delete o unificar semántica con pruebas transaccionales.
+|===

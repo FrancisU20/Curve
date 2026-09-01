@@ -1,0 +1,84 @@
+= Infraestructura y operación
+:toc: left
+:toclevels: 2
+
+== Stacks CDK
+
+[cols="2,3,3",options="header"]
+|===
+|Aspecto |Producción `CurvePilatesRootStack` |Desarrollo `CurvePilatesDevStack`
+|Entrada prevista |`bin/curve-pilates-root.ts` |`bin/curve-pilates-dev.ts`
+|API |Dominio `api.curvexperience.com`, CORS de dominios web |Endpoint API Gateway, CORS `*`
+|Frontend |Dominios apex/www, Route53 y certificados ACM |Dominio CloudFront generado
+|Retención |Logs un mes; User Pool/buckets retenidos |Logs una semana; recursos destructibles
+|Lambda API |Node.js 22, x86_64, 1024 MiB, 30 s |Igual
+|Expiración |Python 3.11, 256 MiB, 30 s, cada 30 min |Igual frecuencia/runtime
+|Observabilidad |Métrica/alarma API, access logs S3 |Logs Lambda básicos
+|===
+
+Los dos entrypoints están versionados. `cdk.json` usa el entrypoint de producción y el
+workflow de desarrollo selecciona explícitamente el de desarrollo.
+
+La síntesis de ambos stacks fue verificada con `CI=true`, que activa el bundling local
+previsto para GitHub Actions. En una estación con Docker CLI, el camino alternativo
+ejecuta el contenedor con el UID del host sin HOME/caché npm escribible: `npm ci` intenta
+crear `/.npm`, falla con `EACCES` y puede alterar el `node_modules` montado desde
+`backend-api/`. Hasta corregir ese bundling, usar `CI=true` para synth local.
+
+== Flujo de recursos
+
+El build backend se empaqueta con dependencias de producción. La exportación web se
+divide en assets cacheables e HTML `no-store`, se publica en bucket privado y CloudFront
+accede mediante OAI. Producción añade CSP/HSTS, access logs y rutas Route53.
+
+API Gateway integra todas las rutas con una Lambda NestJS. La Lambda recibe secretos de
+PostgreSQL mediante referencias dinámicas y permisos limitados al bucket de medios,
+Cognito, SNS y logs. EventBridge invoca la Lambda Python con el secreto completo para
+conexión PostgreSQL.
+
+== Configuración sin valores sensibles
+
+[cols="2,2,3",options="header"]
+|===
+|Origen |Clave |Consumidor/propósito
+|CDK context |`curve:hostedZoneId` |Lookup Route53 de producción
+|CDK context |`curve:cloudFrontCertificateArn` |Certificado CloudFront en `us-east-1`
+|CDK context |`curve:apiCertificateArn` |Certificado del API en `us-east-2`
+|CDK context |`curve:appSecretsArn`, `curve:dev:appSecretsArn` |Referencia a Secrets Manager por ambiente
+|Secrets Manager |`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` |API y procesador de expiración
+|Lambda |`AWS_BUCKET_NAME`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` |S3 y Cognito
+|Build Expo |`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_FRONTEND_URL`, `EXPO_PUBLIC_OTP_ENABLED` |Endpoints/feature pública
+|Local |Perfil AWS `curve` |Despliegue manual autorizado
+|===
+
+No deben copiarse valores secretos a documentación. Los identificadores de cuenta y
+ARN de recurso no se tratan como credenciales, pero sí como configuración específica.
+
+== CI/CD
+
+`.github/workflows/ci.yml` ejecuta lint/test/build backend y typecheck frontend según
+cambios en PR. `.github/workflows/deploy.yml` construye ambas capas, despliega producción
+por OIDC y ejecuta smoke tests HTTP. `.github/workflows/deploy-dev.yml` despliega backend
+dev, obtiene URLs, exporta frontend y despliega assets.
+
+`Makefile` solo define actualmente `deploy`, `deploy-ios` y `deploy-android`. Los README
+anteriores que anunciaban targets adicionales no representaban el archivo real y fueron
+retirados como fuente vigente.
+
+`scripts/build-docs.sh` regenera el HTML y PDF canónicos desde
+`docs/resumen_tecnico_curve.adoc` con las gems `asciidoctor` y `asciidoctor-pdf`. Fija
+`SOURCE_DATE_EPOCH` para producir derivados idempotentes.
+
+== Expiración
+
+`expiration-processor/lambda_function.py` abre transacción PostgreSQL, calcula Ecuador
+restando cinco horas a UTC y completa planes con `plan_end < hoy` y reservas cuya clase
+ya terminó. Hace rollback ante error, pero retorna un payload con `statusCode: 500` en
+lugar de lanzar; esto puede impedir que EventBridge clasifique la invocación como fallo.
+
+== Observabilidad y operación
+
+Producción conserva logs Lambda un mes, access logs CloudFront/S3 por 90 días y una
+alarma sobre más de cinco líneas `ERROR` en cinco minutos. No se observó destino de
+notificación asociado a la alarma. Los smoke tests comprueban health, bundle con URL API
+y JSON válido del login fallido.

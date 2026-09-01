@@ -1,0 +1,78 @@
+= Frontend Expo
+:toc: left
+:toclevels: 2
+
+== Arquitectura de cliente
+
+Expo Router resuelve rutas desde `frontend-app/app`. `src/services/api.ts` centraliza
+Axios, Bearer y refresh; Zustand conserva sesión/registro; React Query provee caché de
+consultas; componentes y temas se separan por audiencia. La app se compila para iOS,
+Android y web con TypeScript estricto.
+
+== Catálogo de rutas
+
+Los grupos `(auth)` y `(client)` forman parte del identificador interno y de la ruta de
+archivo de Expo Router, pero no del pathname público. La tabla distingue ambas formas
+para no presentar los grupos organizativos como segmentos de URL.
+
+[cols="2,3,2,3",options="header"]
+|===
+|Área |Ruta de archivo / href interno |Pathname público |Responsabilidad
+|Raíz |`app/index.tsx` |`/` |Redirección inicial por sesión y rol
+|Acceso |`app/login.tsx` |`/login` |Login, biometría y challenge de nueva contraseña
+|Registro |`/(auth)/onboarding`, `/(auth)/register` |`/onboarding`, `/register` |Presentación, alta y verificación OTP
+|Recuperación |`/(auth)/recover-password` |`/recover-password` |Recuperación email/SMS
+|Cliente |`/(client)/dashboard` |`/dashboard` |Resumen de plan y accesos
+|Cliente |`/(client)/plans`, `/(client)/payment` |`/plans`, `/payment` |Catálogo, comprobante y alta pendiente
+|Cliente |`/(client)/class`, `/(client)/user-class` |`/class`, `/user-class` |Disponibilidad, reserva, historial y cancelación
+|Cliente |`/(client)/nutritional-info`, `/(client)/nutritional-info/pdf` |`/nutritional-info`, `/nutritional-info/pdf` |Ficha y exportación PDF
+|Cliente |`/(client)/my-account`, `/(client)/digital-id`, `/(client)/contact` |`/my-account`, `/digital-id`, `/contact` |Perfil, identificación y contacto
+|Admin |`/admin/dashboard` |`/admin/dashboard` |Métricas operativas
+|Admin |`/admin/users`, `/admin/clients` |`/admin/users`, `/admin/clients` |Planes/usuarios y gestión de clientes
+|Admin |`/admin/user-class` |`/admin/user-class` |Roster de clases
+|Pública |`/verify/[id]` |`/verify/:id` |Perfil público por UUID
+|Auxiliares |`app/privacy-policy.tsx`, `app/unauthorized.tsx` |`/privacy-policy`, `/unauthorized` |Política y acceso denegado
+|Fallback |`app/+not-found.tsx` |Cualquier pathname no resuelto |Pantalla 404; `+not-found` es el nombre reservado del fallback, no una URL funcional de negocio
+|===
+
+Los layouts `(client)` y `admin` leen usuario/token local y redirigen por rol. Son
+controles de navegación, no controles de seguridad backend.
+
+== Servicios y contratos
+
+[cols="2,2,3",options="header"]
+|===
+|Servicio |API |Uso
+|`auth.service.ts` |`/users/*` públicos |Login, challenge, OTP, refresh y recuperación
+|`user.service.ts` |`/users` |Listado, perfil, reset, sync y baja
+|`plan.service.ts` |`/plans` |Catálogo
+|`userPlan.service.ts` |`/users-plans` |Compra, aprobación y cambio de plan
+|`class.service.ts` |`/classes` |Clases disponibles
+|`userClass.service.ts` |`/users-classes` |Reserva, consulta y cancelación
+|`nutritionalInfo.service.ts` |`/users-nutritional-sheets` |Ficha más reciente y escritura
+|`file-asset.service.ts` |`/file-asset` |Multipart para comprobantes y fotos
+|`S3Image.tsx` |`/files/signed-url` |Resolución temporal de medios privados
+|===
+
+`api.ts` usa producción como fallback, timeout 15 s y una cola única durante refresh.
+Las respuestas se normalizan por servicio cuando el backend puede devolver
+`StandardResponse` o payload directo.
+
+== Sesión y almacenamiento
+
+Access token, refresh token y usuario se guardan en `AsyncStorage`; al cargar se valida
+solo que el access token tenga tres segmentos. La contraseña de biometría nativa se
+guarda en `SecureStore` y no se persiste en web. Un 401 intenta refresh y, si falla,
+limpia sesión y vuelve a login.
+
+== Imágenes y variantes
+
+Web recorta con canvas mediante `ImageCropModal.web.tsx`; nativo usa
+`react-native-image-crop-picker`. El cropper entrega una sola imagen comprimida y el
+servicio de upload no vuelve a procesarla. `moduleSuffixes` conserva resolución
+`.native`, `.web` y común.
+
+== Validación
+
+`npx tsc --noEmit` comprueba tipos. `npx expo export --platform web` valida el bundle
+web. No se encontraron pruebas frontend versionadas.

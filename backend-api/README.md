@@ -1,45 +1,22 @@
 # Curve Pilates API
 
-Backend NestJS desplegado como AWS Lambda con AWS CDK.
+Aplicación NestJS 10 desplegada como Lambda Node.js 22 detrás de API Gateway HTTP.
+
+La fuente técnica canónica es
+[`../docs/modules/backend-api.adoc`](../docs/modules/backend-api.adoc); el inventario de
+operaciones está en
+[`../docs/matrices/interfaces.adoc`](../docs/matrices/interfaces.adoc).
 
 ## Comandos locales
 
 ```bash
-npm install
+npm ci
+npm run start:dev
 npm run build
-npm run start:prod
+npx eslint "{src,apps,libs,test}/**/*.ts"
+npm test -- --passWithNoTests
 ```
 
-Servidor local por defecto:
-
-```bash
-http://localhost:8081
-```
-
-## Deploy manual
-
-El deploy se hace manualmente con el perfil AWS `curve`:
-
-```bash
-make deploy
-```
-
-Bootstrap CDK, solo si la cuenta/región no está inicializada:
-
-```bash
-make bootstrap
-```
-
-## Infraestructura actual
-
-- Runtime: AWS Lambda Node.js 20.
-- Entrada HTTP: API Gateway HTTP API.
-- Dominio: `https://api.curvexperience.com`.
-- Base de datos: RDS PostgreSQL.
-- Archivos: S3.
-
-## Notas
-
-- No hay CI/CD automático activo.
-- No se usa ECS ni ECR para ejecutar la API.
-- `cdk.out` y `dist` son generados localmente y no deben versionarse.
+El servidor local usa por defecto `http://localhost:8081`. El despliegue se controla
+desde la raíz del monorepo; este README no es una fuente independiente de arquitectura
+ni operación.
