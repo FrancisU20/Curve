@@ -115,7 +115,9 @@ export class CognitoService {
     );
     const accessToken = selectApiBearerToken(res.AuthenticationResult);
     if (!accessToken)
-      throw new Error('Token refresh failed: no bearer token in Cognito response');
+      throw new Error(
+        'Token refresh failed: no bearer token in Cognito response',
+      );
     return accessToken;
   }
 
