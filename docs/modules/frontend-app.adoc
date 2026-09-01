@@ -70,8 +70,9 @@ los agregados.
 
 == Sesión y almacenamiento
 
-Access token, refresh token y usuario se guardan en `AsyncStorage`; al cargar se valida
-solo que el access token tenga tres segmentos. La contraseña de biometría nativa se
+El JWT bearer, refresh token y usuario se guardan en `AsyncStorage`; el campo de
+compatibilidad `accessToken` contiene preferentemente el ID token Cognito para incluir
+el email firmado. Al cargar se valida solo que el bearer tenga tres segmentos. La contraseña de biometría nativa se
 guarda en `SecureStore` y no se persiste en web. Un 401 intenta refresh y, si falla,
 limpia sesión y vuelve a login.
 

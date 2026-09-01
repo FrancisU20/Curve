@@ -32,7 +32,7 @@ rol `admin` y estado activo en PostgreSQL. Se inventariaron 78 operaciones.
 |POST |`/users/update-register-email` |Pública |oldEmail/newEmail/password |`updateRegisterEmail` -> `UpdateRegisterEmailUseCase`
 |POST |`/users/forgot-password` |Pública |email/phone/channel |`forgotPassword` -> `ConfirmForgotPasswordUseCase.sendOtp`
 |POST |`/users/notify-new-password` |Pública |email/channel |`notifyNewPassword` -> `NotifyNewPasswordUseCase`
-|POST |`/users/refresh-token` |Pública |refreshToken; access token |`refreshToken` -> `RefreshTokenUseCase`
+|POST |`/users/refresh-token` |Pública |refreshToken; JWT bearer con email bajo `accessToken` |`refreshToken` -> `RefreshTokenUseCase`
 |POST |`/users/confirm-forgot-password` |Pública |email/phone/channel/code/newPassword |`confirmForgotPassword` -> `ConfirmForgotPasswordUseCase.confirm`
 |GET |`/users` |JWT sin rol |status o page/limit/search; lista/página |`findAll` -> `FindAllUsersUseCase`
 |GET |`/users/public/:id` |Pública |UUID; perfil público |`findPublic` -> `FindPublicMemberUseCase`

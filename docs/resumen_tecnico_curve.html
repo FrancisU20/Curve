@@ -628,8 +628,9 @@ periodo, con datos anteriores identificados como estimados;</p>
 <h2 id="_6_seguridad_y_contexto_de_ejecución">6. Seguridad y contexto de ejecución</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Cognito emite JWT RS256; <code>JwtStrategy</code> obtiene JWKS, comprueba expiración y expone
-<code>sub</code>, email y <code>custom:role</code>. <code>JwtAuthGuard</code> es global y permite <code>OPTIONS</code> y métodos
+<p>Cognito emite JWT RS256; la API prioriza el ID token como bearer bajo el nombre
+contractual <code>accessToken</code> para disponer del email firmado. <code>JwtStrategy</code> obtiene JWKS,
+comprueba expiración y expone <code>sub</code>, email y <code>custom:role</code>. <code>JwtAuthGuard</code> es global y permite <code>OPTIONS</code> y métodos
 marcados <code>@Public()</code>. <code>admin/statistics</code> aplica <code>RolesGuard</code>, que resuelve por email el
 rol vigente en PostgreSQL y exige <code>admin</code>; los controladores heredados no aplican ese
 guard.</p>
@@ -692,9 +693,9 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay tres suites con nueve pruebas
-focalizadas en periodos estadísticos, guard de rol y convención de migraciones, sin
-cobertura integral.</p>
+Los tests Jest permiten cero tests; actualmente hay cuatro suites con doce pruebas
+focalizadas en periodos estadísticos, guard de rol, identidad/token Cognito y convención
+de migraciones, sin cobertura integral.</p>
 </div>
 <div class="paragraph">
 <p>Los comandos de validación son <code>npm run build</code> y <code>CI=true npm run synth</code> en raíz,

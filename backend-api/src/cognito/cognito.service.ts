@@ -21,6 +21,7 @@ import {
   ChallengeNameType,
   AuthFlowType,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { selectApiBearerToken } from './cognito-token';
 
 export interface CognitoAuthResult {
   authenticated: boolean;
@@ -79,7 +80,7 @@ export class CognitoService {
 
     return {
       authenticated: true,
-      accessToken: res.AuthenticationResult?.AccessToken,
+      accessToken: selectApiBearerToken(res.AuthenticationResult),
       refreshToken: res.AuthenticationResult?.RefreshToken,
     };
   }
@@ -99,7 +100,7 @@ export class CognitoService {
       }),
     );
     return {
-      accessToken: res.AuthenticationResult?.AccessToken ?? '',
+      accessToken: selectApiBearerToken(res.AuthenticationResult) ?? '',
       refreshToken: res.AuthenticationResult?.RefreshToken ?? '',
     };
   }
@@ -112,11 +113,9 @@ export class CognitoService {
         AuthParameters: { REFRESH_TOKEN: refreshToken },
       }),
     );
-    const accessToken = res.AuthenticationResult?.AccessToken;
+    const accessToken = selectApiBearerToken(res.AuthenticationResult);
     if (!accessToken)
-      throw new Error(
-        'Token refresh failed: no AccessToken in Cognito response',
-      );
+      throw new Error('Token refresh failed: no bearer token in Cognito response');
     return accessToken;
   }
 
