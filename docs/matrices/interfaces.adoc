@@ -114,18 +114,18 @@ Las consultas aceptan `from`/`to` (`YYYY-MM-DD`), `granularity`
 defecto usa lunes a domingo. El rango máximo es diez años. La comparación usa el día
 anterior, el rango semanal inmediatamente anterior de igual duración, el mes calendario
 anterior o el año calendario anterior, según corresponda. Las consultas comerciales
-cuentan cada `users_plans` por `created_at`: estimado incluye `I+A+C`, confirmado
-incluye `A+C` y pendiente incluye `I`; cada conjunto suma el `plans.base_price`
+cuentan cada `users_plans` por `created_at`: total incluye `I+A+C`, confirmado
+incluye `A+C` y por confirmar incluye `I`; cada conjunto suma el `plans.base_price`
 asociado. La primera compra define el alta de clienta.
 
 [cols="1,3,2,3,4",options="header"]
 |===
 |Verbo |Ruta |Acceso |Entrada/salida |Implementación y fuente
 |GET |`/admin/statistics/overview` |JWT + admin BD |Filtros comunes; tablero agregado y comparación |`AdminStatisticsController.overview` -> `AdminStatisticsService.overview`
-|GET |`/admin/statistics/sales/summary` |JWT + admin BD |Filtros; ingresos/ventas estimados, confirmados y pendientes; tickets y tasa de confirmación |`salesSummary`
-|GET |`/admin/statistics/sales/timeseries` |JWT + admin BD |Filtros; series estimada, confirmada y pendiente |`salesTimeseries`
-|GET |`/admin/statistics/sales/by-plan` |JWT + admin BD |Filtros; estimados/confirmados/pendientes por plan y participación |`salesByPlan`
-|GET |`/admin/statistics/memberships/summary` |JWT + admin BD |Filtros; planes estimados, confirmados, pendientes y estados |`membershipsSummary`
+|GET |`/admin/statistics/sales/summary` |JWT + admin BD |Filtros; ingresos/ventas totales, confirmados y por confirmar; tickets y tasa de confirmación |`salesSummary`
+|GET |`/admin/statistics/sales/timeseries` |JWT + admin BD |Filtros; serie diaria completa (mensual para año), importes del periodo y acumulados totales, confirmados y por confirmar |`salesTimeseries`
+|GET |`/admin/statistics/sales/by-plan` |JWT + admin BD |Filtros; totales/confirmados/por confirmar por plan y participación confirmada |`salesByPlan`
+|GET |`/admin/statistics/memberships/summary` |JWT + admin BD |Filtros; planes totales, confirmados, pendientes y estados |`membershipsSummary`
 |GET |`/admin/statistics/memberships/utilization` |JWT + admin BD |Filtros; consumo por plan |`membershipsUtilization`
 |GET |`/admin/statistics/memberships/renewals` |JWT + admin BD |Filtros; renovaciones y tiempo entre compras |`membershipsRenewals`
 |GET |`/admin/statistics/classes/summary` |JWT + admin BD |Filtros; clases, reservas, asistencia y cancelación |`classesSummary`
@@ -134,10 +134,10 @@ asociado. La primera compra define el alta de clienta.
 |GET |`/admin/statistics/classes/occupancy` |JWT + admin BD |Filtros; ocupación por horario separada en `W` lunes-viernes, `S` sábados y `H` feriados |`classesOccupancy`
 |PATCH |`/admin/statistics/classes/attendance/:reservationId` |JWT + admin BD |`status`: `UNKNOWN|ATTENDED|NO_SHOW`; reserva actualizada |`markAttendance`; registra actor y fecha
 |GET |`/admin/statistics/clients/summary` |JWT + admin BD |Filtros; altas por primera compra, compradores y actividad |`clientsSummary`
-|GET |`/admin/statistics/clients/ranking` |JWT + admin BD |Filtros; ranking por compras, asistencias, reservas, ingreso y menor cancelación |`clientsRanking`
+|GET |`/admin/statistics/clients/ranking` |JWT + admin BD |Filtros; ranking por asistencias, reservas, compras, ingreso y menor cancelación |`clientsRanking`
 |GET |`/admin/statistics/clients/retention` |JWT + admin BD |Filtros; nuevas, recurrentes y retención |`clientsRetention`
 |GET |`/admin/statistics/clients/cohorts` |JWT + admin BD |Filtros; cohortes mensuales y retención |`clientsCohorts`
-|GET |`/admin/statistics/clients/segments` |JWT + admin BD |Filtros; distribución por cantidad de compras registradas |`clientsSegments`
+|GET |`/admin/statistics/clients/segments` |JWT + admin BD |Filtros; distribución de compradoras con conteo separado de clientas, ventas e ingresos |`clientsSegments`
 |GET |`/admin/statistics/operations/alerts` |JWT + admin BD |Filtros; pendientes, vencimientos, cupos y sobreconsumo |`operationsAlerts`
 |GET |`/admin/statistics/data-quality` |JWT + admin BD |Filtros; anomalías operativas e integridad básica |`dataQuality`
 |GET |`/admin/statistics/options` |JWT + admin BD |Sin entrada; granularidades, dominios y zona horaria |`options`

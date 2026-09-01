@@ -24,7 +24,7 @@ objetos.
 |`UsersPlan` / `users_plans`
 |UUID; FK User/Plan CASCADE; índice único parcial para status `A`
 |Inicio/fin, consumo, estado, comprobante
-|CRUD; cada fila es venta estimada en `created_at`; `A+C` confirmada, `I` pendiente; locks dentro de reserva/cancelación; expiración SQL
+|CRUD; cada fila es venta total en `created_at`; `A+C` confirmada, `I` por confirmar; locks dentro de reserva/cancelación; expiración SQL
 |`users-plans/entities/users-plan.entity.ts`, `users-plans/infrastructure/persistence/`
 
 |`Schedule` / `schedules`

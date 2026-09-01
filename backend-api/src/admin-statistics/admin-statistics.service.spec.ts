@@ -3,13 +3,13 @@ import { AdminStatisticsService } from './admin-statistics.service';
 import { StatisticsGranularity } from './dto/statistics-query.dto';
 
 describe('AdminStatisticsService business definitions', () => {
-  it('separates estimated, confirmed and pending sales on users_plans.created_at', async () => {
+  it('separates total, confirmed and pending sales on users_plans.created_at', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       {
-        estimatedSales: 2,
+        totalSales: 2,
         confirmedSales: 1,
         pendingSales: 1,
-        estimatedRevenue: '144.00',
+        totalRevenue: '144.00',
         confirmedRevenue: '72.00',
         pendingRevenue: '72.00',
         averageTicket: '72.00',
@@ -46,6 +46,109 @@ describe('AdminStatisticsService business definitions', () => {
     expect(salesSql).toContain("up.status IN ('A', 'C')");
     expect(salesSql).toContain("up.status = 'I'");
     expect(salesSql).not.toContain('membership_sales');
+  });
+
+  it('builds a complete daily cumulative series for month views', async () => {
+    const query = jest.fn().mockResolvedValueOnce([
+      {
+        period: '2026-08-01',
+        totalSales: 1,
+        confirmedSales: 1,
+        pendingSales: 0,
+        totalRevenue: '10.00',
+        confirmedRevenue: '10.00',
+        pendingRevenue: '0.00',
+        cumulativeTotalSales: 1,
+        cumulativeConfirmedSales: 1,
+        cumulativePendingSales: 0,
+        cumulativeTotalRevenue: '10.00',
+        cumulativeConfirmedRevenue: '10.00',
+        cumulativePendingRevenue: '0.00',
+      },
+      {
+        period: '2026-08-02',
+        totalSales: 2,
+        confirmedSales: 1,
+        pendingSales: 1,
+        totalRevenue: '140.00',
+        confirmedRevenue: '70.00',
+        pendingRevenue: '70.00',
+        cumulativeTotalSales: 3,
+        cumulativeConfirmedSales: 2,
+        cumulativePendingSales: 1,
+        cumulativeTotalRevenue: '150.00',
+        cumulativeConfirmedRevenue: '80.00',
+        cumulativePendingRevenue: '70.00',
+      },
+    ]);
+    const service = new AdminStatisticsService({
+      query,
+    } as unknown as DataSource);
+
+    const response = await service.salesTimeseries({
+      granularity: StatisticsGranularity.MONTH,
+      from: '2026-08-01',
+      to: '2026-08-31',
+      compare: 'false',
+    });
+
+    expect(response.data.series).toHaveLength(2);
+    expect(response.data.series[1].cumulativeTotalRevenue).toBe(150);
+    const sql = query.mock.calls[0][0] as string;
+    expect(sql).toContain('generate_series');
+    expect(sql).toContain("date_trunc('day'");
+    expect(sql).toContain("interval '1 day'");
+    expect(sql).not.toContain("date_trunc('month', up.created_at");
+  });
+
+  it('reports both client and sale totals in purchase distribution', async () => {
+    const query = jest.fn().mockResolvedValueOnce([
+      { segment: '1 COMPRA', clients: 43, sales: 43, revenue: '3010.00' },
+      { segment: '2 COMPRAS', clients: 2, sales: 4, revenue: '288.00' },
+    ]);
+    const service = new AdminStatisticsService({
+      query,
+    } as unknown as DataSource);
+
+    const response = await service.clientsSegments({
+      granularity: StatisticsGranularity.MONTH,
+      from: '2026-08-01',
+      to: '2026-08-31',
+      compare: 'false',
+    });
+
+    expect(response.data.segments).toEqual([
+      { segment: '1 COMPRA', clients: 43, sales: 43, revenue: 3010 },
+      { segment: '2 COMPRAS', clients: 2, sales: 4, revenue: 288 },
+    ]);
+    expect(
+      response.data.segments.reduce(
+        (total: number, segment: { sales: number }) => total + segment.sales,
+        0,
+      ),
+    ).toBe(47);
+    const sql = query.mock.calls[0][0] as string;
+    expect(sql).toContain('SUM(frequency)');
+    expect(sql).not.toContain('client_base');
+  });
+
+  it('orders loyal clients by attended classes before purchases', async () => {
+    const query = jest.fn().mockResolvedValueOnce([]);
+    const service = new AdminStatisticsService({
+      query,
+    } as unknown as DataSource);
+
+    await service.clientsRanking({
+      granularity: StatisticsGranularity.MONTH,
+      from: '2026-08-01',
+      to: '2026-08-31',
+      compare: 'false',
+    });
+
+    const sql = query.mock.calls[0][0] as string;
+    expect(sql).toContain(
+      'ORDER BY attended DESC, bookings DESC, purchases DESC',
+    );
   });
 
   it('defines a new client by the first users_plans creation date', async () => {

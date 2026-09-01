@@ -28,7 +28,7 @@ para no presentar los grupos organizativos como segmentos de URL.
 |Cliente |`/(client)/nutritional-info`, `/(client)/nutritional-info/pdf` |`/nutritional-info`, `/nutritional-info/pdf` |Ficha y exportación PDF
 |Cliente |`/(client)/my-account`, `/(client)/digital-id`, `/(client)/contact` |`/my-account`, `/digital-id`, `/contact` |Perfil, identificación y contacto
 |Admin |`/admin/dashboard` |`/admin/dashboard` |Métricas operativas
-|Admin |`/admin/statistics` |`/admin/statistics` |Estadísticas por periodo, comparativas y alertas
+|Admin |`/admin/statistics` |`/admin/statistics` |Estadísticas por periodo de resumen, ventas, planes, clases y clientas
 |Admin |`/admin/users`, `/admin/clients` |`/admin/users`, `/admin/clients` |Planes/usuarios y gestión de clientes
 |Admin |`/admin/user-class` |`/admin/user-class` |Roster de clases y marcado de asistencia/no-show
 |Pública |`/verify/[id]` |`/verify/:id` |Perfil público por UUID
@@ -64,11 +64,16 @@ Las respuestas se normalizan por servicio cuando el backend puede devolver
 La pantalla estadística permite seleccionar un día, un rango de fechas para la vista
 semanal, un mes calendario o un año calendario. Los límites elegidos se comparten entre
 resumen, detalle, comparación y exportación. React Query solicita el resumen y solo el
-detalle de la sección activa. Expone KPIs, rankings, cohortes, distribución por cantidad
-de compras registradas y descarga CSV por dominio; en nativo comparte el contenido
+detalle de la sección activa. Expone KPIs, rankings, distribución por cantidad de
+compras registradas y descarga CSV por dominio; en nativo comparte el contenido
 mediante el diálogo del sistema. Ventas e ingresos usan la fecha de contratación de
-`users_plans` y se muestran como estimados (`I+A+C`), confirmados (`A+C`) o pendientes
-(`I`). El dashboard administrativo consume el mismo resumen mensual. La vista de clases
+`users_plans` y se muestran como totales (`I+A+C`), confirmados (`A+C`) o por confirmar
+(`I`). Las series son diarias para día, semana y mes, mensuales para año, completan los
+periodos sin ventas con cero y presentan el acumulado real del rango. Los planes
+destacados usan solo ventas confirmadas y la fidelidad se ordena por asistencias
+marcadas. La distribución de compras muestra tanto compradoras como ventas, por ejemplo
+43 clientas con una compra y 2 con dos compras equivalen a 45 compradoras y 47 ventas.
+Cohortes y alertas no forman parte de la navegación. El dashboard administrativo consume el mismo resumen mensual. La vista de clases
 separa la ocupación de lunes-viernes (`W`), sábados (`S`) y feriados (`H`, si existen).
 El roster invalida sus caches al marcar asistencia para refrescar los agregados.
 

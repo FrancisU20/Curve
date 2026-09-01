@@ -348,14 +348,21 @@ export interface AdminStatisticsOverview {
     period: string;
     sales: number;
     revenue: number;
+    totalSales: number;
+    totalRevenue: number;
     estimatedSales: number;
     confirmedSales: number;
     pendingSales: number;
     estimatedRevenue: number;
     confirmedRevenue: number;
     pendingRevenue: number;
+    cumulativeTotalSales: number;
+    cumulativeConfirmedSales: number;
+    cumulativePendingSales: number;
+    cumulativeTotalRevenue: number;
+    cumulativeConfirmedRevenue: number;
+    cumulativePendingRevenue: number;
   }>;
-  alerts: Record<string, any>;
   dataQuality: {
     level: "exact";
     definition: string;
@@ -364,16 +371,16 @@ export interface AdminStatisticsOverview {
 
 export interface AdminStatisticsSalesSummary {
   period: StatisticsPeriod;
-    totalRevenue: number;
-    totalSales: number;
-    estimatedRevenue: number;
-    confirmedRevenue: number;
-    pendingRevenue: number;
-    estimatedSales: number;
-    confirmedSales: number;
-    averageTicket: number;
-    confirmedAverageTicket: number;
-    confirmationRate: number;
+  totalRevenue: number;
+  totalSales: number;
+  estimatedRevenue: number;
+  confirmedRevenue: number;
+  pendingRevenue: number;
+  estimatedSales: number;
+  confirmedSales: number;
+  averageTicket: number;
+  confirmedAverageTicket: number;
+  confirmationRate: number;
   pendingSales: number;
   pendingAmount: number;
   averagePendingHours: number;

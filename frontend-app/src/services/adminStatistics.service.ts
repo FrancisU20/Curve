@@ -44,14 +44,8 @@ export const adminStatisticsService = {
     get("clients/ranking", query),
   clientsRetention: (query: StatisticsQuery): Promise<any> =>
     get("clients/retention", query),
-  clientsCohorts: (query: StatisticsQuery): Promise<any> =>
-    get("clients/cohorts", query),
   clientsSegments: (query: StatisticsQuery): Promise<any> =>
     get("clients/segments", query),
-  operationsAlerts: (query: StatisticsQuery): Promise<any> =>
-    get("operations/alerts", query),
-  dataQuality: (query: StatisticsQuery): Promise<any> =>
-    get("data-quality", query),
   exportData: (
     domain: "sales" | "plans" | "classes" | "clients",
     query: StatisticsQuery,

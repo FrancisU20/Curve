@@ -608,7 +608,7 @@ base. EventBridge solo agenda la Lambda de expiración.</p>
 <p>expiración cada 30 minutos de planes por <code>plan_end</code> y reservas por fecha/hora;</p>
 </li>
 <li>
-<p>agregación estadística por periodo: cada <code>users_plans</code> cuenta como venta estimada en
+<p>agregación estadística por periodo: cada <code>users_plans</code> cuenta como venta total en
 <code>created_at</code>; <code>A+C</code> integra confirmadas, <code>I</code> pendientes, el plan asociado aporta el
 precio y la primera compra define el alta de clienta;</p>
 </li>
@@ -699,7 +699,7 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cinco suites con dieciocho pruebas
+Los tests Jest permiten cero tests; actualmente hay cinco suites con veintiuna pruebas
 focalizadas en periodos y reglas comerciales estadísticas, guard de rol,
 identidad/token Cognito y convención de migraciones, sin cobertura integral.</p>
 </div>

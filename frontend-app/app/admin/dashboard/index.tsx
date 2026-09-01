@@ -62,10 +62,10 @@ function getEcuadorMonthBounds(): { from: string; to: string; label: string } {
 // ─── HeroHeader ───────────────────────────────────────────────────────────────
 
 function HeroHeader({
-  adminName, estimatedRevenue, confirmedRevenue, monthLabel,
+  adminName, totalRevenue, confirmedRevenue, monthLabel,
   confirmedSales, pendingSales, onLogout,
 }: {
-  adminName: string; estimatedRevenue: number; confirmedRevenue: number;
+  adminName: string; totalRevenue: number; confirmedRevenue: number;
   monthLabel: string; confirmedSales: number; pendingSales: number;
   onLogout: () => void;
 }) {
@@ -91,10 +91,10 @@ function HeroHeader({
       <View style={hero.revenueCard}>
         <View style={{ flex: 1, gap: rh(4) }}>
           <CustomText size="xs" style={{ color: colors.beige200, letterSpacing: 1 }}>
-            INGRESOS ESTIMADOS — {monthLabel.toUpperCase()}
+            INGRESOS TOTALES — {monthLabel.toUpperCase()}
           </CustomText>
           <CustomText size="3xl" weight="bold" style={{ color: colors.white100 }}>
-            ${estimatedRevenue.toFixed(2)}
+            ${totalRevenue.toFixed(2)}
           </CustomText>
         </View>
         <View style={hero.pillCol}>
@@ -140,7 +140,6 @@ const hero = StyleSheet.create({
   },
   dot: { width: rw(7), height: rw(7), borderRadius: rw(4) },
 });
-
 // ─── MetricCard ───────────────────────────────────────────────────────────────
 
 function MetricCard({ label, value, icon, color }: {
@@ -440,7 +439,7 @@ export default function AdminDashboardPage() {
       <View style={styles.root}>
         <HeroHeader
           adminName={user?.name ?? 'Admin'}
-          estimatedRevenue={0}
+          totalRevenue={0}
           confirmedRevenue={0}
           monthLabel={monthLabel}
           confirmedSales={0}
@@ -467,7 +466,7 @@ export default function AdminDashboardPage() {
     <View style={styles.root}>
       <HeroHeader
         adminName={user?.name ?? 'Admin'}
-        estimatedRevenue={monthlySales?.estimatedRevenue ?? 0}
+        totalRevenue={monthlySales?.totalRevenue ?? 0}
         confirmedRevenue={monthlySales?.confirmedRevenue ?? 0}
         monthLabel={monthLabel}
         confirmedSales={monthlySales?.confirmedSales ?? 0}
@@ -490,8 +489,8 @@ export default function AdminDashboardPage() {
           {/* Metrics grid */}
           <View style={styles.metricsGrid}>
             <MetricCard
-              label="Planes estimados del mes"
-              value={monthlySales?.estimatedSales ?? 0}
+              label="Planes vendidos totales del mes"
+              value={monthlySales?.totalSales ?? 0}
               icon="checkmark-circle-outline"
               color={colors.green200}
             />

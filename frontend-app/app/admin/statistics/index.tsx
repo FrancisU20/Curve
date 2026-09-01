@@ -22,8 +22,7 @@ import type {
   StatisticsQuery,
 } from "@/types";
 
-type Section =
-  "overview" | "sales" | "plans" | "classes" | "clients" | "alerts";
+type Section = "overview" | "sales" | "plans" | "classes" | "clients";
 
 const PERIODS: Array<{ value: AdminStatisticsGranularity; label: string }> = [
   { value: "day", label: "Día" },
@@ -38,27 +37,7 @@ const SECTIONS: Array<{ value: Section; label: string; icon: string }> = [
   { value: "plans", label: "Planes", icon: "card-outline" },
   { value: "classes", label: "Clases", icon: "calendar-outline" },
   { value: "clients", label: "Clientas", icon: "people-outline" },
-  { value: "alerts", label: "Alertas", icon: "warning-outline" },
 ];
-
-const ALERT_LABELS: Record<string, string> = {
-  pendingOver24h: "Pendientes por más de 24 h",
-  pendingOver72h: "Pendientes por más de 72 h",
-  plansExpiring7d: "Planes que vencen en 7 días",
-  activeExpired: "Planes activos ya vencidos",
-  classesAlmostFull: "Clases próximas con 1 cupo o menos",
-  upcomingEmptyClasses: "Clases próximas sin reservas",
-  overconsumedPlans: "Planes con sobreconsumo",
-};
-
-const QUALITY_LABELS: Record<string, string> = {
-  activeExpired: "Planes activos vencidos actualmente",
-  overconsumedPlans: "Planes con sobreconsumo actualmente",
-  negativeAvailability: "Clases con cupos negativos actualmente",
-  missingPaymentProof: "Registros de planes sin comprobante",
-  usersWithMultiplePending: "Clientas con varios planes pendientes actualmente",
-  incompleteIdentity: "Clientas registradas con identidad incompleta",
-};
 
 function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -253,18 +232,26 @@ function ProgressRow({
 
 function MiniBars({
   series,
-  revenueKey = "estimatedRevenue",
+  revenueKey = "cumulativeTotalRevenue",
+  emptyMessage = "No hubo ventas en el periodo seleccionado.",
 }: {
   series: AdminStatisticsOverview["salesSeries"];
-  revenueKey?: "estimatedRevenue" | "confirmedRevenue";
+  revenueKey?:
+    | "totalRevenue"
+    | "confirmedRevenue"
+    | "pendingRevenue"
+    | "cumulativeTotalRevenue"
+    | "cumulativeConfirmedRevenue"
+    | "cumulativePendingRevenue";
+  emptyMessage?: string;
 }) {
   const value = (item: AdminStatisticsOverview["salesSeries"][number]) =>
     Number(item[revenueKey] ?? 0);
   const max = Math.max(1, ...series.map(value));
-  if (!series.length) {
+  if (!series.length || !series.some((item) => value(item) > 0)) {
     return (
       <CustomText size="sm" color="grey100" align="center">
-        Sin ventas en el periodo
+        {emptyMessage}
       </CustomText>
     );
   }
@@ -284,7 +271,8 @@ function MiniBars({
               style={[
                 styles.barFill,
                 {
-                  height: `${Math.max(6, (value(item) / max) * 100)}%` as any,
+                  height:
+                    `${value(item) ? Math.max(6, (value(item) / max) * 100) : 0}%` as any,
                 },
               ]}
             />
@@ -368,11 +356,11 @@ export default function AdminStatisticsPage() {
         return { byPlan, timeseries };
       }
       if (section === "plans") {
-        const [utilization, renewals] = await Promise.all([
-          adminStatisticsService.membershipsUtilization(query),
+        const [byPlan, renewals] = await Promise.all([
+          adminStatisticsService.salesByPlan(query),
           adminStatisticsService.membershipsRenewals(query),
         ]);
-        return { utilization, renewals };
+        return { byPlan, renewals };
       }
       if (section === "classes") {
         const [ranking, occupancy] = await Promise.all([
@@ -382,19 +370,14 @@ export default function AdminStatisticsPage() {
         return { ranking, occupancy };
       }
       if (section === "clients") {
-        const [ranking, retention, cohorts, segments] = await Promise.all([
+        const [ranking, retention, segments] = await Promise.all([
           adminStatisticsService.clientsRanking(query),
           adminStatisticsService.clientsRetention(query),
-          adminStatisticsService.clientsCohorts(query),
           adminStatisticsService.clientsSegments(query),
         ]);
-        return { ranking, retention, cohorts, segments };
+        return { ranking, retention, segments };
       }
-      const [alerts, quality] = await Promise.all([
-        adminStatisticsService.operationsAlerts(query),
-        adminStatisticsService.dataQuality(query),
-      ]);
-      return { alerts, quality };
+      return null;
     },
     staleTime: 60_000,
   });
@@ -418,9 +401,7 @@ export default function AdminStatisticsPage() {
         ? "classes"
         : section === "clients"
           ? "clients"
-          : section === "alerts"
-            ? null
-            : "sales";
+          : "sales";
 
   const exportCsv = async () => {
     if (!exportDomain) return;
@@ -465,8 +446,7 @@ export default function AdminStatisticsPage() {
 
   const renderOverview = () => {
     if (!data) return null;
-    const estimatedRevenueChange = data.sales.comparison?.revenue.percentage;
-    const estimatedSalesChange = data.sales.comparison?.sales.percentage;
+    const totalRevenueChange = data.sales.comparison?.revenue.percentage;
     const confirmedRevenueChange =
       data.sales.comparison?.confirmedRevenue.percentage;
     const confirmedSalesChange =
@@ -475,11 +455,11 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Ingresos estimados"
-            value={money(data.sales.estimatedRevenue)}
+            label="Ingresos totales"
+            value={money(data.sales.totalRevenue)}
             icon="cash-outline"
             color={colors.green200}
-            comparison={estimatedRevenueChange}
+            comparison={totalRevenueChange}
           />
           <Card
             label="Ingresos confirmados"
@@ -489,11 +469,16 @@ export default function AdminStatisticsPage() {
             comparison={confirmedRevenueChange}
           />
           <Card
-            label="Ventas estimadas"
-            value={data.sales.estimatedSales}
-            icon="bag-check-outline"
-            color={colors.blue200}
-            comparison={estimatedSalesChange}
+            label="Ingresos por confirmar"
+            value={money(data.sales.pendingRevenue)}
+            icon="hourglass-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Ventas pendientes de confirmación"
+            value={data.sales.pendingSales}
+            icon="time-outline"
+            color={colors.orange300}
           />
           <Card
             label="Ventas confirmadas"
@@ -503,7 +488,7 @@ export default function AdminStatisticsPage() {
             comparison={confirmedSalesChange}
           />
           <Card
-            label="Ocupación"
+            label="Ocupación: cupos reservados sobre capacidad"
             value={`${data.classes.occupancy}%`}
             icon="people-outline"
             color={colors.purple200}
@@ -522,22 +507,40 @@ export default function AdminStatisticsPage() {
           />
         </View>
 
-        <Panel title="Evolución de ingresos estimados" icon="analytics-outline">
-          <MiniBars series={data.salesSeries} />
+        <View style={styles.definitionBox}>
+          <Ionicons
+            name="information-circle-outline"
+            size={rw(18)}
+            color={colors.purple200}
+          />
+          <CustomText size="xs" color="grey100" style={{ flex: 1 }}>
+            La ocupación compara las reservas vigentes con la capacidad total
+            ofrecida en todas las clases del periodo seleccionado.
+          </CustomText>
+        </View>
+
+        <Panel
+          title="Evolución acumulada de ingresos totales"
+          icon="analytics-outline"
+        >
+          <MiniBars
+            series={data.salesSeries}
+            revenueKey="cumulativeTotalRevenue"
+          />
         </Panel>
 
         <View style={styles.columns}>
           <View style={styles.column}>
-            <Panel title="Planes estimados y confirmados" icon="trophy-outline">
+            <Panel title="Planes vendidos confirmados" icon="trophy-outline">
               {data.topPlans.length ? (
                 data.topPlans.map((plan: any) => (
                   <ProgressRow
                     key={`${plan.planId}-${plan.planName}`}
                     title={plan.planName}
-                    subtitle={`${plan.estimatedSales} estimados · ${plan.confirmedSales} confirmados`}
-                    value={plan.estimatedRevenue}
-                    maximum={data.topPlans[0]?.estimatedRevenue || 1}
-                    trailing={money(plan.estimatedRevenue)}
+                    subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
+                    value={plan.confirmedSales}
+                    maximum={data.topPlans[0]?.confirmedSales || 1}
+                    trailing={`${plan.confirmedSales} ventas`}
                   />
                 ))
               ) : (
@@ -552,10 +555,10 @@ export default function AdminStatisticsPage() {
                   <ProgressRow
                     key={client.userId}
                     title={`${client.name} ${client.lastname}`}
-                    subtitle={`${client.purchases} planes · ${client.bookings} clases`}
-                    value={client.purchases}
-                    maximum={data.loyalClients[0]?.purchases || 1}
-                    trailing={`${client.purchases} compras`}
+                    subtitle={`${client.bookings} reservas en el periodo`}
+                    value={client.attended}
+                    maximum={data.loyalClients[0]?.attended || 1}
+                    trailing={`${client.attended} asistencias`}
                     color={colors.purple200}
                   />
                 ))
@@ -571,13 +574,17 @@ export default function AdminStatisticsPage() {
 
   const renderSales = () => {
     const plans = detail?.byPlan?.plans ?? [];
+    const confirmedPlans = plans.filter((plan: any) => plan.confirmedSales > 0);
+    const pendingPlans = plans
+      .filter((plan: any) => plan.pendingSales > 0)
+      .sort((left: any, right: any) => right.pendingSales - left.pendingSales);
     const series = detail?.timeseries?.series ?? [];
     return (
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Ingresos estimados"
-            value={money(data?.sales.estimatedRevenue ?? 0)}
+            label="Ingresos totales"
+            value={money(data?.sales.totalRevenue ?? 0)}
             icon="receipt-outline"
             color={colors.blue200}
           />
@@ -588,10 +595,10 @@ export default function AdminStatisticsPage() {
             color={colors.green200}
           />
           <Card
-            label="Ventas estimadas"
-            value={data?.sales.estimatedSales ?? 0}
-            icon="shield-checkmark-outline"
-            color={colors.green200}
+            label="Ingresos por confirmar"
+            value={money(data?.sales.pendingRevenue ?? 0)}
+            icon="hourglass-outline"
+            color={colors.orange300}
           />
           <Card
             label="Ventas confirmadas"
@@ -600,7 +607,7 @@ export default function AdminStatisticsPage() {
             color={colors.gold100}
           />
           <Card
-            label="Pendientes de confirmar"
+            label="Ventas pendientes de confirmación"
             value={data?.sales.pendingSales ?? 0}
             icon="hourglass-outline"
             color={colors.orange300}
@@ -612,22 +619,42 @@ export default function AdminStatisticsPage() {
             color={colors.purple200}
           />
         </View>
-        <Panel title="Ingresos estimados por periodo" icon="bar-chart-outline">
-          <MiniBars series={series} />
+        <Panel
+          title="Evolución acumulada de ingresos totales"
+          icon="bar-chart-outline"
+        >
+          <MiniBars series={series} revenueKey="cumulativeTotalRevenue" />
         </Panel>
-        <Panel title="Ingresos confirmados por periodo" icon="checkmark-circle-outline">
-          <MiniBars series={series} revenueKey="confirmedRevenue" />
+        <Panel
+          title="Evolución acumulada de ingresos confirmados"
+          icon="checkmark-circle-outline"
+        >
+          <MiniBars
+            series={series}
+            revenueKey="cumulativeConfirmedRevenue"
+            emptyMessage="No hubo ingresos confirmados en el periodo seleccionado."
+          />
         </Panel>
-        <Panel title="Ventas por plan" icon="card-outline">
-          {plans.length ? (
-            plans.map((plan: any) => (
+        <Panel
+          title="Evolución acumulada de ingresos por confirmar"
+          icon="hourglass-outline"
+        >
+          <MiniBars
+            series={series}
+            revenueKey="cumulativePendingRevenue"
+            emptyMessage="No tuviste ventas pendientes de confirmación en este periodo."
+          />
+        </Panel>
+        <Panel title="Ventas confirmadas por plan" icon="card-outline">
+          {confirmedPlans.length ? (
+            confirmedPlans.map((plan: any) => (
               <ProgressRow
                 key={`${plan.planId}-${plan.planName}`}
                 title={plan.planName}
-                subtitle={`${plan.estimatedSales} estimadas · ${plan.confirmedSales} confirmadas · ${plan.pendingSales} pendientes`}
-                value={plan.estimatedRevenue}
-                maximum={plans[0]?.estimatedRevenue || 1}
-                trailing={`${money(plan.estimatedRevenue)} / ${money(plan.confirmedRevenue)}`}
+                subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
+                value={plan.confirmedSales}
+                maximum={confirmedPlans[0]?.confirmedSales || 1}
+                trailing={`${plan.confirmedSales} ventas`}
                 color={colors.green200}
               />
             ))
@@ -635,21 +662,44 @@ export default function AdminStatisticsPage() {
             <Empty />
           )}
         </Panel>
+        <Panel title="Ventas pendientes por plan" icon="hourglass-outline">
+          {pendingPlans.length ? (
+            pendingPlans.map((plan: any) => (
+              <ProgressRow
+                key={`${plan.planId}-${plan.planName}`}
+                title={plan.planName}
+                subtitle={`${money(plan.pendingRevenue)} por confirmar`}
+                value={plan.pendingSales}
+                maximum={pendingPlans[0]?.pendingSales || 1}
+                trailing={`${plan.pendingSales} pendientes`}
+                color={colors.orange300}
+              />
+            ))
+          ) : (
+            <CustomText size="sm" color="grey100" align="center">
+              No tuviste ventas pendientes de confirmación en este periodo.
+            </CustomText>
+          )}
+        </Panel>
       </>
     );
   };
 
   const renderPlans = () => {
-    const plans = detail?.utilization?.plans ?? [];
+    const plans = detail?.byPlan?.plans ?? [];
+    const confirmedPlans = plans.filter((plan: any) => plan.confirmedSales > 0);
+    const pendingPlans = plans
+      .filter((plan: any) => plan.pendingSales > 0)
+      .sort((left: any, right: any) => right.pendingSales - left.pendingSales);
     const renewals = detail?.renewals;
     return (
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Planes estimados"
-            value={data?.memberships.estimated ?? 0}
+            label="Planes vendidos totales"
+            value={data?.memberships.created ?? 0}
             icon="checkmark-done-outline"
-            color={colors.green200}
+            color={colors.blue200}
           />
           <Card
             label="Planes confirmados"
@@ -658,10 +708,28 @@ export default function AdminStatisticsPage() {
             color={colors.orange300}
           />
           <Card
-            label="Pendientes de confirmar"
+            label="Planes pendientes de confirmación"
             value={data?.memberships.pending ?? 0}
             icon="checkmark-circle-outline"
             color={colors.red300}
+          />
+          <Card
+            label="Ingresos totales por planes"
+            value={money(data?.sales.totalRevenue ?? 0)}
+            icon="cash-outline"
+            color={colors.blue200}
+          />
+          <Card
+            label="Ingresos confirmados por planes"
+            value={money(data?.sales.confirmedRevenue ?? 0)}
+            icon="checkmark-circle-outline"
+            color={colors.green200}
+          />
+          <Card
+            label="Ingresos por confirmar"
+            value={money(data?.sales.pendingRevenue ?? 0)}
+            icon="hourglass-outline"
+            color={colors.orange300}
           />
           <Card
             label="Renovaciones"
@@ -675,30 +743,47 @@ export default function AdminStatisticsPage() {
             icon="people-outline"
             color={colors.blue200}
           />
-          <Card
-            label="Días entre compras"
-            value={renewals?.averageDaysBetweenPurchases ?? 0}
-            icon="calendar-outline"
-            color={colors.gold100}
-          />
         </View>
-        <Panel title="Utilización por plan" icon="speedometer-outline">
-          {plans.length ? (
-            plans.map((plan: any) => (
+        <Panel
+          title="Planes vendidos confirmados"
+          icon="checkmark-circle-outline"
+        >
+          {confirmedPlans.length ? (
+            confirmedPlans.map((plan: any) => (
               <ProgressRow
                 key={plan.planId}
                 title={plan.planName}
-                subtitle={`${plan.consumed}/${plan.contracted} créditos · ${plan.memberships} membresías`}
-                value={plan.utilization}
-                maximum={100}
-                trailing={`${plan.utilization}%`}
-                color={
-                  plan.utilization >= 75 ? colors.green200 : colors.orange300
-                }
+                subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
+                value={plan.confirmedSales}
+                maximum={confirmedPlans[0]?.confirmedSales || 1}
+                trailing={`${plan.confirmedSales} planes`}
+                color={colors.green200}
               />
             ))
           ) : (
             <Empty />
+          )}
+        </Panel>
+        <Panel
+          title="Planes pendientes de confirmación"
+          icon="hourglass-outline"
+        >
+          {pendingPlans.length ? (
+            pendingPlans.map((plan: any) => (
+              <ProgressRow
+                key={plan.planId}
+                title={plan.planName}
+                subtitle={`${money(plan.pendingRevenue)} por confirmar`}
+                value={plan.pendingSales}
+                maximum={pendingPlans[0]?.pendingSales || 1}
+                trailing={`${plan.pendingSales} pendientes`}
+                color={colors.orange300}
+              />
+            ))
+          ) : (
+            <CustomText size="sm" color="grey100" align="center">
+              Todos los planes vendidos en este periodo están confirmados.
+            </CustomText>
           )}
         </Panel>
       </>
@@ -817,7 +902,6 @@ export default function AdminStatisticsPage() {
   const renderClients = () => {
     const clients = detail?.ranking?.clients ?? [];
     const retention = detail?.retention;
-    const cohorts = detail?.cohorts?.cohorts ?? [];
     const segments = detail?.segments?.segments ?? [];
     return (
       <>
@@ -833,6 +917,12 @@ export default function AdminStatisticsPage() {
             value={data?.clients.buyingClients ?? 0}
             icon="bag-check-outline"
             color={colors.gold100}
+          />
+          <Card
+            label="Ventas registradas"
+            value={data?.sales.totalSales ?? 0}
+            icon="receipt-outline"
+            color={colors.green200}
           />
           <Card
             label="Nuevas clientas"
@@ -874,10 +964,10 @@ export default function AdminStatisticsPage() {
               <ProgressRow
                 key={client.userId}
                 title={`${client.name} ${client.lastname}`}
-                subtitle={`${client.purchases} compras · ${money(client.revenue)} · ${client.bookings} clases`}
-                value={client.purchases}
-                maximum={clients[0]?.purchases || 1}
-                trailing={`${client.purchases} compras`}
+                subtitle={`${client.bookings} reservas · ${client.purchases} compras`}
+                value={client.attended}
+                maximum={clients[0]?.attended || 1}
+                trailing={`${client.attended} asistencias`}
                 color={colors.purple200}
               />
             ))
@@ -897,109 +987,12 @@ export default function AdminStatisticsPage() {
                 </CustomText>
                 <View style={{ alignItems: "flex-end" }}>
                   <CustomText size="sm" weight="bold" color="brown200">
-                    {segment.clients}
+                    {segment.clients} clientas
                   </CustomText>
                   <CustomText size="xs" color="grey100">
-                    {money(segment.revenue)}
+                    {segment.sales} ventas · {money(segment.revenue)}
                   </CustomText>
                 </View>
-              </View>
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-        <Panel title="Cohortes de renovación" icon="git-branch-outline">
-          {cohorts.length ? (
-            cohorts.map((cohort: any) => (
-              <View
-                key={`${cohort.cohortMonth}-${cohort.monthsSince}`}
-                style={styles.simpleRow}
-              >
-                <CustomText size="sm" color="black100">
-                  {shortDate(cohort.cohortMonth)} · mes {cohort.monthsSince}
-                </CustomText>
-                <CustomText size="sm" weight="bold" color="brown200">
-                  {cohort.clients} clientas
-                </CustomText>
-              </View>
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-      </>
-    );
-  };
-
-  const renderAlerts = () => {
-    const alerts = detail?.alerts ?? {};
-    const checks = detail?.quality?.checks ?? [];
-    return (
-      <>
-        <Panel title="Alertas operativas actuales" icon="warning-outline">
-          {Object.entries(ALERT_LABELS).map(([key, label]) => {
-            const value = Number(alerts[key] ?? 0);
-            return (
-              <View key={key} style={styles.alertRow}>
-                <View
-                  style={[
-                    styles.alertIcon,
-                    {
-                      backgroundColor: value
-                        ? `${colors.red300}18`
-                        : `${colors.green200}18`,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={
-                      value
-                        ? "alert-circle-outline"
-                        : "checkmark-circle-outline"
-                    }
-                    size={rw(18)}
-                    color={value ? colors.red300 : colors.green200}
-                  />
-                </View>
-                <CustomText size="sm" color="black100" style={{ flex: 1 }}>
-                  {label}
-                </CustomText>
-                <CustomText
-                  size="md"
-                  weight="bold"
-                  color={value ? "red300" : "brown200"}
-                >
-                  {value}
-                </CustomText>
-              </View>
-            );
-          })}
-        </Panel>
-        <Panel title="Calidad de datos" icon="shield-checkmark-outline">
-          {checks.length ? (
-            checks.map((check: any) => (
-              <View key={check.key} style={styles.simpleRow}>
-                <CustomText size="sm" color="black100">
-                  {QUALITY_LABELS[check.key] ?? check.key}
-                </CustomText>
-                <CustomText
-                  size="sm"
-                  weight="bold"
-                  style={{
-                    color: check.informational
-                      ? colors.orange300
-                      : check.healthy
-                        ? colors.green200
-                        : colors.red300,
-                  }}
-                >
-                  {check.informational
-                    ? `${check.count} excluidos`
-                    : check.healthy
-                      ? "Correcto"
-                      : check.count}
-                </CustomText>
               </View>
             ))
           ) : (
@@ -1223,7 +1216,6 @@ export default function AdminStatisticsPage() {
           {section === "plans" && renderPlans()}
           {section === "classes" && renderClasses()}
           {section === "clients" && renderClients()}
-          {section === "alerts" && renderAlerts()}
           <View style={{ height: rh(24) }} />
         </ScrollView>
       )}
@@ -1317,6 +1309,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
   },
   kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: rw(9) },
+  definitionBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(8),
+    padding: rw(12),
+    borderRadius: borderRadius.lg,
+    backgroundColor: `${colors.purple200}10`,
+  },
   kpiCard: {
     width: "31%",
     minWidth: rw(110),
@@ -1416,20 +1416,5 @@ const styles = StyleSheet.create({
     paddingVertical: rh(7),
     borderBottomWidth: 1,
     borderBottomColor: colors.beige100,
-  },
-  alertRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rw(10),
-    paddingVertical: rh(7),
-    borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
-  },
-  alertIcon: {
-    width: rw(34),
-    height: rw(34),
-    borderRadius: rw(17),
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

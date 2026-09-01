@@ -65,7 +65,7 @@ define cuándo eliminar cada fila.
 
 |R12 |Medio
 |La cobertura automatizada es muy reducida y CI acepta cero tests.
-|Solo dieciocho pruebas cubren periodos y reglas comerciales estadísticas, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
+|Solo veintiuna pruebas cubren periodos y reglas comerciales estadísticas, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
 |Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
 
 |R13 |Medio

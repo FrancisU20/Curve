@@ -115,7 +115,7 @@ ventas/eventos, amplía asistencia y agrega triggers/índices. La migración cor
 consultas comerciales sobre `users_plans.created_at`. No constituyen un baseline:
 asumen que las tablas operativas existen, por lo que el esquema productivo completo
 todavía no puede reconstruirse desde este repositorio. Hay cinco suites Jest con
-dieciocho pruebas focalizadas en periodos y reglas comerciales estadísticas,
+veintiuna pruebas focalizadas en periodos y reglas comerciales estadísticas,
 autorización, identidad/token Cognito y convención de migraciones; no constituyen
 cobertura amplia de los flujos heredados.
 

@@ -86,7 +86,7 @@ Los flujos principales son:
 * reserva transaccional con locks sobre plan y clase, consumo de crédito y cupo;
 * cancelación con liberación de cupo y devolución condicionada de crédito;
 * expiración cada 30 minutos de planes por `plan_end` y reservas por fecha/hora;
-* agregación estadística por periodo: cada `users_plans` cuenta como venta estimada en
+* agregación estadística por periodo: cada `users_plans` cuenta como venta total en
   `created_at`; `A+C` integra confirmadas, `I` pendientes, el plan asociado aporta el
   precio y la primera compra define el alta de clienta;
 * ocupación por horario separada según `schedules.day_category` en lunes-viernes (`W`),
@@ -148,7 +148,7 @@ está en link:modules/frontend-app.adoc[Frontend].
 Producción se despliega al hacer push a `main`; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde `dev` en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cinco suites con dieciocho pruebas
+Los tests Jest permiten cero tests; actualmente hay cinco suites con veintiuna pruebas
 focalizadas en periodos y reglas comerciales estadísticas, guard de rol,
 identidad/token Cognito y convención de migraciones, sin cobertura integral.
 
