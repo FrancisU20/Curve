@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { CustomText } from "@/components/common/CustomText";
+import { DatePickerField } from "@/components/common/DatePickerField";
 import { useSnackBar } from "@/components/common/CustomSnackBar";
 import { adminStatisticsService } from "@/services/adminStatistics.service";
 import { borderRadius, colors, rh, rw, useResponsive } from "@/theme";
@@ -22,7 +23,12 @@ import type {
 } from "@/types";
 
 type Section =
-  "overview" | "sales" | "plans" | "classes" | "clients" | "alerts";
+  | "overview"
+  | "sales"
+  | "plans"
+  | "classes"
+  | "clients"
+  | "alerts";
 
 const PERIODS: Array<{ value: AdminStatisticsGranularity; label: string }> = [
   { value: "day", label: "Día" },
@@ -51,14 +57,63 @@ const ALERT_LABELS: Record<string, string> = {
 };
 
 const QUALITY_LABELS: Record<string, string> = {
-  estimatedSales: "Ventas históricas estimadas",
-  activeExpired: "Planes activos ya vencidos",
-  overconsumedPlans: "Planes con sobreconsumo",
-  negativeAvailability: "Clases con cupos negativos",
-  missingPaymentProof: "Planes sin comprobante",
-  usersWithMultiplePending: "Clientas con varios planes pendientes",
-  incompleteIdentity: "Clientas con identidad incompleta",
+  excludedEstimatedSales: "Registros históricos estimados excluidos",
+  activeExpired: "Planes activos vencidos actualmente",
+  overconsumedPlans: "Planes con sobreconsumo actualmente",
+  negativeAvailability: "Clases con cupos negativos actualmente",
+  missingPaymentProof: "Registros de planes sin comprobante",
+  usersWithMultiplePending: "Clientas con varios planes pendientes actualmente",
+  incompleteIdentity: "Clientas registradas con identidad incompleta",
 };
+
+function formatIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function addIsoDays(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return formatIsoDate(date);
+}
+
+function ecuadorToday(): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Guayaquil",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function weekBounds(value: string): { from: string; to: string } {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  const from = addIsoDays(value, -daysSinceMonday);
+  return { from, to: addIsoDays(from, 6) };
+}
+
+function monthBounds(value: string): { from: string; to: string } {
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const from = `${year}-${String(month).padStart(2, "0")}-01`;
+  const to = formatIsoDate(new Date(Date.UTC(year, month, 0)));
+  return { from, to };
+}
+
+function yearBounds(value: string): { from: string; to: string } {
+  const year = value.slice(0, 4);
+  return { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
+function isoToPickerDate(value: string): Date {
+  return new Date(`${value}T00:00:00`);
+}
+
+const INITIAL_DAY = ecuadorToday();
+const INITIAL_WEEK = weekBounds(INITIAL_DAY);
 
 function csvCell(value: unknown): string {
   const text =
@@ -259,22 +314,52 @@ export default function AdminStatisticsPage() {
   const maxWidth = Math.min(width, 980);
   const [granularity, setGranularity] =
     useState<AdminStatisticsGranularity>("month");
+  const [selectedDay, setSelectedDay] = useState(INITIAL_DAY);
+  const [weekFrom, setWeekFrom] = useState(INITIAL_WEEK.from);
+  const [weekTo, setWeekTo] = useState(INITIAL_WEEK.to);
+  const [selectedMonth, setSelectedMonth] = useState(
+    monthBounds(INITIAL_DAY).from,
+  );
+  const [selectedYear, setSelectedYear] = useState(
+    yearBounds(INITIAL_DAY).from,
+  );
   const [section, setSection] = useState<Section>("overview");
   const [exporting, setExporting] = useState(false);
   const { show } = useSnackBar();
+  const selectedBounds = useMemo(() => {
+    if (granularity === "day") {
+      return { from: selectedDay, to: selectedDay };
+    }
+    if (granularity === "week") {
+      return { from: weekFrom, to: weekTo };
+    }
+    if (granularity === "year") return yearBounds(selectedYear);
+    return monthBounds(selectedMonth);
+  }, [granularity, selectedDay, selectedMonth, selectedYear, weekFrom, weekTo]);
   const query: StatisticsQuery = useMemo(
-    () => ({ granularity, compare: true }),
-    [granularity],
+    () => ({ granularity, ...selectedBounds, compare: true }),
+    [granularity, selectedBounds],
   );
 
   const overviewQuery = useQuery({
-    queryKey: ["adminStatisticsOverview", granularity],
+    queryKey: [
+      "adminStatisticsOverview",
+      granularity,
+      selectedBounds.from,
+      selectedBounds.to,
+    ],
     queryFn: () => adminStatisticsService.overview(query),
     staleTime: 60_000,
   });
 
   const detailQuery = useQuery({
-    queryKey: ["adminStatisticsDetail", section, granularity],
+    queryKey: [
+      "adminStatisticsDetail",
+      section,
+      granularity,
+      selectedBounds.from,
+      selectedBounds.to,
+    ],
     enabled: section !== "overview",
     queryFn: async () => {
       if (section === "sales") {
@@ -345,7 +430,7 @@ export default function AdminStatisticsPage() {
     try {
       const result = await adminStatisticsService.exportData(
         exportDomain,
-        granularity,
+        query,
       );
       const csv = [
         result.columns.map(csvCell).join(","),
@@ -353,7 +438,7 @@ export default function AdminStatisticsPage() {
           result.columns.map((column) => csvCell(row[column])).join(","),
         ),
       ].join("\n");
-      const filename = `curve-${exportDomain}-${granularity}.csv`;
+      const filename = `curve-${exportDomain}-${selectedBounds.from}-${selectedBounds.to}.csv`;
 
       if (Platform.OS === "web") {
         const url = URL.createObjectURL(
@@ -402,7 +487,7 @@ export default function AdminStatisticsPage() {
             comparison={salesChange}
           />
           <Card
-            label="Planes activos"
+            label="Planes activos hoy"
             value={data.memberships.currentActive}
             icon="card-outline"
             color={colors.gold100}
@@ -420,7 +505,7 @@ export default function AdminStatisticsPage() {
             color={colors.brown200}
           />
           <Card
-            label="Pendientes"
+            label="Solicitudes pendientes"
             value={data.sales.pendingSales}
             icon="time-outline"
             color={colors.orange300}
@@ -458,9 +543,9 @@ export default function AdminStatisticsPage() {
                     key={client.userId}
                     title={`${client.name} ${client.lastname}`}
                     subtitle={`${client.purchases} planes · ${client.bookings} clases`}
-                    value={client.loyaltyScore}
-                    maximum={100}
-                    trailing={`${client.loyaltyScore}/100`}
+                    value={client.purchases}
+                    maximum={data.loyalClients[0]?.purchases || 1}
+                    trailing={`${client.purchases} compras`}
                     color={colors.purple200}
                   />
                 ))
@@ -487,19 +572,19 @@ export default function AdminStatisticsPage() {
             color={colors.blue200}
           />
           <Card
-            label="Ingreso exacto"
+            label="Ingresos verificados"
             value={money(data?.sales.exactRevenue ?? 0)}
             icon="checkmark-circle-outline"
             color={colors.green200}
           />
           <Card
-            label="Ingreso estimado"
-            value={money(data?.sales.estimatedRevenue ?? 0)}
-            icon="information-circle-outline"
-            color={colors.orange300}
+            label="Ventas verificadas"
+            value={data?.sales.totalSales ?? 0}
+            icon="shield-checkmark-outline"
+            color={colors.green200}
           />
           <Card
-            label="Monto pendiente"
+            label="Monto solicitado pendiente"
             value={money(data?.sales.pendingAmount ?? 0)}
             icon="hourglass-outline"
             color={colors.gold100}
@@ -514,7 +599,7 @@ export default function AdminStatisticsPage() {
               <ProgressRow
                 key={`${plan.planId}-${plan.planName}`}
                 title={plan.planName}
-                subtitle={`${plan.sales} ventas · ${plan.share}% del total${plan.estimatedSales ? ` · ${plan.estimatedSales} estimadas` : ""}`}
+                subtitle={`${plan.sales} ventas verificadas · ${plan.share}% del total`}
                 value={plan.revenue}
                 maximum={plans[0]?.revenue || 1}
                 trailing={money(plan.revenue)}
@@ -536,13 +621,13 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Planes activos"
+            label="Planes activos hoy"
             value={data?.memberships.currentActive ?? 0}
             icon="checkmark-done-outline"
             color={colors.green200}
           />
           <Card
-            label="Planes pendientes"
+            label="Planes pendientes hoy"
             value={data?.memberships.currentPending ?? 0}
             icon="hourglass-outline"
             color={colors.orange300}
@@ -685,7 +770,7 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Clientas totales"
+            label="Clientas registradas totales"
             value={data?.clients.totalClients ?? 0}
             icon="people-outline"
             color={colors.brown200}
@@ -697,7 +782,7 @@ export default function AdminStatisticsPage() {
             color={colors.gold100}
           />
           <Card
-            label="Con plan activo"
+            label="Con plan activo hoy"
             value={data?.clients.clientsWithActivePlan ?? 0}
             icon="card-outline"
             color={colors.blue200}
@@ -727,16 +812,19 @@ export default function AdminStatisticsPage() {
             color={colors.purple200}
           />
         </View>
-        <Panel title="Ranking de fidelidad" icon="heart-outline">
+        <Panel
+          title="Clientas más fieles por actividad real"
+          icon="heart-outline"
+        >
           {clients.length ? (
             clients.map((client: any) => (
               <ProgressRow
                 key={client.userId}
                 title={`${client.name} ${client.lastname}`}
                 subtitle={`${client.purchases} compras · ${money(client.revenue)} · ${client.bookings} clases`}
-                value={client.loyaltyScore}
-                maximum={100}
-                trailing={`${client.loyaltyScore}/100`}
+                value={client.purchases}
+                maximum={clients[0]?.purchases || 1}
+                trailing={`${client.purchases} compras`}
                 color={colors.purple200}
               />
             ))
@@ -744,7 +832,10 @@ export default function AdminStatisticsPage() {
             <Empty />
           )}
         </Panel>
-        <Panel title="Segmentos de clientas" icon="pie-chart-outline">
+        <Panel
+          title="Distribución por compras verificadas"
+          icon="pie-chart-outline"
+        >
           {segments.length ? (
             segments.map((segment: any) => (
               <View key={segment.segment} style={styles.simpleRow}>
@@ -793,7 +884,7 @@ export default function AdminStatisticsPage() {
     const checks = detail?.quality?.checks ?? [];
     return (
       <>
-        <Panel title="Alertas operativas" icon="warning-outline">
+        <Panel title="Alertas operativas actuales" icon="warning-outline">
           {Object.entries(ALERT_LABELS).map(([key, label]) => {
             const value = Number(alerts[key] ?? 0);
             return (
@@ -843,10 +934,18 @@ export default function AdminStatisticsPage() {
                   size="sm"
                   weight="bold"
                   style={{
-                    color: check.healthy ? colors.green200 : colors.red300,
+                    color: check.informational
+                      ? colors.orange300
+                      : check.healthy
+                        ? colors.green200
+                        : colors.red300,
                   }}
                 >
-                  {check.healthy ? "Correcto" : check.count}
+                  {check.informational
+                    ? `${check.count} excluidos`
+                    : check.healthy
+                      ? "Correcto"
+                      : check.count}
                 </CustomText>
               </View>
             ))
@@ -878,10 +977,7 @@ export default function AdminStatisticsPage() {
               style={[
                 styles.qualityBadge,
                 {
-                  backgroundColor:
-                    data.dataQuality.level === "exact"
-                      ? `${colors.green200}35`
-                      : `${colors.orange300}35`,
+                  backgroundColor: `${colors.green200}35`,
                 },
               ]}
             >
@@ -891,9 +987,7 @@ export default function AdminStatisticsPage() {
                 color={colors.white100}
               />
               <CustomText size="xs" weight="semibold" color="white100">
-                {data.dataQuality.level === "exact"
-                  ? "Datos exactos"
-                  : "Incluye histórico estimado"}
+                Solo datos verificados
               </CustomText>
             </View>
           )}
@@ -924,12 +1018,57 @@ export default function AdminStatisticsPage() {
             </TouchableOpacity>
           ))}
         </View>
+        <View style={styles.periodSelectorCard}>
+          {granularity === "day" && (
+            <DatePickerField
+              label="Día"
+              value={selectedDay}
+              onChange={setSelectedDay}
+            />
+          )}
+          {granularity === "week" && (
+            <View style={styles.rangeFields}>
+              <View style={styles.dateField}>
+                <DatePickerField
+                  label="Desde"
+                  value={weekFrom}
+                  onChange={(value) => {
+                    setWeekFrom(value);
+                    if (value > weekTo) setWeekTo(addIsoDays(value, 6));
+                  }}
+                />
+              </View>
+              <View style={styles.dateField}>
+                <DatePickerField
+                  label="Hasta"
+                  value={weekTo}
+                  minDate={isoToPickerDate(weekFrom)}
+                  maxDate={isoToPickerDate(addIsoDays(weekFrom, 3659))}
+                  onChange={setWeekTo}
+                />
+              </View>
+            </View>
+          )}
+          {granularity === "month" && (
+            <DatePickerField
+              label="Mes"
+              value={selectedMonth}
+              precision="month"
+              onChange={setSelectedMonth}
+            />
+          )}
+          {granularity === "year" && (
+            <DatePickerField
+              label="Año"
+              value={selectedYear}
+              precision="year"
+              onChange={setSelectedYear}
+            />
+          )}
+        </View>
         {data && (
           <View style={styles.periodFooter}>
-            <CustomText
-              size="xs"
-              style={{ color: colors.beige200, flex: 1 }}
-            >
+            <CustomText size="xs" style={{ color: colors.beige200, flex: 1 }}>
               {data.period.from} — {data.period.to} · Ecuador
             </CustomText>
             {exportDomain && (
@@ -1062,6 +1201,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   periods: { flexDirection: "row", gap: rw(7) },
+  periodSelectorCard: {
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.lg,
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(10),
+  },
+  rangeFields: { flexDirection: "row", gap: rw(10) },
+  dateField: { flex: 1 },
   periodFooter: {
     flexDirection: "row",
     alignItems: "center",

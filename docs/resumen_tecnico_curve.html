@@ -468,7 +468,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <code>resumen_tecnico_curve.pdf</code> son derivados y no deben editarse manualmente. La línea
 base fue contrastada con código, configuración, manifiestos y workflows del worktree
 el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron el
-2026-08-31. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
+2026-09-01. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
 de la auditoría de duplicidad se registran en
 <a href="matrices/trazabilidad_documental.adoc">trazabilidad documental</a>.</p>
 </div>
@@ -609,7 +609,8 @@ base. EventBridge solo agenda la Lambda de expiración.</p>
 </li>
 <li>
 <p>captura histórica de solicitud/aprobación de planes y agregación estadística por
-periodo, con datos anteriores identificados como estimados;</p>
+periodo; las filas anteriores reconstruidas se identifican y excluyen de las métricas
+comerciales;</p>
 </li>
 <li>
 <p>marcado administrativo de asistencia/no-show con actor y fecha;</p>
@@ -693,7 +694,7 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cuatro suites con doce pruebas
+Los tests Jest permiten cero tests; actualmente hay cuatro suites con catorce pruebas
 focalizadas en periodos estadísticos, guard de rol, identidad/token Cognito y convención
 de migraciones, sin cobertura integral.</p>
 </div>

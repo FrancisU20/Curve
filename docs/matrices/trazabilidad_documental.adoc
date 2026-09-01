@@ -4,7 +4,7 @@
 
 Esta matriz define la propiedad del conocimiento documental y su vínculo con la
 evidencia técnica. Su revisión integral corresponde al worktree del 2026-08-18 y su
-actualización incremental del módulo estadístico al 2026-08-31. No reemplaza la
+actualización incremental del módulo estadístico al 2026-09-01. No reemplaza la
 verificación contra el sistema real.
 
 == Fuentes, derivados y límites

@@ -66,7 +66,8 @@ objetos.
 |Historial de venta / `membership_sales`
 |`bigserial`; `user_plan_id` único; ids de negocio sin FK deliberadamente
 |Snapshots de plan/precio, importes, moneda, estado, fechas y bandera de estimación
-|Backfill idempotente y captura por trigger de `users_plans`; lectura agregada
+|Backfill idempotente y captura por trigger de `users_plans`; las métricas y
+exportaciones comerciales leen solo `is_historical_estimate=false`
 |`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`
 
 |Evento de plan / `users_plan_events`

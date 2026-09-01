@@ -13,6 +13,7 @@ interface Props {
   error?: string;
   maxDate?: Date;
   minDate?: Date;
+  precision?: Mode;
 }
 
 type Mode = 'day' | 'month' | 'year';
@@ -42,10 +43,11 @@ function fromISO(iso: string): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-// DD/MM/YYYY
-function formatDisplay(iso: string): string {
+function formatDisplay(iso: string, precision: Mode): string {
   const d = fromISO(iso);
   if (!d) return '';
+  if (precision === 'year') return String(d.getFullYear());
+  if (precision === 'month') return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   const day = String(d.getDate()).padStart(2, '0');
   const mon = String(d.getMonth() + 1).padStart(2, '0');
   return `${day}/${mon}/${d.getFullYear()}`;
@@ -147,7 +149,6 @@ const day = StyleSheet.create({
   },
   selectedCell: { backgroundColor: colors.brown200 },
 });
-
 // ─── Month grid ───────────────────────────────────────────────────────────────
 
 function MonthGrid({
@@ -261,12 +262,12 @@ const yr = StyleSheet.create({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function DatePickerField({ label, value, onChange, error, maxDate, minDate }: Props) {
+export function DatePickerField({ label, value, onChange, error, maxDate, minDate, precision = 'day' }: Props) {
   const parsed   = fromISO(value);
   const initDate = parsed ?? maxDate ?? new Date();
 
   const [open,      setOpen]   = useState(false);
-  const [mode,      setMode]   = useState<Mode>('day');
+  const [mode,      setMode]   = useState<Mode>(precision);
   const [viewYear,  setYear]   = useState(initDate.getFullYear());
   const [viewMonth, setMonth]  = useState(initDate.getMonth());
   const [yearPage,  setYearPage] = useState(yearPageStart(initDate.getFullYear()));
@@ -278,7 +279,7 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
     setMonth(base.getMonth());
     setYearPage(yearPageStart(base.getFullYear()));
     setDraft(fromISO(value));
-    setMode('day');
+    setMode(precision);
     setOpen(true);
   };
 
@@ -390,7 +391,11 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
         <MonthGrid
           year={viewYear} selectedMonth={viewMonth}
           maxDate={maxDate} minDate={minDate}
-          onSelect={(m) => { setMonth(m); setMode('day'); }}
+          onSelect={(m) => {
+            setMonth(m);
+            if (precision === 'month') setDraft(new Date(viewYear, m, 1));
+            else setMode('day');
+          }}
         />
       );
     }
@@ -398,7 +403,12 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
       <YearGrid
         selectedYear={viewYear} pageStart={yearPage}
         maxDate={maxDate} minDate={minDate}
-        onSelect={(y) => { setYear(y); setYearPage(yearPageStart(y)); setMode('month'); }}
+        onSelect={(y) => {
+          setYear(y);
+          setYearPage(yearPageStart(y));
+          if (precision === 'year') setDraft(new Date(y, 0, 1));
+          else setMode('month');
+        }}
       />
     );
   };
@@ -417,7 +427,13 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
         activeOpacity={0.8}
       >
         <CustomText size="base" color={value ? 'black100' : 'grey100'} style={s.fieldText}>
-          {value ? formatDisplay(value) : 'DD/MM/AAAA'}
+          {value
+            ? formatDisplay(value, precision)
+            : precision === 'year'
+              ? 'AAAA'
+              : precision === 'month'
+                ? 'Mes / AAAA'
+                : 'DD/MM/AAAA'}
         </CustomText>
         <Ionicons name="calendar-outline" size={rw(18)} color={colors.brown200} />
       </TouchableOpacity>

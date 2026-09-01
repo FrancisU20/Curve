@@ -1,9 +1,5 @@
 import { api } from "./api";
-import type {
-  AdminStatisticsGranularity,
-  AdminStatisticsOverview,
-  StatisticsQuery,
-} from "@/types";
+import type { AdminStatisticsOverview, StatisticsQuery } from "@/types";
 
 function params(query: StatisticsQuery) {
   return {
@@ -51,9 +47,9 @@ export const adminStatisticsService = {
     get("data-quality", query),
   exportData: (
     domain: "sales" | "plans" | "classes" | "clients",
-    granularity: AdminStatisticsGranularity,
+    query: StatisticsQuery,
   ): Promise<{
     columns: string[];
     rows: Array<Record<string, unknown>>;
-  }> => get("export", { domain, granularity } as StatisticsQuery),
+  }> => get("export", { ...query, domain }),
 };

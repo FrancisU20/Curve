@@ -37,16 +37,21 @@ export class AdminStatisticsService {
     const [row] = await this.dataSource.query(
       `
         SELECT
-          COUNT(*) FILTER (WHERE status = 'APPROVED')::int AS "totalSales",
-          COALESCE(SUM(net_amount) FILTER (WHERE status = 'APPROVED'), 0) AS "totalRevenue",
-          COALESCE(AVG(net_amount) FILTER (WHERE status = 'APPROVED'), 0) AS "averageTicket",
+          COUNT(*) FILTER (
+            WHERE status = 'APPROVED' AND is_historical_estimate = false
+          )::int AS "totalSales",
+          COALESCE(SUM(net_amount) FILTER (
+            WHERE status = 'APPROVED' AND is_historical_estimate = false
+          ), 0) AS "totalRevenue",
+          COALESCE(AVG(net_amount) FILTER (
+            WHERE status = 'APPROVED' AND is_historical_estimate = false
+          ), 0) AS "averageTicket",
           COALESCE(SUM(net_amount) FILTER (
             WHERE status = 'APPROVED' AND is_historical_estimate = false
           ), 0) AS "exactRevenue",
-          COALESCE(SUM(net_amount) FILTER (
+          COUNT(*) FILTER (
             WHERE status = 'APPROVED' AND is_historical_estimate = true
-          ), 0) AS "estimatedRevenue",
-          COUNT(*) FILTER (WHERE status = 'APPROVED' AND is_historical_estimate = true)::int AS "estimatedSales"
+          )::int AS "excludedEstimatedSales"
         FROM membership_sales
         WHERE status = 'APPROVED'
           AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
@@ -93,10 +98,10 @@ export class AdminStatisticsService {
       salesSeries: series,
       alerts,
       dataQuality: {
-        level: sales.estimatedSales > 0 ? 'estimated' : 'exact',
-        estimatedSales: sales.estimatedSales,
+        level: 'exact',
+        excludedEstimatedSales: sales.excludedEstimatedSales,
         definition:
-          'Las solicitudes importadas antes del módulo conservan precio y fecha estimados; las creadas después se registran con snapshot exacto.',
+          'Las métricas comerciales excluyen las filas históricas reconstruidas. Solo contabilizan ventas aprobadas con snapshot verificable.',
       },
     });
   }
@@ -114,7 +119,11 @@ export class AdminStatisticsService {
           COALESCE(AVG(EXTRACT(EPOCH FROM (now() - requested_at)) / 3600), 0) AS "averagePendingHours"
         FROM membership_sales
         WHERE status = 'REQUESTED'
+          AND is_historical_estimate = false
+          AND (requested_at AT TIME ZONE 'America/Guayaquil')::date
+              BETWEEN $1::date AND $2::date
       `,
+      [period.from, period.to],
     );
 
     const totalRevenue = this.number(current.totalRevenue);
@@ -127,8 +136,7 @@ export class AdminStatisticsService {
       totalSales,
       averageTicket: Number(this.number(current.averageTicket).toFixed(2)),
       exactRevenue: this.number(current.exactRevenue),
-      estimatedRevenue: this.number(current.estimatedRevenue),
-      estimatedSales: this.number(current.estimatedSales),
+      excludedEstimatedSales: this.number(current.excludedEstimatedSales),
       pendingSales: this.number(pending.pendingSales),
       pendingAmount: this.number(pending.pendingAmount),
       averagePendingHours: Number(
@@ -156,7 +164,7 @@ export class AdminStatisticsService {
     return this.response('Resumen de ventas.', {
       period,
       ...(await this.buildSalesSummary(period)),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -169,10 +177,10 @@ export class AdminStatisticsService {
             approved_at AT TIME ZONE 'America/Guayaquil'
           )::date AS period,
           COUNT(*)::int AS sales,
-          COALESCE(SUM(net_amount), 0) AS revenue,
-          COUNT(*) FILTER (WHERE is_historical_estimate)::int AS "estimatedSales"
+          COALESCE(SUM(net_amount), 0) AS revenue
         FROM membership_sales
         WHERE status = 'APPROVED'
+          AND is_historical_estimate = false
           AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
         GROUP BY 1
@@ -184,7 +192,6 @@ export class AdminStatisticsService {
       period: row.period,
       sales: this.number(row.sales),
       revenue: this.number(row.revenue),
-      estimatedSales: this.number(row.estimatedSales),
     }));
   }
 
@@ -193,7 +200,7 @@ export class AdminStatisticsService {
     return this.response('Serie temporal de ventas.', {
       period,
       series: await this.buildSalesTimeseries(period),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -205,10 +212,10 @@ export class AdminStatisticsService {
           plan_name_snapshot AS "planName",
           COUNT(*)::int AS sales,
           COALESCE(SUM(net_amount), 0) AS revenue,
-          COALESCE(AVG(net_amount), 0) AS "averageTicket",
-          COUNT(*) FILTER (WHERE is_historical_estimate)::int AS "estimatedSales"
+          COALESCE(AVG(net_amount), 0) AS "averageTicket"
         FROM membership_sales
         WHERE status = 'APPROVED'
+          AND is_historical_estimate = false
           AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
         GROUP BY plan_id, plan_name_snapshot
@@ -229,7 +236,6 @@ export class AdminStatisticsService {
       share: total
         ? Number(((this.number(row.sales) / total) * 100).toFixed(2))
         : 0,
-      estimatedSales: this.number(row.estimatedSales),
     }));
   }
 
@@ -238,7 +244,7 @@ export class AdminStatisticsService {
     return this.response('Ventas agrupadas por plan.', {
       period,
       plans: await this.buildSalesByPlan(period),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -252,7 +258,8 @@ export class AdminStatisticsService {
           COUNT(*) FILTER (WHERE status = 'C')::int AS completed,
           COALESCE(SUM(scheduled_classes), 0)::int AS "consumedClasses"
         FROM users_plans
-        WHERE plan_start BETWEEN $1::date AND $2::date
+        WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
+              BETWEEN $1::date AND $2::date
       `,
       [period.from, period.to],
     );
@@ -313,7 +320,8 @@ export class AdminStatisticsService {
           )::int AS "completedWithUnusedCredits"
         FROM users_plans up
         JOIN plans p ON p.id = up.plan_id
-        WHERE up.plan_start BETWEEN $1::date AND $2::date
+        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+              BETWEEN $1::date AND $2::date
           AND up.status IN ('A', 'C')
         GROUP BY p.id, p.name
         ORDER BY utilization DESC, memberships DESC
@@ -345,6 +353,7 @@ export class AdminStatisticsService {
             LAG(approved_at) OVER (PARTITION BY user_id ORDER BY approved_at) AS previous_at
           FROM membership_sales
           WHERE status = 'APPROVED'
+            AND is_historical_estimate = false
         )
         SELECT
           COUNT(*) FILTER (WHERE previous_at IS NOT NULL)::int AS renewals,
@@ -364,7 +373,7 @@ export class AdminStatisticsService {
       averageDaysBetweenPurchases: Number(
         this.number(summary.averageDaysBetweenPurchases).toFixed(1),
       ),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -388,11 +397,11 @@ export class AdminStatisticsService {
         SELECT
           COUNT(*)::int AS classes,
           COALESCE(SUM(booked), 0)::int AS bookings,
-          COALESCE(SUM(completed), 0)::int AS completed,
+          COALESCE(SUM(completed), 0)::int AS "completedReservations",
           COALESCE(SUM(attended), 0)::int AS attended,
           COALESCE(SUM(no_show), 0)::int AS "noShow",
           COALESCE(SUM(cancelled), 0)::int AS cancelled,
-          COALESCE(SUM(available_classes + booked), 0)::int AS "inferredCapacity",
+          COALESCE(SUM(available_classes + booked), 0)::int AS "calculatedCapacity",
           COUNT(*) FILTER (WHERE available_classes = 0)::int AS "fullClasses",
           COUNT(*) FILTER (WHERE booked = 0)::int AS "emptyClasses",
           COALESCE(
@@ -408,11 +417,11 @@ export class AdminStatisticsService {
     return {
       classes: this.number(row.classes),
       bookings,
-      completedProxy: this.number(row.completed),
+      completedReservations: this.number(row.completedReservations),
       attended: this.number(row.attended),
       noShow: this.number(row.noShow),
       cancelled,
-      inferredCapacity: this.number(row.inferredCapacity),
+      calculatedCapacity: this.number(row.calculatedCapacity),
       occupancy: Number(this.number(row.occupancy).toFixed(2)),
       cancellationRate:
         bookings + cancelled > 0
@@ -428,9 +437,9 @@ export class AdminStatisticsService {
     return this.response('Resumen de clases.', {
       period,
       ...(await this.buildClassesSummary(period)),
-      dataQuality: 'attendance-estimated',
+      dataQuality: 'recorded-events',
       definition:
-        'CompletedProxy indica reservas cuyo horario terminó, no check-in presencial.',
+        'Asistencia y no-show provienen exclusivamente del marcado explícito; una reserva completada se informa aparte y no implica asistencia.',
     });
   }
 
@@ -463,7 +472,7 @@ export class AdminStatisticsService {
         noShow: this.number(row.noShow),
         cancelled: this.number(row.cancelled),
       })),
-      dataQuality: 'attendance-estimated',
+      dataQuality: 'recorded-events',
     });
   }
 
@@ -477,11 +486,11 @@ export class AdminStatisticsService {
           s.end_hour AS "endHour",
           s.day_category AS "dayCategory",
           COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::int AS booked,
-          COUNT(uc.id) FILTER (WHERE uc.status = 'C')::int AS "completedProxy",
+          COUNT(uc.id) FILTER (WHERE uc.status = 'C')::int AS "completedReservations",
           COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
           COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS "noShow",
           COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled,
-          (c.available_classes + COUNT(uc.id) FILTER (WHERE uc.status <> 'X'))::int AS "inferredCapacity",
+          (c.available_classes + COUNT(uc.id) FILTER (WHERE uc.status <> 'X'))::int AS "calculatedCapacity",
           COALESCE(
             COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::numeric /
             NULLIF(c.available_classes + COUNT(uc.id) FILTER (WHERE uc.status <> 'X'), 0) * 100,
@@ -493,7 +502,7 @@ export class AdminStatisticsService {
         WHERE c.class_date BETWEEN $1::date AND $2::date
         GROUP BY c.id, c.class_date, c.available_classes,
                  s.start_hour, s.end_hour, s.day_category
-        ORDER BY attended DESC, "completedProxy" DESC, booked DESC,
+        ORDER BY attended DESC, "completedReservations" DESC, booked DESC,
                  occupancy DESC, c.class_date DESC
         LIMIT $3
       `,
@@ -502,11 +511,11 @@ export class AdminStatisticsService {
     return rows.map((row: Row) => ({
       ...row,
       booked: this.number(row.booked),
-      completedProxy: this.number(row.completedProxy),
+      completedReservations: this.number(row.completedReservations),
       attended: this.number(row.attended),
       noShow: this.number(row.noShow),
       cancelled: this.number(row.cancelled),
-      inferredCapacity: this.number(row.inferredCapacity),
+      calculatedCapacity: this.number(row.calculatedCapacity),
       occupancy: Number(this.number(row.occupancy).toFixed(2)),
     }));
   }
@@ -516,7 +525,7 @@ export class AdminStatisticsService {
     return this.response('Ranking de clases por demanda.', {
       period,
       classes: await this.buildClassesRanking(period),
-      dataQuality: 'attendance-estimated',
+      dataQuality: 'recorded-events',
     });
   }
 
@@ -597,7 +606,9 @@ export class AdminStatisticsService {
         capacity: this.number(row.capacity),
         occupancy: Number(this.number(row.occupancy).toFixed(2)),
       })),
-      dataQuality: 'capacity-inferred',
+      dataQuality: 'capacity-calculated',
+      definition:
+        'La capacidad se calcula con cupos disponibles actuales más reservas vigentes registradas.',
     });
   }
 
@@ -613,6 +624,7 @@ export class AdminStatisticsService {
           )::int AS "newClients",
           (SELECT COUNT(DISTINCT user_id) FROM membership_sales
             WHERE status = 'APPROVED'
+              AND is_historical_estimate = false
               AND (approved_at AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1::date AND $2::date
           )::int AS "buyingClients",
           (SELECT COUNT(DISTINCT user_id) FROM users_plans WHERE status = 'A')::int AS "clientsWithActivePlan",
@@ -665,12 +677,14 @@ export class AdminStatisticsService {
                  MAX(approved_at) AS last_purchase
           FROM membership_sales
           WHERE status = 'APPROVED'
+            AND is_historical_estimate = false
             AND (approved_at AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1::date AND $2::date
           GROUP BY user_id
         ), activity AS (
           SELECT uc.user_id,
                  COUNT(*) FILTER (WHERE uc.status <> 'X')::int AS bookings,
                  COUNT(*) FILTER (WHERE uc.status = 'C')::int AS completed,
+                 COUNT(*) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
                  COUNT(*) FILTER (WHERE uc.status = 'X')::int AS cancelled,
                  MAX(c.class_date) FILTER (WHERE uc.status <> 'X') AS last_class
           FROM users_classes uc
@@ -683,7 +697,8 @@ export class AdminStatisticsService {
           COALESCE(s.purchases, 0)::int AS purchases,
           COALESCE(s.revenue, 0) AS revenue,
           COALESCE(a.bookings, 0)::int AS bookings,
-          COALESCE(a.completed, 0)::int AS "completedProxy",
+          COALESCE(a.completed, 0)::int AS "completedReservations",
+          COALESCE(a.attended, 0)::int AS attended,
           COALESCE(a.cancelled, 0)::int AS cancelled,
           s.last_purchase AS "lastPurchase",
           a.last_class AS "lastClass"
@@ -691,72 +706,41 @@ export class AdminStatisticsService {
         LEFT JOIN sales s ON s.user_id = u.id
         LEFT JOIN activity a ON a.user_id = u.id
         WHERE u.role = 'client' AND (s.user_id IS NOT NULL OR a.user_id IS NOT NULL)
-        ORDER BY purchases DESC, revenue DESC, bookings DESC
+        ORDER BY purchases DESC, attended DESC, bookings DESC, revenue DESC, cancelled ASC
         LIMIT $3
       `,
-      [period.from, period.to, Math.max(limit, 100)],
+      [period.from, period.to, limit],
     );
 
-    const maxPurchases = Math.max(
-      1,
-      ...rows.map((row: Row) => this.number(row.purchases)),
-    );
-    const maxRevenue = Math.max(
-      1,
-      ...rows.map((row: Row) => this.number(row.revenue)),
-    );
-    const maxBookings = Math.max(
-      1,
-      ...rows.map((row: Row) => this.number(row.bookings)),
-    );
-
-    return rows
-      .map((row: Row) => {
-        const purchases = this.number(row.purchases);
-        const revenue = this.number(row.revenue);
-        const bookings = this.number(row.bookings);
-        const cancelled = this.number(row.cancelled);
-        const cancellationRate =
-          bookings + cancelled ? cancelled / (bookings + cancelled) : 0;
-        const loyaltyScore = Math.max(
-          0,
-          Math.min(
-            100,
-            (purchases / maxPurchases) * 35 +
-              (revenue / maxRevenue) * 25 +
-              (bookings / maxBookings) * 25 +
-              (purchases > 0 ? 15 : 0) -
-              cancellationRate * 20,
-          ),
-        );
-        return {
-          ...row,
-          purchases,
-          revenue,
-          bookings,
-          completedProxy: this.number(row.completedProxy),
-          cancelled,
-          cancellationRate: Number((cancellationRate * 100).toFixed(2)),
-          loyaltyScore: Number(loyaltyScore.toFixed(2)),
-        };
-      })
-      .sort((a: Row, b: Row) => b.loyaltyScore - a.loyaltyScore)
-      .slice(0, limit);
+    return rows.map((row: Row, index: number) => {
+      const purchases = this.number(row.purchases);
+      const revenue = this.number(row.revenue);
+      const bookings = this.number(row.bookings);
+      const cancelled = this.number(row.cancelled);
+      const cancellationRate =
+        bookings + cancelled ? cancelled / (bookings + cancelled) : 0;
+      return {
+        ...row,
+        rank: index + 1,
+        purchases,
+        revenue,
+        bookings,
+        completedReservations: this.number(row.completedReservations),
+        attended: this.number(row.attended),
+        cancelled,
+        cancellationRate: Number((cancellationRate * 100).toFixed(2)),
+      };
+    });
   }
 
   async clientsRanking(query: StatisticsQueryDto) {
     const period = this.period(query);
-    return this.response('Ranking de fidelidad de clientas.', {
+    return this.response('Ranking de clientas por actividad verificada.', {
       period,
       clients: await this.buildClientsRanking(period),
-      weights: {
-        purchaseFrequency: 35,
-        revenue: 25,
-        classActivity: 25,
-        purchasePresence: 15,
-        cancellationPenalty: 20,
-      },
-      dataQuality: 'estimated-loyalty-model',
+      order:
+        'Compras, asistencias marcadas, reservas, ingresos y menor cantidad de cancelaciones.',
+      dataQuality: 'verified-events-ranked',
     });
   }
 
@@ -770,6 +754,7 @@ export class AdminStatisticsService {
                  MIN(approved_at) OVER (PARTITION BY user_id) AS first_purchase
           FROM membership_sales
           WHERE status = 'APPROVED'
+            AND is_historical_estimate = false
         ), cohorts AS (
           SELECT user_id, first_purchase,
                  MIN(approved_at) FILTER (WHERE purchase_number > 1) AS second_purchase
@@ -799,7 +784,7 @@ export class AdminStatisticsService {
       retained30: rate(row.retained30),
       retained60: rate(row.retained60),
       retained90: rate(row.retained90),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -814,6 +799,7 @@ export class AdminStatisticsService {
                    OVER (PARTITION BY user_id) AS cohort_month
           FROM membership_sales
           WHERE status = 'APPROVED'
+            AND is_historical_estimate = false
         ), distinct_activity AS (
           SELECT DISTINCT user_id, cohort_month, sale_month FROM sales
         )
@@ -839,7 +825,7 @@ export class AdminStatisticsService {
         monthsSince: this.number(row.monthsSince),
         clients: this.number(row.clients),
       })),
-      dataQuality: 'mixed',
+      dataQuality: 'verified-sales-only',
     });
   }
 
@@ -849,40 +835,44 @@ export class AdminStatisticsService {
       `
         WITH client_sales AS (
           SELECT u.id,
-                 COUNT(ms.id) FILTER (WHERE ms.status = 'APPROVED')::int AS frequency,
-                 COALESCE(SUM(ms.net_amount) FILTER (WHERE ms.status = 'APPROVED'), 0) AS monetary,
-                 MAX(ms.approved_at) FILTER (WHERE ms.status = 'APPROVED') AS last_purchase
+                 COUNT(ms.id)::int AS frequency,
+                 COALESCE(SUM(ms.net_amount), 0) AS monetary
           FROM users u
-          LEFT JOIN membership_sales ms ON ms.user_id = u.id
+          LEFT JOIN membership_sales ms
+            ON ms.user_id = u.id
+           AND ms.status = 'APPROVED'
+           AND ms.is_historical_estimate = false
+           AND (ms.approved_at AT TIME ZONE 'America/Guayaquil')::date
+               BETWEEN $1::date AND $2::date
           WHERE u.role = 'client'
           GROUP BY u.id
         ), segmented AS (
           SELECT *,
             CASE
-              WHEN frequency >= 3 AND last_purchase >= now() - interval '60 days' THEN 'VIP'
-              WHEN frequency >= 2 AND last_purchase >= now() - interval '90 days' THEN 'LOYAL'
-              WHEN frequency = 1 AND last_purchase >= now() - interval '30 days' THEN 'NEW'
-              WHEN last_purchase >= now() - interval '180 days' THEN 'AT_RISK'
-              WHEN last_purchase IS NULL THEN 'NO_PURCHASE'
-              ELSE 'DORMANT'
-            END AS segment
+              WHEN frequency = 0 THEN 'SIN COMPRAS'
+              WHEN frequency = 1 THEN '1 COMPRA'
+              WHEN frequency = 2 THEN '2 COMPRAS'
+              ELSE '3+ COMPRAS'
+            END AS segment,
+            LEAST(frequency, 3) AS bucket_order
           FROM client_sales
         )
         SELECT segment, COUNT(*)::int AS clients,
                COALESCE(SUM(monetary), 0) AS revenue
         FROM segmented
-        GROUP BY segment
-        ORDER BY clients DESC
+        GROUP BY segment, bucket_order
+        ORDER BY bucket_order
       `,
+      [period.from, period.to],
     );
-    return this.response('Segmentación RFM simplificada.', {
+    return this.response('Distribución por compras verificadas.', {
       period,
       segments: rows.map((row: Row) => ({
         segment: row.segment,
         clients: this.number(row.clients),
         revenue: this.number(row.revenue),
       })),
-      dataQuality: 'mixed-all-time-segmentation',
+      dataQuality: 'verified-period-purchases',
     });
   }
 
@@ -891,9 +881,13 @@ export class AdminStatisticsService {
       `
         SELECT
           (SELECT COUNT(*) FROM membership_sales
-            WHERE status = 'REQUESTED' AND requested_at < now() - interval '24 hours')::int AS "pendingOver24h",
+            WHERE status = 'REQUESTED'
+              AND is_historical_estimate = false
+              AND requested_at < now() - interval '24 hours')::int AS "pendingOver24h",
           (SELECT COUNT(*) FROM membership_sales
-            WHERE status = 'REQUESTED' AND requested_at < now() - interval '72 hours')::int AS "pendingOver72h",
+            WHERE status = 'REQUESTED'
+              AND is_historical_estimate = false
+              AND requested_at < now() - interval '72 hours')::int AS "pendingOver72h",
           (SELECT COUNT(*) FROM users_plans
             WHERE status = 'A'
               AND plan_end BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
@@ -938,9 +932,14 @@ export class AdminStatisticsService {
 
   async dataQuality(query: StatisticsQueryDto) {
     const period = this.period(query);
-    const [row] = await this.dataSource.query(`
+    const [row] = await this.dataSource.query(
+      `
       SELECT
-        (SELECT COUNT(*) FROM membership_sales WHERE is_historical_estimate)::int AS "estimatedSales",
+        (SELECT COUNT(*) FROM membership_sales
+          WHERE is_historical_estimate
+            AND (COALESCE(approved_at, requested_at) AT TIME ZONE 'America/Guayaquil')::date
+                BETWEEN $1::date AND $2::date
+        )::int AS "excludedEstimatedSales",
         (SELECT COUNT(*) FROM users_plans
           WHERE status = 'A'
             AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date)::int AS "activeExpired",
@@ -952,12 +951,18 @@ export class AdminStatisticsService {
           SELECT user_id FROM users_plans WHERE status = 'I' GROUP BY user_id HAVING COUNT(*) > 1
         ) duplicated)::int AS "usersWithMultiplePending",
         (SELECT COUNT(*) FROM users WHERE role = 'client' AND (email IS NULL OR dni_number IS NULL))::int AS "incompleteIdentity"
-    `);
-    const checks = Object.entries(row).map(([key, value]) => ({
-      key,
-      count: this.number(value),
-      healthy: this.number(value) === 0,
-    }));
+    `,
+      [period.from, period.to],
+    );
+    const checks = Object.entries(row).map(([key, value]) => {
+      const informational = key === 'excludedEstimatedSales';
+      return {
+        key,
+        count: this.number(value),
+        informational,
+        healthy: informational || this.number(value) === 0,
+      };
+    });
     return this.response('Controles de calidad de datos.', {
       period,
       checks,

@@ -61,12 +61,14 @@ pero los demás contratos administrativos heredados no.
 Las respuestas se normalizan por servicio cuando el backend puede devolver
 `StandardResponse` o payload directo.
 
-La pantalla estadística ofrece periodos diario, semanal, mensual y anual y secciones
-de resumen, ventas, planes, clases, clientas y alertas/calidad. React Query solicita el
-resumen y solo el detalle de la sección activa. Expone KPIs, rankings, cohortes,
-segmentos y descarga CSV por dominio; en nativo comparte el contenido mediante el
-diálogo del sistema. El roster invalida sus caches al marcar asistencia para refrescar
-los agregados.
+La pantalla estadística permite seleccionar un día, un rango de fechas para la vista
+semanal, un mes calendario o un año calendario. Los límites elegidos se comparten entre
+resumen, detalle, comparación y exportación. React Query solicita el resumen y solo el
+detalle de la sección activa. Expone KPIs, rankings, cohortes, distribución por cantidad
+de compras verificadas y descarga CSV por dominio; en nativo comparte el contenido
+mediante el diálogo del sistema. Las ventas históricas reconstruidas se excluyen de los
+resultados y solo se cuentan en calidad de datos. El roster invalida sus caches al marcar
+asistencia para refrescar los agregados.
 
 == Sesión y almacenamiento
 

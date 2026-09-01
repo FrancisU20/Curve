@@ -30,7 +30,9 @@ El historial analítico separa la solicitud de la aprobación y conserva snapsho
 plan/precio. Las filas anteriores a la migración se reconstruyen con el estado, precio
 y `updated_at` disponibles y se identifican como estimadas. Las solicitudes creadas
 después conservan snapshot exacto; una fila importada sigue estimada aunque se apruebe
-más tarde. Por ello, ingresos estadísticos no equivalen a conciliación contable.
+más tarde. Todas las métricas comerciales y exportaciones excluyen esas filas; el
+endpoint de calidad solo informa cuántas fueron omitidas en el periodo. Incluso los
+snapshots verificables representan aprobación administrativa, no conciliación contable.
 
 == Clases y reservas
 
@@ -49,16 +51,19 @@ finalizada, no como prueba de presencia.
 
 == Estadísticas administrativas
 
-El módulo calcula por día, semana, mes o año, con zona `America/Guayaquil` y comparación
-contra el periodo previo. Incluye ingresos/ventas/ticket, participación y ranking de
-planes, altas/estados/uso/renovación de membresías, reservas/asistencia/no-show/
-ocupación de clases, fidelidad/retención/cohortes/segmentos de clientas, alertas
-operativas y calidad de datos. Las consultas son agregaciones PostgreSQL de solo
-lectura, salvo el marcado explícito de asistencia.
+El módulo calcula por día seleccionado, rango semanal, mes calendario o año calendario,
+con zona `America/Guayaquil`. Compara con el día anterior, el rango semanal previo de
+igual duración, el mes calendario anterior o el año calendario anterior.
+Incluye ingresos/ventas/ticket, participación y ranking de planes,
+altas/estados/uso/renovación de membresías, reservas/asistencia/no-show/ocupación de
+clases, actividad/retención/cohortes de clientas, alertas operativas y calidad de datos.
+Las consultas son agregaciones PostgreSQL de solo lectura, salvo el marcado explícito
+de asistencia.
 
-El score de fidelidad es una clasificación operativa, no una regla contractual: pondera
-compras 35 %, ingresos 25 %, reservas 25 % y presencia de compra 15 %, con penalización
-de 20 % por cancelaciones. Debe interpretarse junto a sus componentes.
+No existe un score inferido de fidelidad. El ranking ordena hechos verificables del
+periodo: compras, asistencias marcadas, reservas, ingresos y, como último desempate,
+menor cantidad de cancelaciones. La distribución de clientas utiliza conteos explícitos
+de cero, una, dos o tres o más compras verificadas.
 
 == Nutrición
 

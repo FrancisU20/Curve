@@ -92,8 +92,45 @@ export function resolveStatisticsPeriod(
     );
   }
 
-  const previousToDate = addDays(fromDate, -1);
-  const previousFromDate = addDays(previousToDate, -(days - 1));
+  if (granularity === StatisticsGranularity.DAY && days !== 1) {
+    throw new BadRequestException(
+      'La consulta diaria debe corresponder a un único día.',
+    );
+  }
+
+  if (granularity === StatisticsGranularity.MONTH) {
+    const expected = defaultBounds(granularity, from);
+    if (from !== expected.from || to !== expected.to) {
+      throw new BadRequestException(
+        'La consulta mensual debe abarcar un mes calendario completo.',
+      );
+    }
+  }
+
+  if (granularity === StatisticsGranularity.YEAR) {
+    const expected = defaultBounds(granularity, from);
+    if (from !== expected.from || to !== expected.to) {
+      throw new BadRequestException(
+        'La consulta anual debe abarcar un año calendario completo.',
+      );
+    }
+  }
+
+  let previousToDate = addDays(fromDate, -1);
+  let previousFromDate = addDays(previousToDate, -(days - 1));
+
+  if (granularity === StatisticsGranularity.MONTH) {
+    previousFromDate = new Date(
+      Date.UTC(
+        previousToDate.getUTCFullYear(),
+        previousToDate.getUTCMonth(),
+        1,
+      ),
+    );
+  } else if (granularity === StatisticsGranularity.YEAR) {
+    previousFromDate = new Date(Date.UTC(fromDate.getUTCFullYear() - 1, 0, 1));
+    previousToDate = new Date(Date.UTC(fromDate.getUTCFullYear() - 1, 11, 31));
+  }
 
   return {
     from,

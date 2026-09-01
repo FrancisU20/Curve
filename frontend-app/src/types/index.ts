@@ -5,7 +5,6 @@ export interface StandardResponse<T> {
   message?: string;
   data: T;
 }
-
 // ─── User ────────────────────────────────────────────────────────────────────
 
 export type UserRole = 'client' | 'admin';
@@ -294,8 +293,7 @@ export interface AdminStatisticsOverview {
     totalSales: number;
     averageTicket: number;
     exactRevenue: number;
-    estimatedRevenue: number;
-    estimatedSales: number;
+    excludedEstimatedSales: number;
     pendingSales: number;
     pendingAmount: number;
     averagePendingHours: number;
@@ -318,11 +316,11 @@ export interface AdminStatisticsOverview {
   classes: {
     classes: number;
     bookings: number;
-    completedProxy: number;
+    completedReservations: number;
     attended: number;
     noShow: number;
     cancelled: number;
-    inferredCapacity: number;
+    calculatedCapacity: number;
     occupancy: number;
     cancellationRate: number;
     fullClasses: number;
@@ -345,12 +343,11 @@ export interface AdminStatisticsOverview {
     period: string;
     sales: number;
     revenue: number;
-    estimatedSales: number;
   }>;
   alerts: Record<string, any>;
   dataQuality: {
-    level: 'exact' | 'estimated';
-    estimatedSales: number;
+    level: 'exact';
+    excludedEstimatedSales: number;
     definition: string;
   };
 }

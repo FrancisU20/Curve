@@ -12,7 +12,7 @@ Este AsciiDoc es la fuente narrativa formal. `resumen_tecnico_curve.html` y
 `resumen_tecnico_curve.pdf` son derivados y no deben editarse manualmente. La línea
 base fue contrastada con código, configuración, manifiestos y workflows del worktree
 el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron el
-2026-08-31. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
+2026-09-01. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
 de la auditoría de duplicidad se registran en
 link:matrices/trazabilidad_documental.adoc[trazabilidad documental].
 
@@ -87,7 +87,8 @@ Los flujos principales son:
 * cancelación con liberación de cupo y devolución condicionada de crédito;
 * expiración cada 30 minutos de planes por `plan_end` y reservas por fecha/hora;
 * captura histórica de solicitud/aprobación de planes y agregación estadística por
-  periodo, con datos anteriores identificados como estimados;
+  periodo; las filas anteriores reconstruidas se identifican y excluyen de las métricas
+  comerciales;
 * marcado administrativo de asistencia/no-show con actor y fecha;
 * persistencia de ficha nutricional como JSON serializado dentro de una columna `text`.
 
@@ -144,7 +145,7 @@ está en link:modules/frontend-app.adoc[Frontend].
 Producción se despliega al hacer push a `main`; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde `dev` en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cuatro suites con doce pruebas
+Los tests Jest permiten cero tests; actualmente hay cuatro suites con catorce pruebas
 focalizadas en periodos estadísticos, guard de rol, identidad/token Cognito y convención
 de migraciones, sin cobertura integral.
 
