@@ -65,10 +65,12 @@ La pantalla estadística permite seleccionar un día, un rango de fechas para la
 semanal, un mes calendario o un año calendario. Los límites elegidos se comparten entre
 resumen, detalle, comparación y exportación. React Query solicita el resumen y solo el
 detalle de la sección activa. Expone KPIs, rankings, cohortes, distribución por cantidad
-de compras verificadas y descarga CSV por dominio; en nativo comparte el contenido
-mediante el diálogo del sistema. Las ventas históricas reconstruidas se excluyen de los
-resultados y solo se cuentan en calidad de datos. El roster invalida sus caches al marcar
-asistencia para refrescar los agregados.
+de compras registradas y descarga CSV por dominio; en nativo comparte el contenido
+mediante el diálogo del sistema. Ventas e ingresos usan la fecha de contratación de
+`users_plans` y se muestran como estimados (`I+A+C`), confirmados (`A+C`) o pendientes
+(`I`). El dashboard administrativo consume el mismo resumen mensual. La vista de clases
+separa la ocupación de lunes-viernes (`W`), sábados (`S`) y feriados (`H`, si existen).
+El roster invalida sus caches al marcar asistencia para refrescar los agregados.
 
 == Sesión y almacenamiento
 

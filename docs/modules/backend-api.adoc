@@ -109,12 +109,15 @@ link:../matrices/interfaces.adoc[interfaces].
 locks explícitos. Los CRUD restantes operan por repositorios TypeORM. Detalle en
 link:../matrices/persistencia.adoc[persistencia].
 
-La migración aditiva `CreateAdminStatisticsHistory1788236859982` crea el historial de
-ventas/eventos, amplía asistencia y agrega triggers/índices. No es un baseline: asume
-que las tablas operativas existen, por lo que el esquema productivo completo todavía no
-puede reconstruirse desde este repositorio. Hay cuatro suites Jest con catorce pruebas
-focalizadas en periodos estadísticos, autorización, identidad/token Cognito y convención
-de migraciones; no constituyen cobertura amplia de los flujos heredados.
+La migración aditiva `CreateAdminStatisticsHistory1788236859982` crea trazas de
+ventas/eventos, amplía asistencia y agrega triggers/índices. La migración correctiva
+`UseUsersPlansAsSalesSource1788282500000` elimina `is_historical_estimate` y optimiza
+consultas comerciales sobre `users_plans.created_at`. No constituyen un baseline:
+asumen que las tablas operativas existen, por lo que el esquema productivo completo
+todavía no puede reconstruirse desde este repositorio. Hay cinco suites Jest con
+dieciocho pruebas focalizadas en periodos y reglas comerciales estadísticas,
+autorización, identidad/token Cognito y convención de migraciones; no constituyen
+cobertura amplia de los flujos heredados.
 
 == Seguridad y observabilidad
 

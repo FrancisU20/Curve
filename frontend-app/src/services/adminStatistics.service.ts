@@ -1,5 +1,9 @@
 import { api } from "./api";
-import type { AdminStatisticsOverview, StatisticsQuery } from "@/types";
+import type {
+  AdminStatisticsOverview,
+  AdminStatisticsSalesSummary,
+  StatisticsQuery,
+} from "@/types";
 
 function params(query: StatisticsQuery) {
   return {
@@ -21,6 +25,9 @@ async function get<T>(path: string, query: StatisticsQuery): Promise<T> {
 export const adminStatisticsService = {
   overview: (query: StatisticsQuery): Promise<AdminStatisticsOverview> =>
     get("overview", query),
+  salesSummary: (
+    query: StatisticsQuery,
+  ): Promise<AdminStatisticsSalesSummary> => get("sales/summary", query),
   salesByPlan: (query: StatisticsQuery): Promise<any> =>
     get("sales/by-plan", query),
   salesTimeseries: (query: StatisticsQuery): Promise<any> =>

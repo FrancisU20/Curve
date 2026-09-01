@@ -23,12 +23,7 @@ import type {
 } from "@/types";
 
 type Section =
-  | "overview"
-  | "sales"
-  | "plans"
-  | "classes"
-  | "clients"
-  | "alerts";
+  "overview" | "sales" | "plans" | "classes" | "clients" | "alerts";
 
 const PERIODS: Array<{ value: AdminStatisticsGranularity; label: string }> = [
   { value: "day", label: "Día" },
@@ -57,7 +52,6 @@ const ALERT_LABELS: Record<string, string> = {
 };
 
 const QUALITY_LABELS: Record<string, string> = {
-  excludedEstimatedSales: "Registros históricos estimados excluidos",
   activeExpired: "Planes activos vencidos actualmente",
   overconsumedPlans: "Planes con sobreconsumo actualmente",
   negativeAvailability: "Clases con cupos negativos actualmente",
@@ -259,10 +253,14 @@ function ProgressRow({
 
 function MiniBars({
   series,
+  revenueKey = "estimatedRevenue",
 }: {
   series: AdminStatisticsOverview["salesSeries"];
+  revenueKey?: "estimatedRevenue" | "confirmedRevenue";
 }) {
-  const max = Math.max(1, ...series.map((item) => item.revenue));
+  const value = (item: AdminStatisticsOverview["salesSeries"][number]) =>
+    Number(item[revenueKey] ?? 0);
+  const max = Math.max(1, ...series.map(value));
   if (!series.length) {
     return (
       <CustomText size="sm" color="grey100" align="center">
@@ -279,14 +277,14 @@ function MiniBars({
       {series.map((item) => (
         <View key={item.period} style={styles.barItem}>
           <CustomText size="xs" weight="semibold" color="brown200">
-            {money(item.revenue)}
+            {money(value(item))}
           </CustomText>
           <View style={styles.barTrack}>
             <View
               style={[
                 styles.barFill,
                 {
-                  height: `${Math.max(6, (item.revenue / max) * 100)}%` as any,
+                  height: `${Math.max(6, (value(item) / max) * 100)}%` as any,
                 },
               ]}
             />
@@ -467,30 +465,42 @@ export default function AdminStatisticsPage() {
 
   const renderOverview = () => {
     if (!data) return null;
-    const revenueChange = data.sales.comparison?.revenue.percentage;
-    const salesChange = data.sales.comparison?.sales.percentage;
+    const estimatedRevenueChange = data.sales.comparison?.revenue.percentage;
+    const estimatedSalesChange = data.sales.comparison?.sales.percentage;
+    const confirmedRevenueChange =
+      data.sales.comparison?.confirmedRevenue.percentage;
+    const confirmedSalesChange =
+      data.sales.comparison?.confirmedSales.percentage;
     return (
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Ingresos"
-            value={money(data.sales.totalRevenue)}
+            label="Ingresos estimados"
+            value={money(data.sales.estimatedRevenue)}
             icon="cash-outline"
             color={colors.green200}
-            comparison={revenueChange}
+            comparison={estimatedRevenueChange}
           />
           <Card
-            label="Ventas"
-            value={data.sales.totalSales}
+            label="Ingresos confirmados"
+            value={money(data.sales.confirmedRevenue)}
+            icon="checkmark-circle-outline"
+            color={colors.green200}
+            comparison={confirmedRevenueChange}
+          />
+          <Card
+            label="Ventas estimadas"
+            value={data.sales.estimatedSales}
             icon="bag-check-outline"
             color={colors.blue200}
-            comparison={salesChange}
+            comparison={estimatedSalesChange}
           />
           <Card
-            label="Planes activos hoy"
-            value={data.memberships.currentActive}
+            label="Ventas confirmadas"
+            value={data.sales.confirmedSales}
             icon="card-outline"
             color={colors.gold100}
+            comparison={confirmedSalesChange}
           />
           <Card
             label="Ocupación"
@@ -505,29 +515,29 @@ export default function AdminStatisticsPage() {
             color={colors.brown200}
           />
           <Card
-            label="Solicitudes pendientes"
-            value={data.sales.pendingSales}
+            label="Tasa de confirmación"
+            value={`${data.sales.confirmationRate}%`}
             icon="time-outline"
             color={colors.orange300}
           />
         </View>
 
-        <Panel title="Evolución de ventas" icon="analytics-outline">
+        <Panel title="Evolución de ingresos estimados" icon="analytics-outline">
           <MiniBars series={data.salesSeries} />
         </Panel>
 
         <View style={styles.columns}>
           <View style={styles.column}>
-            <Panel title="Planes más vendidos" icon="trophy-outline">
+            <Panel title="Planes estimados y confirmados" icon="trophy-outline">
               {data.topPlans.length ? (
                 data.topPlans.map((plan: any) => (
                   <ProgressRow
                     key={`${plan.planId}-${plan.planName}`}
                     title={plan.planName}
-                    subtitle={`${plan.sales} ventas · ${plan.share}%`}
-                    value={plan.revenue}
-                    maximum={data.topPlans[0]?.revenue || 1}
-                    trailing={money(plan.revenue)}
+                    subtitle={`${plan.estimatedSales} estimados · ${plan.confirmedSales} confirmados`}
+                    value={plan.estimatedRevenue}
+                    maximum={data.topPlans[0]?.estimatedRevenue || 1}
+                    trailing={money(plan.estimatedRevenue)}
                   />
                 ))
               ) : (
@@ -566,32 +576,47 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Ticket promedio"
-            value={money(data?.sales.averageTicket ?? 0)}
+            label="Ingresos estimados"
+            value={money(data?.sales.estimatedRevenue ?? 0)}
             icon="receipt-outline"
             color={colors.blue200}
           />
           <Card
-            label="Ingresos verificados"
-            value={money(data?.sales.exactRevenue ?? 0)}
+            label="Ingresos confirmados"
+            value={money(data?.sales.confirmedRevenue ?? 0)}
             icon="checkmark-circle-outline"
             color={colors.green200}
           />
           <Card
-            label="Ventas verificadas"
-            value={data?.sales.totalSales ?? 0}
+            label="Ventas estimadas"
+            value={data?.sales.estimatedSales ?? 0}
             icon="shield-checkmark-outline"
             color={colors.green200}
           />
           <Card
-            label="Monto solicitado pendiente"
-            value={money(data?.sales.pendingAmount ?? 0)}
+            label="Ventas confirmadas"
+            value={data?.sales.confirmedSales ?? 0}
             icon="hourglass-outline"
             color={colors.gold100}
           />
+          <Card
+            label="Pendientes de confirmar"
+            value={data?.sales.pendingSales ?? 0}
+            icon="hourglass-outline"
+            color={colors.orange300}
+          />
+          <Card
+            label="Tasa de confirmación"
+            value={`${data?.sales.confirmationRate ?? 0}%`}
+            icon="analytics-outline"
+            color={colors.purple200}
+          />
         </View>
-        <Panel title="Ingresos por periodo" icon="bar-chart-outline">
+        <Panel title="Ingresos estimados por periodo" icon="bar-chart-outline">
           <MiniBars series={series} />
+        </Panel>
+        <Panel title="Ingresos confirmados por periodo" icon="checkmark-circle-outline">
+          <MiniBars series={series} revenueKey="confirmedRevenue" />
         </Panel>
         <Panel title="Ventas por plan" icon="card-outline">
           {plans.length ? (
@@ -599,10 +624,10 @@ export default function AdminStatisticsPage() {
               <ProgressRow
                 key={`${plan.planId}-${plan.planName}`}
                 title={plan.planName}
-                subtitle={`${plan.sales} ventas verificadas · ${plan.share}% del total`}
-                value={plan.revenue}
-                maximum={plans[0]?.revenue || 1}
-                trailing={money(plan.revenue)}
+                subtitle={`${plan.estimatedSales} estimadas · ${plan.confirmedSales} confirmadas · ${plan.pendingSales} pendientes`}
+                value={plan.estimatedRevenue}
+                maximum={plans[0]?.estimatedRevenue || 1}
+                trailing={`${money(plan.estimatedRevenue)} / ${money(plan.confirmedRevenue)}`}
                 color={colors.green200}
               />
             ))
@@ -621,21 +646,21 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Planes activos hoy"
-            value={data?.memberships.currentActive ?? 0}
+            label="Planes estimados"
+            value={data?.memberships.estimated ?? 0}
             icon="checkmark-done-outline"
             color={colors.green200}
           />
           <Card
-            label="Planes pendientes hoy"
-            value={data?.memberships.currentPending ?? 0}
+            label="Planes confirmados"
+            value={data?.memberships.confirmed ?? 0}
             icon="hourglass-outline"
             color={colors.orange300}
           />
           <Card
-            label="Vencen en 7 días"
-            value={data?.memberships.expiringIn7Days ?? 0}
-            icon="alarm-outline"
+            label="Pendientes de confirmar"
+            value={data?.memberships.pending ?? 0}
+            icon="checkmark-circle-outline"
             color={colors.red300}
           />
           <Card
@@ -682,7 +707,33 @@ export default function AdminStatisticsPage() {
 
   const renderClasses = () => {
     const classes = detail?.ranking?.classes ?? [];
-    const schedules = detail?.occupancy?.schedules ?? [];
+    const weekdaySchedules = detail?.occupancy?.weekdaySchedules ?? [];
+    const saturdaySchedules = detail?.occupancy?.saturdaySchedules ?? [];
+    const holidaySchedules = detail?.occupancy?.holidaySchedules ?? [];
+    const scheduleGroups = [
+      {
+        key: "weekday",
+        title: "Ocupación por horario · lunes a viernes",
+        schedules: weekdaySchedules,
+        color: colors.purple200,
+      },
+      {
+        key: "saturday",
+        title: "Ocupación por horario · sábados",
+        schedules: saturdaySchedules,
+        color: colors.gold100,
+      },
+      ...(holidaySchedules.length
+        ? [
+            {
+              key: "holiday",
+              title: "Ocupación por horario · feriados",
+              schedules: holidaySchedules,
+              color: colors.orange300,
+            },
+          ]
+        : []),
+    ];
     return (
       <>
         <View style={styles.kpiGrid}>
@@ -740,23 +791,25 @@ export default function AdminStatisticsPage() {
             <Empty />
           )}
         </Panel>
-        <Panel title="Ocupación por horario" icon="time-outline">
-          {schedules.length ? (
-            schedules.map((item: any) => (
-              <ProgressRow
-                key={item.scheduleId}
-                title={`${String(item.startHour).slice(0, 5)} — ${String(item.endHour).slice(0, 5)}`}
-                subtitle={`${item.classes} clases · ${item.booked}/${item.capacity} cupos`}
-                value={item.occupancy}
-                maximum={100}
-                trailing={`${item.occupancy}%`}
-                color={colors.purple200}
-              />
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
+        {scheduleGroups.map((group) => (
+          <Panel key={group.key} title={group.title} icon="time-outline">
+            {group.schedules.length ? (
+              group.schedules.map((item: any) => (
+                <ProgressRow
+                  key={item.scheduleId}
+                  title={`${String(item.startHour).slice(0, 5)} — ${String(item.endHour).slice(0, 5)}`}
+                  subtitle={`${item.classes} clases · ${item.booked}/${item.capacity} cupos`}
+                  value={item.occupancy}
+                  maximum={100}
+                  trailing={`${item.occupancy}%`}
+                  color={group.color}
+                />
+              ))
+            ) : (
+              <Empty />
+            )}
+          </Panel>
+        ))}
       </>
     );
   };
@@ -770,7 +823,7 @@ export default function AdminStatisticsPage() {
       <>
         <View style={styles.kpiGrid}>
           <Card
-            label="Clientas registradas totales"
+            label="Clientas acumuladas al cierre"
             value={data?.clients.totalClients ?? 0}
             icon="people-outline"
             color={colors.brown200}
@@ -782,9 +835,9 @@ export default function AdminStatisticsPage() {
             color={colors.gold100}
           />
           <Card
-            label="Con plan activo hoy"
-            value={data?.clients.clientsWithActivePlan ?? 0}
-            icon="card-outline"
+            label="Nuevas clientas"
+            value={data?.clients.newClients ?? 0}
+            icon="person-add-outline"
             color={colors.blue200}
           />
           <Card
@@ -833,7 +886,7 @@ export default function AdminStatisticsPage() {
           )}
         </Panel>
         <Panel
-          title="Distribución por compras verificadas"
+          title="Distribución por compras registradas"
           icon="pie-chart-outline"
         >
           {segments.length ? (
@@ -987,7 +1040,7 @@ export default function AdminStatisticsPage() {
                 color={colors.white100}
               />
               <CustomText size="xs" weight="semibold" color="white100">
-                Solo datos verificados
+                Ventas por fecha de contratación
               </CustomText>
             </View>
           )}

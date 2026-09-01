@@ -7,8 +7,8 @@ export interface StandardResponse<T> {
 }
 // ─── User ────────────────────────────────────────────────────────────────────
 
-export type UserRole = 'client' | 'admin';
-export type UserStatus = 'active' | 'inactive';
+export type UserRole = "client" | "admin";
+export type UserStatus = "active" | "inactive";
 
 export interface User {
   id: string;
@@ -32,24 +32,23 @@ export interface LoginRequest {
 }
 
 export interface NewPasswordChallenge {
-  challengeName: 'NEW_PASSWORD_REQUIRED';
+  challengeName: "NEW_PASSWORD_REQUIRED";
   session: string;
   email: string;
   smsSent?: boolean;
 }
 
 export interface ForgotPasswordResponse {
-  channel: 'email' | 'sms';
+  channel: "email" | "sms";
   maskedPhone?: string;
 }
 
 export type ForgotPasswordRequest =
-  | { channel: 'email'; email: string }
-  | { channel: 'sms'; phone: string };
+  { channel: "email"; email: string } | { channel: "sms"; phone: string };
 
 export type ConfirmForgotPasswordRequest =
-  | { channel: 'email'; email: string; code: string; newPassword: string }
-  | { channel: 'sms'; phone: string; code: string; newPassword: string };
+  | { channel: "email"; email: string; code: string; newPassword: string }
+  | { channel: "sms"; phone: string; code: string; newPassword: string };
 
 export interface LoginSuccessResponse extends User {
   accessToken: string;
@@ -59,8 +58,10 @@ export interface LoginSuccessResponse extends User {
 // Login returns either the User (with token) or a password-change challenge
 export type LoginResponse = LoginSuccessResponse | NewPasswordChallenge;
 
-export function isNewPasswordChallenge(r: LoginResponse): r is NewPasswordChallenge {
-  return (r as NewPasswordChallenge).challengeName === 'NEW_PASSWORD_REQUIRED';
+export function isNewPasswordChallenge(
+  r: LoginResponse,
+): r is NewPasswordChallenge {
+  return (r as NewPasswordChallenge).challengeName === "NEW_PASSWORD_REQUIRED";
 }
 
 export interface UserRegisterRequest {
@@ -113,7 +114,7 @@ export interface Plan {
 // ─── User Plan ───────────────────────────────────────────────────────────────
 
 // Single-char status codes used by the backend (bpchar(1))
-export type UserPlanStatus  = 'A' | 'I' | 'C';  // A=active, I=inactive/pending, C=completed
+export type UserPlanStatus = "A" | "I" | "C"; // A=active, I=inactive/pending, C=completed
 
 export interface UserPlan {
   id: string;
@@ -156,7 +157,7 @@ export interface ClassModel {
 
 // ─── User Class ──────────────────────────────────────────────────────────────
 
-export type UserClassStatus = 'A' | 'C' | 'X';  // A=booked, C=completed, X=cancelled
+export type UserClassStatus = "A" | "C" | "X"; // A=booked, C=completed, X=cancelled
 
 export interface UserClass {
   id: string;
@@ -165,7 +166,7 @@ export interface UserClass {
   status: UserClassStatus;
   user: User;
   classModel: ClassModel;
-  attendanceStatus?: 'UNKNOWN' | 'ATTENDED' | 'NO_SHOW';
+  attendanceStatus?: "UNKNOWN" | "ATTENDED" | "NO_SHOW";
   attendanceMarkedAt?: string | null;
 }
 
@@ -260,14 +261,14 @@ export interface AdminMonthlyData {
   newUsers: number;
 }
 
-export type AdminStatisticsGranularity = 'day' | 'week' | 'month' | 'year';
+export type AdminStatisticsGranularity = "day" | "week" | "month" | "year";
 
 export interface StatisticsQuery {
   granularity: AdminStatisticsGranularity;
   from?: string;
   to?: string;
   compare?: boolean;
-  domain?: 'sales' | 'plans' | 'classes' | 'clients';
+  domain?: "sales" | "plans" | "classes" | "clients";
 }
 
 export interface StatisticsPeriod {
@@ -291,27 +292,32 @@ export interface AdminStatisticsOverview {
   sales: {
     totalRevenue: number;
     totalSales: number;
+    estimatedRevenue: number;
+    confirmedRevenue: number;
+    pendingRevenue: number;
+    estimatedSales: number;
+    confirmedSales: number;
     averageTicket: number;
-    exactRevenue: number;
-    excludedEstimatedSales: number;
+    confirmedAverageTicket: number;
+    confirmationRate: number;
     pendingSales: number;
     pendingAmount: number;
     averagePendingHours: number;
     comparison: {
       revenue: StatisticsComparisonValue;
       sales: StatisticsComparisonValue;
+      confirmedRevenue: StatisticsComparisonValue;
+      confirmedSales: StatisticsComparisonValue;
     } | null;
   };
   memberships: {
     created: number;
+    estimated: number;
+    confirmed: number;
     active: number;
     pending: number;
     completed: number;
     consumedClasses: number;
-    currentActive: number;
-    currentPending: number;
-    expiringIn7Days: number;
-    activePastEnd: number;
   };
   classes: {
     classes: number;
@@ -331,7 +337,6 @@ export interface AdminStatisticsOverview {
     totalClients: number;
     newClients: number;
     buyingClients: number;
-    clientsWithActivePlan: number;
     clientsWithNutrition: number;
     nutritionAdoption: number;
     profilePhotoCompletion: number;
@@ -343,11 +348,40 @@ export interface AdminStatisticsOverview {
     period: string;
     sales: number;
     revenue: number;
+    estimatedSales: number;
+    confirmedSales: number;
+    pendingSales: number;
+    estimatedRevenue: number;
+    confirmedRevenue: number;
+    pendingRevenue: number;
   }>;
   alerts: Record<string, any>;
   dataQuality: {
-    level: 'exact';
-    excludedEstimatedSales: number;
+    level: "exact";
     definition: string;
   };
+}
+
+export interface AdminStatisticsSalesSummary {
+  period: StatisticsPeriod;
+    totalRevenue: number;
+    totalSales: number;
+    estimatedRevenue: number;
+    confirmedRevenue: number;
+    pendingRevenue: number;
+    estimatedSales: number;
+    confirmedSales: number;
+    averageTicket: number;
+    confirmedAverageTicket: number;
+    confirmationRate: number;
+  pendingSales: number;
+  pendingAmount: number;
+  averagePendingHours: number;
+  comparison: {
+    revenue: StatisticsComparisonValue;
+    sales: StatisticsComparisonValue;
+    confirmedRevenue: StatisticsComparisonValue;
+    confirmedSales: StatisticsComparisonValue;
+  } | null;
+  dataQuality: string;
 }

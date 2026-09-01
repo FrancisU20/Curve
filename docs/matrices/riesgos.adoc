@@ -65,7 +65,7 @@ define cuándo eliminar cada fila.
 
 |R12 |Medio
 |La cobertura automatizada es muy reducida y CI acepta cero tests.
-|Solo catorce pruebas cubren periodos estadísticos, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
+|Solo dieciocho pruebas cubren periodos y reglas comerciales estadísticas, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
 |Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
 
 |R13 |Medio
@@ -84,7 +84,7 @@ define cuándo eliminar cada fila.
 |Restringir delete o unificar semántica con pruebas transaccionales.
 
 |R16 |Medio
-|Ventas anteriores a la migración no tienen fecha ni precio histórico verificable; el backfill solo puede estimarlos.
-|`CreateAdminStatisticsHistory1788236859982` usa `plans.base_price` y `users_plans.updated_at` actuales y marca `is_historical_estimate=true`.
-|El módulo ya excluye esas filas de métricas y exportaciones. Para ampliar la cobertura histórica, reconciliar con una fuente externa verificable; nunca promover el backfill estimado a contabilidad exacta.
+|El ingreso de un periodo puede cambiar si se edita el precio del catálogo o se reasigna el plan de una compra anterior.
+|La regla comercial vigente suma `plans.base_price` mediante la FK actual de cada `users_plans`; ambos valores son editables y no existe un precio inmutable en esa tabla.
+|Si negocio requiere cierre contable inmutable, versionar precio por compra y definir desde qué fecha aplica; mientras tanto, presentar el resultado como valor de las contrataciones según el catálogo asociado vigente.
 |===

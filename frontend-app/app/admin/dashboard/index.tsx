@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { userPlanService } from '@/services/userPlan.service';
 import { userClassService } from '@/services/userClass.service';
 import { classService } from '@/services/class.service';
+import { adminStatisticsService } from '@/services/adminStatistics.service';
 import { performLogout } from '@/utils/logout';
 import type { ClassModel, UserPlan } from '@/types';
 
@@ -40,39 +41,33 @@ function fmtClassDate(dateStr: string): string {
   return d.toLocaleDateString('es-EC', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/**
- * Returns { start, end } as UTC Date objects representing
- * the current calendar month in Ecuador time (UTC-5).
- *
- * Ecuador 1st 00:00 = UTC 1st 05:00
- * Ecuador last day 23:59 = UTC next-month 1st 04:59
- */
-function getEcuadorMonthBounds(): { start: Date; end: Date; label: string } {
-  const ECUADOR_OFFSET_MS = 5 * 60 * 60 * 1000; // UTC-5 → add to UTC to get Ecuador
-  // Current instant expressed in Ecuador local time
-  const ecuadorNow   = new Date(Date.now() - ECUADOR_OFFSET_MS);
-  const year         = ecuadorNow.getUTCFullYear();
-  const month        = ecuadorNow.getUTCMonth();          // 0-based
+/** Returns the inclusive current calendar-month dates in Ecuador time (UTC-5). */
+function getEcuadorMonthBounds(): { from: string; to: string; label: string } {
+  const ECUADOR_OFFSET_MS = 5 * 60 * 60 * 1000;
+  const ecuadorNow = new Date(Date.now() - ECUADOR_OFFSET_MS);
+  const year = ecuadorNow.getUTCFullYear();
+  const month = ecuadorNow.getUTCMonth();
 
-  // 00:00 Ecuador on the 1st = 05:00 UTC on the 1st
-  const start = new Date(Date.UTC(year, month,     1, 5, 0, 0, 0));
-  // 00:00 Ecuador on the 1st of next month = 05:00 UTC on that date
-  const end   = new Date(Date.UTC(year, month + 1, 1, 5, 0, 0, 0));
+  const from = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const to = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 
   const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
                        'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const label = `${MONTH_NAMES[month]} ${year}`;
 
-  return { start, end, label };
+  return { from, to, label };
 }
 
 // ─── HeroHeader ───────────────────────────────────────────────────────────────
 
 function HeroHeader({
-  adminName, revenue, monthLabel, active, pending, onLogout,
+  adminName, estimatedRevenue, confirmedRevenue, monthLabel,
+  confirmedSales, pendingSales, onLogout,
 }: {
-  adminName: string; revenue: number; monthLabel: string;
-  active: number; pending: number; onLogout: () => void;
+  adminName: string; estimatedRevenue: number; confirmedRevenue: number;
+  monthLabel: string; confirmedSales: number; pendingSales: number;
+  onLogout: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -96,23 +91,23 @@ function HeroHeader({
       <View style={hero.revenueCard}>
         <View style={{ flex: 1, gap: rh(4) }}>
           <CustomText size="xs" style={{ color: colors.beige200, letterSpacing: 1 }}>
-            INGRESOS — {monthLabel.toUpperCase()}
+            INGRESOS ESTIMADOS — {monthLabel.toUpperCase()}
           </CustomText>
           <CustomText size="3xl" weight="bold" style={{ color: colors.white100 }}>
-            ${revenue.toFixed(2)}
+            ${estimatedRevenue.toFixed(2)}
           </CustomText>
         </View>
         <View style={hero.pillCol}>
           <View style={[hero.pill, { backgroundColor: colors.green200 + '25' }]}>
             <View style={[hero.dot, { backgroundColor: colors.green200 }]} />
             <CustomText size="xs" weight="semibold" style={{ color: colors.green200 }}>
-              {active} activos
+              {confirmedSales} confirmadas · ${confirmedRevenue.toFixed(2)}
             </CustomText>
           </View>
           <View style={[hero.pill, { backgroundColor: colors.orange300 + '25' }]}>
             <View style={[hero.dot, { backgroundColor: colors.orange300 }]} />
             <CustomText size="xs" weight="semibold" style={{ color: colors.orange300 }}>
-              {pending} pendientes
+              {pendingSales} pendientes de confirmar
             </CustomText>
           </View>
         </View>
@@ -362,6 +357,7 @@ export default function AdminDashboardPage() {
   const { width, isTablet } = useResponsive();
   const maxW = Math.min(width, 860);
   const now  = new Date();
+  const { from: monthFrom, to: monthTo, label: monthLabel } = getEcuadorMonthBounds();
 
   const { data: allPlans = [], isLoading: plansLoading, isError: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ['adminPlans'],
@@ -381,27 +377,28 @@ export default function AdminDashboardPage() {
     staleTime: 30 * 1000,
   });
 
-  const isLoading = plansLoading || userClassesLoading || classModelsLoading;
-  const hasError  = plansError || userClassesError || classModelsError;
+  const { data: monthlySales, isLoading: salesLoading, isError: salesError, refetch: refetchSales } = useQuery({
+    queryKey: ['adminMonthlySales', monthFrom, monthTo],
+    queryFn: () => adminStatisticsService.salesSummary({
+      granularity: 'month',
+      from: monthFrom,
+      to: monthTo,
+      compare: false,
+    }),
+    staleTime: 30 * 1000,
+  });
+
+  const isLoading = plansLoading || userClassesLoading || classModelsLoading || salesLoading;
+  const hasError  = plansError || userClassesError || classModelsError || salesError;
 
   const handleRetry = () => {
     refetchPlans();
     refetchUserClasses();
     refetchClassModels();
+    refetchSales();
   };
 
   const activePlans  = allPlans.filter((p) => p.status === 'A');
-  const pendingPlans = allPlans.filter((p) => p.status === 'I');
-
-  // Revenue = plans activated/completed this month in Ecuador time (UTC-5)
-  const { start: monthStart, end: monthEnd, label: monthLabel } = getEcuadorMonthBounds();
-  const monthRevenue = allPlans
-    .filter((p) => {
-      if (p.status !== 'A' && p.status !== 'C') return false;
-      const d = new Date(p.planStart);
-      return d >= monthStart && d < monthEnd;
-    })
-    .reduce((acc, p) => acc + p.plan.basePrice, 0);
 
   // Count booked spots per ClassModel (exclude cancelled)
   const bookedByClass = allUserClasses.reduce<Record<string, number>>((acc, uc) => {
@@ -413,8 +410,8 @@ export default function AdminDashboardPage() {
 
   const bookedTotal = allUserClasses.filter((c) => {
     if (c.status === 'X') return false;
-    const classDate = new Date((c.classModel?.classDate ?? '').slice(0, 10) + 'T00:00:00');
-    return classDate >= monthStart && classDate < monthEnd;
+    const classDate = (c.classModel?.classDate ?? '').slice(0, 10);
+    return classDate >= monthFrom && classDate <= monthTo;
   }).length;
   const todayStr    = toLocalDate(now);
   const todayCount  = allClassModels.filter(
@@ -443,10 +440,11 @@ export default function AdminDashboardPage() {
       <View style={styles.root}>
         <HeroHeader
           adminName={user?.name ?? 'Admin'}
-          revenue={0}
+          estimatedRevenue={0}
+          confirmedRevenue={0}
           monthLabel={monthLabel}
-          active={0}
-          pending={0}
+          confirmedSales={0}
+          pendingSales={0}
           onLogout={handleLogout}
         />
         <View style={styles.errorContainer}>
@@ -469,10 +467,11 @@ export default function AdminDashboardPage() {
     <View style={styles.root}>
       <HeroHeader
         adminName={user?.name ?? 'Admin'}
-        revenue={monthRevenue}
+        estimatedRevenue={monthlySales?.estimatedRevenue ?? 0}
+        confirmedRevenue={monthlySales?.confirmedRevenue ?? 0}
         monthLabel={monthLabel}
-        active={activePlans.length}
-        pending={pendingPlans.length}
+        confirmedSales={monthlySales?.confirmedSales ?? 0}
+        pendingSales={monthlySales?.pendingSales ?? 0}
         onLogout={handleLogout}
       />
 
@@ -491,14 +490,14 @@ export default function AdminDashboardPage() {
           {/* Metrics grid */}
           <View style={styles.metricsGrid}>
             <MetricCard
-              label="Planes activos"
-              value={activePlans.length}
+              label="Planes estimados del mes"
+              value={monthlySales?.estimatedSales ?? 0}
               icon="checkmark-circle-outline"
               color={colors.green200}
             />
             <MetricCard
-              label="Pendientes"
-              value={pendingPlans.length}
+              label="Planes confirmados del mes"
+              value={monthlySales?.confirmedSales ?? 0}
               icon="time-outline"
               color={colors.orange300}
             />

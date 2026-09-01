@@ -26,13 +26,14 @@ Reservar incrementa `scheduledClasses`; al alcanzar `classesCount`, el plan camb
 `C`. Cada 30 minutos, expiración también cambia a `C` los planes `A` cuyo `plan_end` sea
 anterior al día local calculado. No hay pasarela, conciliación o notificación automática.
 
-El historial analítico separa la solicitud de la aprobación y conserva snapshots de
-plan/precio. Las filas anteriores a la migración se reconstruyen con el estado, precio
-y `updated_at` disponibles y se identifican como estimadas. Las solicitudes creadas
-después conservan snapshot exacto; una fila importada sigue estimada aunque se apruebe
-más tarde. Todas las métricas comerciales y exportaciones excluyen esas filas; el
-endpoint de calidad solo informa cuántas fueron omitidas en el periodo. Incluso los
-snapshots verificables representan aprobación administrativa, no conciliación contable.
+Para estadísticas comerciales, cada fila de `users_plans` es una venta estimada en
+`created_at`. Las ventas y planes confirmados son los estados `A` y `C`; un plan `C`
+conserva su confirmación aunque ya haya terminado. `I` permanece pendiente. Los ingresos
+estimados y confirmados suman `plans.base_price` sobre esos conjuntos. El registro de
+una cuenta no constituye por sí mismo un alta de clienta: la primera fila de `users_plans` define
+su fecha de captación y su cohorte, por lo que solo aparece una vez como nueva. Las
+tablas `membership_sales` y `users_plan_events` permanecen como trazas auxiliares y no
+alimentan los KPIs comerciales.
 
 == Clases y reservas
 
@@ -49,21 +50,26 @@ fecha y usuario administrador. La asistencia marcada es la fuente exacta para nu
 mediciones. En registros anteriores, el estado `C` solo se informa como proxy de clase
 finalizada, no como prueba de presencia.
 
+La ocupación por horario se divide por la categoría persistida en `schedules`: `W`
+corresponde a lunes-viernes, `S` a sábados y `H` a feriados. Los horarios de cada grupo
+se consultan y ordenan por hora; no existe una cantidad de turnos codificada.
+
 == Estadísticas administrativas
 
 El módulo calcula por día seleccionado, rango semanal, mes calendario o año calendario,
 con zona `America/Guayaquil`. Compara con el día anterior, el rango semanal previo de
 igual duración, el mes calendario anterior o el año calendario anterior.
-Incluye ingresos/ventas/ticket, participación y ranking de planes,
+Incluye ingresos/ventas/planes estimados, confirmados y pendientes, ticket,
+participación y ranking de planes,
 altas/estados/uso/renovación de membresías, reservas/asistencia/no-show/ocupación de
 clases, actividad/retención/cohortes de clientas, alertas operativas y calidad de datos.
 Las consultas son agregaciones PostgreSQL de solo lectura, salvo el marcado explícito
 de asistencia.
 
-No existe un score inferido de fidelidad. El ranking ordena hechos verificables del
+No existe un score inferido de fidelidad. El ranking ordena hechos registrados del
 periodo: compras, asistencias marcadas, reservas, ingresos y, como último desempate,
 menor cantidad de cancelaciones. La distribución de clientas utiliza conteos explícitos
-de cero, una, dos o tres o más compras verificadas.
+de cero, una, dos o tres o más compras registradas.
 
 == Nutrición
 

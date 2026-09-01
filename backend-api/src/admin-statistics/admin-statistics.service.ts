@@ -37,24 +37,19 @@ export class AdminStatisticsService {
     const [row] = await this.dataSource.query(
       `
         SELECT
-          COUNT(*) FILTER (
-            WHERE status = 'APPROVED' AND is_historical_estimate = false
-          )::int AS "totalSales",
-          COALESCE(SUM(net_amount) FILTER (
-            WHERE status = 'APPROVED' AND is_historical_estimate = false
-          ), 0) AS "totalRevenue",
-          COALESCE(AVG(net_amount) FILTER (
-            WHERE status = 'APPROVED' AND is_historical_estimate = false
-          ), 0) AS "averageTicket",
-          COALESCE(SUM(net_amount) FILTER (
-            WHERE status = 'APPROVED' AND is_historical_estimate = false
-          ), 0) AS "exactRevenue",
-          COUNT(*) FILTER (
-            WHERE status = 'APPROVED' AND is_historical_estimate = true
-          )::int AS "excludedEstimatedSales"
-        FROM membership_sales
-        WHERE status = 'APPROVED'
-          AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
+          COUNT(*)::int AS "estimatedSales",
+          COUNT(*) FILTER (WHERE up.status IN ('A', 'C'))::int AS "confirmedSales",
+          COUNT(*) FILTER (WHERE up.status = 'I')::int AS "pendingSales",
+          COALESCE(SUM(p.base_price), 0) AS "estimatedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status IN ('A', 'C')), 0) AS "confirmedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status = 'I'), 0) AS "pendingRevenue",
+          COALESCE(AVG(p.base_price), 0) AS "averageTicket",
+          COALESCE(AVG(p.base_price) FILTER (WHERE up.status IN ('A', 'C')), 0) AS "confirmedAverageTicket",
+          COALESCE(AVG(EXTRACT(EPOCH FROM (now() - up.created_at)) / 3600)
+            FILTER (WHERE up.status = 'I'), 0) AS "averagePendingHours"
+        FROM users_plans up
+        JOIN plans p ON p.id = up.plan_id
+        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
       `,
       [from, to],
@@ -99,9 +94,8 @@ export class AdminStatisticsService {
       alerts,
       dataQuality: {
         level: 'exact',
-        excludedEstimatedSales: sales.excludedEstimatedSales,
         definition:
-          'Las métricas comerciales excluyen las filas históricas reconstruidas. Solo contabilizan ventas aprobadas con snapshot verificable.',
+          'Las ventas estimadas incluyen todas las contrataciones del periodo. Las confirmadas incluyen estados A y C; I permanece pendiente. El ingreso usa el precio del plan asociado.',
       },
     });
   }
@@ -111,48 +105,68 @@ export class AdminStatisticsService {
     const previous = period.compare
       ? await this.salesAggregate(period.previousFrom, period.previousTo)
       : {};
-    const [pending] = await this.dataSource.query(
-      `
-        SELECT
-          COUNT(*)::int AS "pendingSales",
-          COALESCE(SUM(net_amount), 0) AS "pendingAmount",
-          COALESCE(AVG(EXTRACT(EPOCH FROM (now() - requested_at)) / 3600), 0) AS "averagePendingHours"
-        FROM membership_sales
-        WHERE status = 'REQUESTED'
-          AND is_historical_estimate = false
-          AND (requested_at AT TIME ZONE 'America/Guayaquil')::date
-              BETWEEN $1::date AND $2::date
-      `,
-      [period.from, period.to],
-    );
-
-    const totalRevenue = this.number(current.totalRevenue);
-    const previousRevenue = this.number(previous.totalRevenue);
-    const totalSales = this.number(current.totalSales);
-    const previousSales = this.number(previous.totalSales);
+    const estimatedRevenue = this.number(current.estimatedRevenue);
+    const confirmedRevenue = this.number(current.confirmedRevenue);
+    const estimatedSales = this.number(current.estimatedSales);
+    const confirmedSales = this.number(current.confirmedSales);
+    const previousEstimatedRevenue = this.number(previous.estimatedRevenue);
+    const previousConfirmedRevenue = this.number(previous.confirmedRevenue);
+    const previousEstimatedSales = this.number(previous.estimatedSales);
+    const previousConfirmedSales = this.number(previous.confirmedSales);
 
     return {
-      totalRevenue,
-      totalSales,
+      totalRevenue: estimatedRevenue,
+      totalSales: estimatedSales,
+      estimatedRevenue,
+      confirmedRevenue,
+      pendingRevenue: this.number(current.pendingRevenue),
+      estimatedSales,
+      confirmedSales,
+      pendingSales: this.number(current.pendingSales),
       averageTicket: Number(this.number(current.averageTicket).toFixed(2)),
-      exactRevenue: this.number(current.exactRevenue),
-      excludedEstimatedSales: this.number(current.excludedEstimatedSales),
-      pendingSales: this.number(pending.pendingSales),
-      pendingAmount: this.number(pending.pendingAmount),
+      confirmedAverageTicket: Number(
+        this.number(current.confirmedAverageTicket).toFixed(2),
+      ),
+      confirmationRate: estimatedSales
+        ? Number(((confirmedSales / estimatedSales) * 100).toFixed(2))
+        : 0,
+      pendingAmount: this.number(current.pendingRevenue),
       averagePendingHours: Number(
-        this.number(pending.averagePendingHours).toFixed(1),
+        this.number(current.averagePendingHours).toFixed(1),
       ),
       comparison: period.compare
         ? {
             revenue: {
-              previous: previousRevenue,
-              absolute: totalRevenue - previousRevenue,
-              percentage: percentageChange(totalRevenue, previousRevenue),
+              previous: previousEstimatedRevenue,
+              absolute: estimatedRevenue - previousEstimatedRevenue,
+              percentage: percentageChange(
+                estimatedRevenue,
+                previousEstimatedRevenue,
+              ),
             },
             sales: {
-              previous: previousSales,
-              absolute: totalSales - previousSales,
-              percentage: percentageChange(totalSales, previousSales),
+              previous: previousEstimatedSales,
+              absolute: estimatedSales - previousEstimatedSales,
+              percentage: percentageChange(
+                estimatedSales,
+                previousEstimatedSales,
+              ),
+            },
+            confirmedRevenue: {
+              previous: previousConfirmedRevenue,
+              absolute: confirmedRevenue - previousConfirmedRevenue,
+              percentage: percentageChange(
+                confirmedRevenue,
+                previousConfirmedRevenue,
+              ),
+            },
+            confirmedSales: {
+              previous: previousConfirmedSales,
+              absolute: confirmedSales - previousConfirmedSales,
+              percentage: percentageChange(
+                confirmedSales,
+                previousConfirmedSales,
+              ),
             },
           }
         : null,
@@ -164,7 +178,7 @@ export class AdminStatisticsService {
     return this.response('Resumen de ventas.', {
       period,
       ...(await this.buildSalesSummary(period)),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -174,14 +188,17 @@ export class AdminStatisticsService {
         SELECT
           date_trunc(
             '${period.granularity}',
-            approved_at AT TIME ZONE 'America/Guayaquil'
+            up.created_at AT TIME ZONE 'America/Guayaquil'
           )::date AS period,
-          COUNT(*)::int AS sales,
-          COALESCE(SUM(net_amount), 0) AS revenue
-        FROM membership_sales
-        WHERE status = 'APPROVED'
-          AND is_historical_estimate = false
-          AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
+          COUNT(*)::int AS "estimatedSales",
+          COUNT(*) FILTER (WHERE up.status IN ('A', 'C'))::int AS "confirmedSales",
+          COUNT(*) FILTER (WHERE up.status = 'I')::int AS "pendingSales",
+          COALESCE(SUM(p.base_price), 0) AS "estimatedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status IN ('A', 'C')), 0) AS "confirmedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status = 'I'), 0) AS "pendingRevenue"
+        FROM users_plans up
+        JOIN plans p ON p.id = up.plan_id
+        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
         GROUP BY 1
         ORDER BY 1
@@ -190,8 +207,14 @@ export class AdminStatisticsService {
     );
     return rows.map((row: Row) => ({
       period: row.period,
-      sales: this.number(row.sales),
-      revenue: this.number(row.revenue),
+      sales: this.number(row.estimatedSales),
+      revenue: this.number(row.estimatedRevenue),
+      estimatedSales: this.number(row.estimatedSales),
+      confirmedSales: this.number(row.confirmedSales),
+      pendingSales: this.number(row.pendingSales),
+      estimatedRevenue: this.number(row.estimatedRevenue),
+      confirmedRevenue: this.number(row.confirmedRevenue),
+      pendingRevenue: this.number(row.pendingRevenue),
     }));
   }
 
@@ -200,7 +223,7 @@ export class AdminStatisticsService {
     return this.response('Serie temporal de ventas.', {
       period,
       series: await this.buildSalesTimeseries(period),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -208,33 +231,42 @@ export class AdminStatisticsService {
     const rows = await this.dataSource.query(
       `
         SELECT
-          plan_id AS "planId",
-          plan_name_snapshot AS "planName",
-          COUNT(*)::int AS sales,
-          COALESCE(SUM(net_amount), 0) AS revenue,
-          COALESCE(AVG(net_amount), 0) AS "averageTicket"
-        FROM membership_sales
-        WHERE status = 'APPROVED'
-          AND is_historical_estimate = false
-          AND (approved_at AT TIME ZONE 'America/Guayaquil')::date
+          p.id AS "planId",
+          p.name AS "planName",
+          COUNT(*)::int AS "estimatedSales",
+          COUNT(*) FILTER (WHERE up.status IN ('A', 'C'))::int AS "confirmedSales",
+          COUNT(*) FILTER (WHERE up.status = 'I')::int AS "pendingSales",
+          COALESCE(SUM(p.base_price), 0) AS "estimatedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status IN ('A', 'C')), 0) AS "confirmedRevenue",
+          COALESCE(SUM(p.base_price) FILTER (WHERE up.status = 'I'), 0) AS "pendingRevenue",
+          COALESCE(AVG(p.base_price), 0) AS "averageTicket"
+        FROM users_plans up
+        JOIN plans p ON p.id = up.plan_id
+        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
-        GROUP BY plan_id, plan_name_snapshot
-        ORDER BY revenue DESC, sales DESC, plan_name_snapshot
+        GROUP BY p.id, p.name
+        ORDER BY "estimatedRevenue" DESC, "estimatedSales" DESC, p.name
       `,
       [period.from, period.to],
     );
     const total = rows.reduce(
-      (sum: number, row: Row) => sum + this.number(row.sales),
+      (sum: number, row: Row) => sum + this.number(row.estimatedSales),
       0,
     );
     return rows.map((row: Row) => ({
       planId: row.planId,
       planName: row.planName,
-      sales: this.number(row.sales),
-      revenue: this.number(row.revenue),
+      sales: this.number(row.estimatedSales),
+      revenue: this.number(row.estimatedRevenue),
+      estimatedSales: this.number(row.estimatedSales),
+      confirmedSales: this.number(row.confirmedSales),
+      pendingSales: this.number(row.pendingSales),
+      estimatedRevenue: this.number(row.estimatedRevenue),
+      confirmedRevenue: this.number(row.confirmedRevenue),
+      pendingRevenue: this.number(row.pendingRevenue),
       averageTicket: Number(this.number(row.averageTicket).toFixed(2)),
       share: total
-        ? Number(((this.number(row.sales) / total) * 100).toFixed(2))
+        ? Number(((this.number(row.estimatedSales) / total) * 100).toFixed(2))
         : 0,
     }));
   }
@@ -244,7 +276,7 @@ export class AdminStatisticsService {
     return this.response('Ventas agrupadas por plan.', {
       period,
       plans: await this.buildSalesByPlan(period),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -253,6 +285,8 @@ export class AdminStatisticsService {
       `
         SELECT
           COUNT(*)::int AS created,
+          COUNT(*)::int AS estimated,
+          COUNT(*) FILTER (WHERE status IN ('A', 'C'))::int AS confirmed,
           COUNT(*) FILTER (WHERE status = 'A')::int AS active,
           COUNT(*) FILTER (WHERE status = 'I')::int AS pending,
           COUNT(*) FILTER (WHERE status = 'C')::int AS completed,
@@ -263,31 +297,14 @@ export class AdminStatisticsService {
       `,
       [period.from, period.to],
     );
-    const [snapshot] = await this.dataSource.query(`
-      SELECT
-        COUNT(*) FILTER (WHERE status = 'A')::int AS "currentActive",
-        COUNT(*) FILTER (WHERE status = 'I')::int AS "currentPending",
-        COUNT(*) FILTER (
-          WHERE status = 'A'
-            AND plan_end BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
-                             AND (now() AT TIME ZONE 'America/Guayaquil')::date + 7
-        )::int AS "expiringIn7Days",
-        COUNT(*) FILTER (
-          WHERE status = 'A'
-            AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date
-        )::int AS "activePastEnd"
-      FROM users_plans
-    `);
     return {
       created: this.number(created.created),
+      estimated: this.number(created.estimated),
+      confirmed: this.number(created.confirmed),
       active: this.number(created.active),
       pending: this.number(created.pending),
       completed: this.number(created.completed),
       consumedClasses: this.number(created.consumedClasses),
-      currentActive: this.number(snapshot.currentActive),
-      currentPending: this.number(snapshot.currentPending),
-      expiringIn7Days: this.number(snapshot.expiringIn7Days),
-      activePastEnd: this.number(snapshot.activePastEnd),
     };
   }
 
@@ -296,7 +313,7 @@ export class AdminStatisticsService {
     return this.response('Resumen de membresías.', {
       period,
       ...(await this.buildMembershipsSummary(period)),
-      dataQuality: 'exact-current-state',
+      dataQuality: 'users-plans-created-in-period',
     });
   }
 
@@ -349,19 +366,17 @@ export class AdminStatisticsService {
         WITH ordered AS (
           SELECT
             user_id,
-            approved_at,
-            LAG(approved_at) OVER (PARTITION BY user_id ORDER BY approved_at) AS previous_at
-          FROM membership_sales
-          WHERE status = 'APPROVED'
-            AND is_historical_estimate = false
+            created_at AS purchased_at,
+            LAG(created_at) OVER (PARTITION BY user_id ORDER BY created_at, id) AS previous_at
+          FROM users_plans
         )
         SELECT
           COUNT(*) FILTER (WHERE previous_at IS NOT NULL)::int AS renewals,
           COUNT(DISTINCT user_id) FILTER (WHERE previous_at IS NOT NULL)::int AS "renewedClients",
-          COALESCE(AVG(EXTRACT(EPOCH FROM (approved_at - previous_at)) / 86400)
+          COALESCE(AVG(EXTRACT(EPOCH FROM (purchased_at - previous_at)) / 86400)
             FILTER (WHERE previous_at IS NOT NULL), 0) AS "averageDaysBetweenPurchases"
         FROM ordered
-        WHERE (approved_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (purchased_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
       `,
       [period.from, period.to],
@@ -373,7 +388,7 @@ export class AdminStatisticsService {
       averageDaysBetweenPurchases: Number(
         this.number(summary.averageDaysBetweenPurchases).toFixed(1),
       ),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -593,43 +608,71 @@ export class AdminStatisticsService {
         FROM schedules s
         JOIN per_class pc ON pc.schedule_id = s.id
         GROUP BY s.id, s.day_category, s.start_hour, s.end_hour
-        ORDER BY occupancy DESC, booked DESC
+        ORDER BY
+          CASE s.day_category WHEN 'W' THEN 1 WHEN 'S' THEN 2 ELSE 3 END,
+          s.start_hour, s.end_hour
       `,
       [period.from, period.to],
     );
+    const schedules = rows.map((row: Row) => ({
+      ...row,
+      classes: this.number(row.classes),
+      booked: this.number(row.booked),
+      capacity: this.number(row.capacity),
+      occupancy: Number(this.number(row.occupancy).toFixed(2)),
+    }));
+    const weekdaySchedules = schedules.filter(
+      (schedule: Row) => schedule.dayCategory === 'W',
+    );
+    const saturdaySchedules = schedules.filter(
+      (schedule: Row) => schedule.dayCategory === 'S',
+    );
+    const holidaySchedules = schedules.filter(
+      (schedule: Row) => schedule.dayCategory === 'H',
+    );
     return this.response('Ocupación por horario.', {
       period,
-      schedules: rows.map((row: Row) => ({
-        ...row,
-        classes: this.number(row.classes),
-        booked: this.number(row.booked),
-        capacity: this.number(row.capacity),
-        occupancy: Number(this.number(row.occupancy).toFixed(2)),
-      })),
+      schedules,
+      weekdaySchedules,
+      saturdaySchedules,
+      holidaySchedules,
       dataQuality: 'capacity-calculated',
       definition:
-        'La capacidad se calcula con cupos disponibles actuales más reservas vigentes registradas.',
+        'La capacidad se calcula con cupos disponibles más reservas vigentes. W corresponde a lunes-viernes, S a sábados y H a feriados; los horarios provienen de schedules.',
     });
   }
 
   private async buildClientsSummary(period: StatisticsPeriod) {
     const [row] = await this.dataSource.query(
       `
+        WITH first_purchases AS (
+          SELECT user_id, MIN(created_at) AS first_purchase
+          FROM users_plans
+          GROUP BY user_id
+        )
         SELECT
           (SELECT COUNT(*) FROM users)::int AS "totalUsers",
-          (SELECT COUNT(*) FROM users WHERE role = 'client')::int AS "totalClients",
-          (SELECT COUNT(*) FROM users
-            WHERE role = 'client'
-              AND (created_at AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1::date AND $2::date
+          (SELECT COUNT(*) FROM first_purchases
+            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+          )::int AS "totalClients",
+          (SELECT COUNT(*) FROM first_purchases
+            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date
+                  BETWEEN $1::date AND $2::date
           )::int AS "newClients",
-          (SELECT COUNT(DISTINCT user_id) FROM membership_sales
-            WHERE status = 'APPROVED'
-              AND is_historical_estimate = false
-              AND (approved_at AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1::date AND $2::date
+          (SELECT COUNT(DISTINCT user_id) FROM users_plans
+            WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
+                  BETWEEN $1::date AND $2::date
           )::int AS "buyingClients",
-          (SELECT COUNT(DISTINCT user_id) FROM users_plans WHERE status = 'A')::int AS "clientsWithActivePlan",
-          (SELECT COUNT(DISTINCT user_id) FROM users_nutritional_sheets)::int AS "clientsWithNutrition",
-          (SELECT COUNT(*) FROM users WHERE role = 'client' AND photo IS NOT NULL AND photo <> '')::int AS "clientsWithPhoto"
+          (SELECT COUNT(DISTINCT ns.user_id)
+            FROM users_nutritional_sheets ns
+            JOIN first_purchases fp ON fp.user_id = ns.user_id
+            WHERE (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+          )::int AS "clientsWithNutrition",
+          (SELECT COUNT(*) FROM users u
+            JOIN first_purchases fp ON fp.user_id = u.id
+            WHERE (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+              AND u.photo IS NOT NULL AND u.photo <> ''
+          )::int AS "clientsWithPhoto"
       `,
       [period.from, period.to],
     );
@@ -639,7 +682,6 @@ export class AdminStatisticsService {
       totalClients,
       newClients: this.number(row.newClients),
       buyingClients: this.number(row.buyingClients),
-      clientsWithActivePlan: this.number(row.clientsWithActivePlan),
       clientsWithNutrition: this.number(row.clientsWithNutrition),
       nutritionAdoption: totalClients
         ? Number(
@@ -664,7 +706,7 @@ export class AdminStatisticsService {
     return this.response('Resumen de clientas.', {
       period,
       ...(await this.buildClientsSummary(period)),
-      dataQuality: 'exact-current-state',
+      dataQuality: 'first-users-plan-created-at',
     });
   }
 
@@ -672,14 +714,14 @@ export class AdminStatisticsService {
     const rows = await this.dataSource.query(
       `
         WITH sales AS (
-          SELECT user_id, COUNT(*)::int AS purchases,
-                 COALESCE(SUM(net_amount), 0) AS revenue,
-                 MAX(approved_at) AS last_purchase
-          FROM membership_sales
-          WHERE status = 'APPROVED'
-            AND is_historical_estimate = false
-            AND (approved_at AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1::date AND $2::date
-          GROUP BY user_id
+          SELECT up.user_id, COUNT(*)::int AS purchases,
+                 COALESCE(SUM(p.base_price), 0) AS revenue,
+                 MAX(up.created_at) AS last_purchase
+          FROM users_plans up
+          JOIN plans p ON p.id = up.plan_id
+          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+                BETWEEN $1::date AND $2::date
+          GROUP BY up.user_id
         ), activity AS (
           SELECT uc.user_id,
                  COUNT(*) FILTER (WHERE uc.status <> 'X')::int AS bookings,
@@ -705,7 +747,8 @@ export class AdminStatisticsService {
         FROM users u
         LEFT JOIN sales s ON s.user_id = u.id
         LEFT JOIN activity a ON a.user_id = u.id
-        WHERE u.role = 'client' AND (s.user_id IS NOT NULL OR a.user_id IS NOT NULL)
+        WHERE EXISTS (SELECT 1 FROM users_plans up WHERE up.user_id = u.id)
+          AND (s.user_id IS NOT NULL OR a.user_id IS NOT NULL)
         ORDER BY purchases DESC, attended DESC, bookings DESC, revenue DESC, cancelled ASC
         LIMIT $3
       `,
@@ -735,12 +778,12 @@ export class AdminStatisticsService {
 
   async clientsRanking(query: StatisticsQueryDto) {
     const period = this.period(query);
-    return this.response('Ranking de clientas por actividad verificada.', {
+    return this.response('Ranking de clientas por actividad registrada.', {
       period,
       clients: await this.buildClientsRanking(period),
       order:
         'Compras, asistencias marcadas, reservas, ingresos y menor cantidad de cancelaciones.',
-      dataQuality: 'verified-events-ranked',
+      dataQuality: 'recorded-purchases-and-activity',
     });
   }
 
@@ -749,15 +792,13 @@ export class AdminStatisticsService {
     const [row] = await this.dataSource.query(
       `
         WITH ordered AS (
-          SELECT user_id, approved_at,
-                 ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY approved_at) AS purchase_number,
-                 MIN(approved_at) OVER (PARTITION BY user_id) AS first_purchase
-          FROM membership_sales
-          WHERE status = 'APPROVED'
-            AND is_historical_estimate = false
+          SELECT user_id, created_at AS purchased_at,
+                 ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, id) AS purchase_number,
+                 MIN(created_at) OVER (PARTITION BY user_id) AS first_purchase
+          FROM users_plans
         ), cohorts AS (
           SELECT user_id, first_purchase,
-                 MIN(approved_at) FILTER (WHERE purchase_number > 1) AS second_purchase
+                 MIN(purchased_at) FILTER (WHERE purchase_number > 1) AS second_purchase
           FROM ordered
           GROUP BY user_id, first_purchase
         )
@@ -784,7 +825,7 @@ export class AdminStatisticsService {
       retained30: rate(row.retained30),
       retained60: rate(row.retained60),
       retained90: rate(row.retained90),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -794,12 +835,10 @@ export class AdminStatisticsService {
       `
         WITH sales AS (
           SELECT user_id,
-                 date_trunc('month', approved_at AT TIME ZONE 'America/Guayaquil')::date AS sale_month,
-                 MIN(date_trunc('month', approved_at AT TIME ZONE 'America/Guayaquil')::date)
+                 date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date AS sale_month,
+                 MIN(date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date)
                    OVER (PARTITION BY user_id) AS cohort_month
-          FROM membership_sales
-          WHERE status = 'APPROVED'
-            AND is_historical_estimate = false
+          FROM users_plans
         ), distinct_activity AS (
           SELECT DISTINCT user_id, cohort_month, sale_month FROM sales
         )
@@ -825,7 +864,7 @@ export class AdminStatisticsService {
         monthsSince: this.number(row.monthsSince),
         clients: this.number(row.clients),
       })),
-      dataQuality: 'verified-sales-only',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -833,19 +872,22 @@ export class AdminStatisticsService {
     const period = this.period(query);
     const rows = await this.dataSource.query(
       `
-        WITH client_sales AS (
-          SELECT u.id,
-                 COUNT(ms.id)::int AS frequency,
-                 COALESCE(SUM(ms.net_amount), 0) AS monetary
-          FROM users u
-          LEFT JOIN membership_sales ms
-            ON ms.user_id = u.id
-           AND ms.status = 'APPROVED'
-           AND ms.is_historical_estimate = false
-           AND (ms.approved_at AT TIME ZONE 'America/Guayaquil')::date
+        WITH client_base AS (
+          SELECT user_id, MIN(created_at) AS first_purchase
+          FROM users_plans
+          GROUP BY user_id
+        ), client_sales AS (
+          SELECT cb.user_id AS id,
+                 COUNT(up.id)::int AS frequency,
+                 COALESCE(SUM(p.base_price), 0) AS monetary
+          FROM client_base cb
+          LEFT JOIN users_plans up
+            ON up.user_id = cb.user_id
+           AND (up.created_at AT TIME ZONE 'America/Guayaquil')::date
                BETWEEN $1::date AND $2::date
-          WHERE u.role = 'client'
-          GROUP BY u.id
+          LEFT JOIN plans p ON p.id = up.plan_id
+          WHERE (cb.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+          GROUP BY cb.user_id
         ), segmented AS (
           SELECT *,
             CASE
@@ -865,14 +907,14 @@ export class AdminStatisticsService {
       `,
       [period.from, period.to],
     );
-    return this.response('Distribución por compras verificadas.', {
+    return this.response('Distribución por compras registradas.', {
       period,
       segments: rows.map((row: Row) => ({
         segment: row.segment,
         clients: this.number(row.clients),
         revenue: this.number(row.revenue),
       })),
-      dataQuality: 'verified-period-purchases',
+      dataQuality: 'users-plans-created-at',
     });
   }
 
@@ -880,14 +922,12 @@ export class AdminStatisticsService {
     const [row] = await this.dataSource.query(
       `
         SELECT
-          (SELECT COUNT(*) FROM membership_sales
-            WHERE status = 'REQUESTED'
-              AND is_historical_estimate = false
-              AND requested_at < now() - interval '24 hours')::int AS "pendingOver24h",
-          (SELECT COUNT(*) FROM membership_sales
-            WHERE status = 'REQUESTED'
-              AND is_historical_estimate = false
-              AND requested_at < now() - interval '72 hours')::int AS "pendingOver72h",
+          (SELECT COUNT(*) FROM users_plans
+            WHERE status = 'I'
+              AND created_at < now() - interval '24 hours')::int AS "pendingOver24h",
+          (SELECT COUNT(*) FROM users_plans
+            WHERE status = 'I'
+              AND created_at < now() - interval '72 hours')::int AS "pendingOver72h",
           (SELECT COUNT(*) FROM users_plans
             WHERE status = 'A'
               AND plan_end BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
@@ -935,11 +975,6 @@ export class AdminStatisticsService {
     const [row] = await this.dataSource.query(
       `
       SELECT
-        (SELECT COUNT(*) FROM membership_sales
-          WHERE is_historical_estimate
-            AND (COALESCE(approved_at, requested_at) AT TIME ZONE 'America/Guayaquil')::date
-                BETWEEN $1::date AND $2::date
-        )::int AS "excludedEstimatedSales",
         (SELECT COUNT(*) FROM users_plans
           WHERE status = 'A'
             AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date)::int AS "activeExpired",
@@ -951,16 +986,14 @@ export class AdminStatisticsService {
           SELECT user_id FROM users_plans WHERE status = 'I' GROUP BY user_id HAVING COUNT(*) > 1
         ) duplicated)::int AS "usersWithMultiplePending",
         (SELECT COUNT(*) FROM users WHERE role = 'client' AND (email IS NULL OR dni_number IS NULL))::int AS "incompleteIdentity"
-    `,
-      [period.from, period.to],
+      `,
     );
     const checks = Object.entries(row).map(([key, value]) => {
-      const informational = key === 'excludedEstimatedSales';
       return {
         key,
         count: this.number(value),
-        informational,
-        healthy: informational || this.number(value) === 0,
+        informational: false,
+        healthy: this.number(value) === 0,
       };
     });
     return this.response('Controles de calidad de datos.', {

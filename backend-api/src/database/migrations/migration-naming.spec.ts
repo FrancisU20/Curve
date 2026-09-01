@@ -1,10 +1,33 @@
 import { CreateAdminStatisticsHistory1788236859982 } from './1788236859982-CreateAdminStatisticsHistory';
+import { UseUsersPlansAsSalesSource1788282500000 } from './1788282500000-UseUsersPlansAsSalesSource';
+import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
   it('uses the 13-digit JavaScript timestamp required by TypeORM', () => {
-    const migration = new CreateAdminStatisticsHistory1788236859982();
+    const migrations = [
+      new CreateAdminStatisticsHistory1788236859982(),
+      new UseUsersPlansAsSalesSource1788282500000(),
+    ];
 
-    expect(migration.constructor.name).toMatch(/\d{13}$/);
-    expect(migration.name).toMatch(/\d{13}$/);
+    for (const migration of migrations) {
+      expect(migration.constructor.name).toMatch(/\d{13}$/);
+      expect(migration.name).toMatch(/\d{13}$/);
+    }
+  });
+
+  it('removes the historical estimate column after replacing its trigger dependency', async () => {
+    const migration = new UseUsersPlansAsSalesSource1788282500000();
+    const query = jest.fn().mockResolvedValue(undefined);
+
+    await migration.up({ query } as unknown as QueryRunner);
+
+    const statements = query.mock.calls.map(([sql]) => String(sql));
+    expect(statements[0]).toContain(
+      'CREATE OR REPLACE FUNCTION capture_users_plan_analytics()',
+    );
+    expect(statements[0]).not.toContain('is_historical_estimate');
+    expect(statements[1]).toContain(
+      'DROP COLUMN IF EXISTS is_historical_estimate',
+    );
   });
 });
