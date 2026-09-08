@@ -33,10 +33,13 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     tenantId?: string,
   ) {
     if (!tenantId) return qb;
+    // "user" sin comillas es palabra reservada en Postgres (equivale a
+    // CURRENT_USER) — con el alias "user".id sin comillas, Postgres
+    // interpreta CURRENT_USER.id y falla con "syntax error at or near .".
     return qb.andWhere(
       `EXISTS (
         SELECT 1 FROM user_tenant_roles utr
-        WHERE utr.user_id = user.id
+        WHERE utr.user_id = "user".id
           AND utr.tenant_id = :tenantId
           AND utr.deleted_at IS NULL
       )`,
