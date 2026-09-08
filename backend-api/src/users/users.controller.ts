@@ -213,7 +213,7 @@ export class UsersController {
   @UseGuards(RolesGuard)
   findOne(@Param('id') id: string, @Req() req: DatabaseAuthorizedRequest) {
     assertSelfOrAdmin(req, id);
-    return this.usersService.findOne(id);
+    return this.usersService.findOne(id, req.tenantId);
   }
 
   @Post(':id/reset-password')

@@ -71,8 +71,11 @@ export class UsersService {
     );
   }
 
-  async findOne(id: string): Promise<StandardResponse<User>> {
-    return this.findUserUseCase.execute(id);
+  async findOne(
+    id: string,
+    tenantId?: string,
+  ): Promise<StandardResponse<User>> {
+    return this.findUserUseCase.execute(id, tenantId);
   }
 
   async findPublic(id: string, tenantId: string) {

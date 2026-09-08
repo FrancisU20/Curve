@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, ILike, Repository } from 'typeorm';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { Brackets, DataSource, ILike, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import {
   PaginatedUsers,
   UserRepositoryPort,
+  UserWithRoles,
 } from '../../domain/ports/user.repository.port';
 import { UserStatus } from 'src/common/constants/status.enum';
 
@@ -13,6 +14,8 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   create(user: Partial<User>): User {
@@ -47,11 +50,47 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     );
   }
 
-  findAll(status?: UserStatus, tenantId?: string): Promise<User[]> {
+  // User no tiene columna roles — se adjunta en un segundo query batch
+  // (nunca N+1) contra user_tenant_roles, acotado al tenant consultado. Sin
+  // tenantId no hay un tenant único contra el cual resolver "el rol", así
+  // que cada usuaria queda con roles: [] en vez de mezclar roles de tenants
+  // distintos.
+  private async attachRoles(
+    users: User[],
+    tenantId?: string,
+  ): Promise<UserWithRoles[]> {
+    if (!users.length) return [];
+    if (!tenantId) return users.map((u) => ({ ...u, roles: [] }));
+
+    const ids = users.map((u) => u.id);
+    const rows: { user_id: string; code: string }[] =
+      await this.dataSource.query(
+        `SELECT utr.user_id, r.code
+       FROM user_tenant_roles utr
+       JOIN roles r ON r.id = utr.role_id AND r.deleted_at IS NULL
+       WHERE utr.tenant_id = $1 AND utr.deleted_at IS NULL AND utr.user_id = ANY($2)`,
+        [tenantId, ids],
+      );
+
+    const rolesByUser = new Map<string, string[]>();
+    for (const row of rows) {
+      const arr = rolesByUser.get(row.user_id) ?? [];
+      arr.push(row.code);
+      rolesByUser.set(row.user_id, arr);
+    }
+
+    return users.map((u) => ({ ...u, roles: rolesByUser.get(u.id) ?? [] }));
+  }
+
+  async findAll(
+    status?: UserStatus,
+    tenantId?: string,
+  ): Promise<UserWithRoles[]> {
     const qb = this.userRepository.createQueryBuilder('user');
     if (status) qb.andWhere('user.status = :status', { status });
     this.scopeToTenant(qb, tenantId);
-    return qb.getMany();
+    const users = await qb.getMany();
+    return this.attachRoles(users, tenantId);
   }
 
   async findPaginated(
@@ -78,18 +117,22 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
       );
     }
 
-    const [users, total] = await qb
+    const [rawUsers, total] = await qb
       .orderBy('user.name', 'ASC')
       .addOrderBy('user.id', 'ASC')
       .skip(skip)
       .take(limit)
       .getManyAndCount();
 
+    const users = await this.attachRoles(rawUsers, tenantId);
     return { users, total, page, limit, pages: Math.ceil(total / limit) };
   }
 
-  findById(id: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { id } });
+  async findById(id: string, tenantId?: string): Promise<UserWithRoles | null> {
+    const user = await this.userRepository.findOne({ where: { id } });
+    if (!user) return null;
+    const [withRoles] = await this.attachRoles([user], tenantId);
+    return withRoles;
   }
 
   findByEmail(email: string): Promise<User | null> {
