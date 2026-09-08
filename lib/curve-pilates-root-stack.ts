@@ -630,7 +630,8 @@ export class CurvePilatesRootStack extends Stack {
           'http://localhost:19006',
         ],
         allowMethods: [apigatewayv2.CorsHttpMethod.ANY],
-        allowHeaders: ['Authorization', 'Content-Type'],
+        // X-Tenant-Id: ver la nota equivalente en curve-pilates-dev-stack.ts.
+        allowHeaders: ['Authorization', 'Content-Type', 'X-Tenant-Id'],
         maxAge: Duration.hours(12),
       },
     });

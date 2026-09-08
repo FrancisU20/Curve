@@ -238,7 +238,13 @@ export class CurvePilatesDevStack extends Stack {
       corsPreflight: {
         allowOrigins: ['*'],
         allowMethods: [apigatewayv2.CorsHttpMethod.ANY],
-        allowHeaders: ['Authorization', 'Content-Type'],
+        // X-Tenant-Id: el frontend lo manda en CADA request (api.ts) desde
+        // que existe el modelo multi-tenant. API Gateway responde el
+        // preflight OPTIONS él mismo (nunca llega al Lambda) y, si el
+        // navegador pide permiso para un header que no está en esta lista,
+        // API Gateway responde sin ningún header CORS en vez de negarlo
+        // parcialmente — el navegador lo interpreta como bloqueo total.
+        allowHeaders: ['Authorization', 'Content-Type', 'X-Tenant-Id'],
         maxAge: Duration.hours(1),
       },
     });
