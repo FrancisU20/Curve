@@ -1,6 +1,7 @@
 import { CreateAdminStatisticsHistory1788236859982 } from './1788236859982-CreateAdminStatisticsHistory';
 import { UseUsersPlansAsSalesSource1788282500000 } from './1788282500000-UseUsersPlansAsSalesSource';
 import { CreateTenancyFoundation1788400000000 } from './1788400000000-CreateTenancyFoundation';
+import { RetireUsersPlanAnalyticsTrigger1788401000000 } from './1788401000000-RetireUsersPlanAnalyticsTrigger';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -9,6 +10,7 @@ describe('database migrations', () => {
       new CreateAdminStatisticsHistory1788236859982(),
       new UseUsersPlansAsSalesSource1788282500000(),
       new CreateTenancyFoundation1788400000000(),
+      new RetireUsersPlanAnalyticsTrigger1788401000000(),
     ];
 
     for (const migration of migrations) {
@@ -31,5 +33,21 @@ describe('database migrations', () => {
     expect(statements[1]).toContain(
       'DROP COLUMN IF EXISTS is_historical_estimate',
     );
+  });
+
+  it('retires the users_plan_analytics trigger and function without dropping their tables', async () => {
+    const migration = new RetireUsersPlanAnalyticsTrigger1788401000000();
+    const query = jest.fn().mockResolvedValue(undefined);
+
+    await migration.up({ query } as unknown as QueryRunner);
+
+    const statements = query.mock.calls.map(([sql]) => String(sql));
+    expect(statements[0]).toContain(
+      'DROP TRIGGER IF EXISTS TR_users_plan_analytics',
+    );
+    expect(statements[1]).toContain(
+      'DROP FUNCTION IF EXISTS capture_users_plan_analytics()',
+    );
+    expect(statements.join('\n')).not.toContain('DROP TABLE');
   });
 });
