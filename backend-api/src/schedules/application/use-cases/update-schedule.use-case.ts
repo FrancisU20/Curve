@@ -31,21 +31,53 @@ export class UpdateScheduleUseCase {
         throw new NotFoundException('Horario no encontrado.');
       }
 
-      const existingSchedule =
-        await this.scheduleRepository.findByStartHourAndDayCategory(
-          updateScheduleDto.startHour,
-          updateScheduleDto.dayCategory,
-        );
+      const branchId = updateScheduleDto.branchId ?? schedule.branch.id;
+      const exerciseTypeId =
+        updateScheduleDto.exerciseTypeId ?? schedule.exerciseType.id;
+      const dayCategory = updateScheduleDto.dayCategory ?? schedule.dayCategory;
+      const startHour = updateScheduleDto.startHour ?? schedule.startHour;
+
+      if (updateScheduleDto.branchId || updateScheduleDto.exerciseTypeId) {
+        const isActive =
+          await this.scheduleRepository.isExerciseTypeActiveForBranch(
+            branchId,
+            exerciseTypeId,
+          );
+        if (!isActive) {
+          throw new BadRequestException(
+            '¡Esta sucursal no tiene habilitado ese tipo de ejercicio! 😱',
+          );
+        }
+      }
+
+      const existingSchedule = await this.scheduleRepository.findDuplicate(
+        startHour,
+        dayCategory,
+        branchId,
+        exerciseTypeId,
+      );
 
       if (existingSchedule && existingSchedule.id !== id) {
         throw new BadRequestException(
-          '¡Ya existe un horario con esa hora de inicio y categoría de día! 😱',
+          '¡Ya existe un horario con esa hora de inicio y categoría de día para esa sucursal y tipo! 😱',
         );
       }
 
+      const changes: Partial<Schedule> = {};
+      if (updateScheduleDto.dayCategory)
+        changes.dayCategory = updateScheduleDto.dayCategory;
+      if (updateScheduleDto.startHour)
+        changes.startHour = updateScheduleDto.startHour;
+      if (updateScheduleDto.endHour)
+        changes.endHour = updateScheduleDto.endHour;
+      if (updateScheduleDto.branchId)
+        changes.branch = { id: updateScheduleDto.branchId } as any;
+      if (updateScheduleDto.exerciseTypeId)
+        changes.exerciseType = { id: updateScheduleDto.exerciseTypeId } as any;
+
       const updatedSchedule = await this.scheduleRepository.update(
         schedule,
-        updateScheduleDto,
+        changes,
       );
 
       return new StandardResponse<Schedule>(

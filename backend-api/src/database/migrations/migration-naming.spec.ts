@@ -5,6 +5,7 @@ import { RetireUsersPlanAnalyticsTrigger1788401000000 } from './1788401000000-Re
 import { CreateRolesPerTenant1788402000000 } from './1788402000000-CreateRolesPerTenant';
 import { AddTenancyAndTypeAllocationsToPlans1788403000000 } from './1788403000000-AddTenancyAndTypeAllocationsToPlans';
 import { AddTenancyAndConsumptionToUsersPlans1788404000000 } from './1788404000000-AddTenancyAndConsumptionToUsersPlans';
+import { AddBranchTypeToSchedulesAndPlanToBookings1788405000000 } from './1788405000000-AddBranchTypeToSchedulesAndPlanToBookings';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -17,6 +18,7 @@ describe('database migrations', () => {
       new CreateRolesPerTenant1788402000000(),
       new AddTenancyAndTypeAllocationsToPlans1788403000000(),
       new AddTenancyAndConsumptionToUsersPlans1788404000000(),
+      new AddBranchTypeToSchedulesAndPlanToBookings1788405000000(),
     ];
 
     for (const migration of migrations) {

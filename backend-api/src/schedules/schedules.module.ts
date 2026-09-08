@@ -3,6 +3,7 @@ import { SchedulesService } from './schedules.service';
 import { SchedulesController } from './schedules.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Schedule } from './entities/schedule.entity';
+import { BranchExerciseType } from 'src/branches/entities/branch-exercise-type.entity';
 import { SCHEDULE_REPOSITORY } from './domain/ports/schedule.repository.port';
 import { ScheduleTypeOrmRepository } from './infrastructure/persistence/schedule.typeorm-repository';
 import {
@@ -14,7 +15,7 @@ import {
 } from './application/use-cases';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Schedule])],
+  imports: [TypeOrmModule.forFeature([Schedule, BranchExerciseType])],
   controllers: [SchedulesController],
   providers: [
     SchedulesService,

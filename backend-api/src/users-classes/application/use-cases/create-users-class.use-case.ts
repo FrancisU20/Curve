@@ -46,49 +46,62 @@ export class CreateUsersClassUseCase {
       const classRepo = queryRunner.manager.getRepository(Class);
       const bookingRepo = queryRunner.manager.getRepository(UserClass);
 
-      const userPlan = await plansRepo.findOne({
-        where: { user: { id: dto.userId }, status: UserPlanStatus.ACTIVE },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!userPlan) {
-        throw new BadRequestException('¡No tienes un plan activo! 😓');
-      }
-
-      const consumptionRows = await consumptionRepo.find({
-        where: { usersPlan: { id: userPlan.id } },
-      });
-
-      if (!consumptionRows.length) {
-        throw new BadRequestException('¡Tu plan no tiene clases asociadas! 😓');
-      }
-
-      // TODO(Slice 6): shim temporal. El agendamiento todavía no sabe a qué
-      // tipo de ejercicio pertenece la clase (Schedule/Class no tienen
-      // exercise_type_id hasta esa slice), así que solo se soporta un plan
-      // de un único tipo — con más de una fila de consumo no hay forma
-      // segura de saber cuál descontar sin esa información.
-      if (consumptionRows.length > 1) {
-        throw new BadRequestException(
-          'Los planes mix todavía no soportan agendamiento automático. 😓',
-        );
-      }
-      const consumptionRow = consumptionRows[0];
-
-      if (consumptionRow.scheduledClasses >= consumptionRow.allocatedClasses) {
-        throw new BadRequestException(
-          '¡Ya alcanzaste el límite de clases de tu plan! 😥',
-        );
-      }
-
       const classToBook = await classRepo.findOne({
         where: { id: dto.classId },
+        relations: [
+          'schedule',
+          'schedule.branch',
+          'schedule.branch.tenant',
+          'schedule.exerciseType',
+        ],
         lock: { mode: 'pessimistic_write' },
       });
 
       if (!classToBook || classToBook.availableClasses <= 0) {
         throw new BadRequestException(
           '¡No hay cupos disponibles para esta clase! 😓',
+        );
+      }
+
+      const tenantId = classToBook.schedule.branch.tenant.id;
+      const exerciseTypeId = classToBook.schedule.exerciseType.id;
+
+      // El plan activo se busca en el tenant de la clase, no "cualquier
+      // plan activo" del usuario — una persona puede tener un plan activo
+      // en Curve y otro en un tenant distinto a la vez.
+      const userPlan = await plansRepo.findOne({
+        where: {
+          user: { id: dto.userId },
+          status: UserPlanStatus.ACTIVE,
+          tenant: { id: tenantId },
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!userPlan) {
+        throw new BadRequestException(
+          '¡No tienes un plan activo en esta empresa! 😓',
+        );
+      }
+
+      const consumptionRows = await consumptionRepo.find({
+        where: { usersPlan: { id: userPlan.id } },
+        relations: ['exerciseType'],
+      });
+
+      const matchedRow = consumptionRows.find(
+        (row) => row.exerciseType.id === exerciseTypeId,
+      );
+
+      if (!matchedRow) {
+        throw new BadRequestException(
+          '¡Tu plan no cubre este tipo de clase! 😓',
+        );
+      }
+
+      if (matchedRow.scheduledClasses >= matchedRow.allocatedClasses) {
+        throw new BadRequestException(
+          '¡Ya alcanzaste el límite de clases de este tipo en tu plan! 😥',
         );
       }
 
@@ -109,6 +122,7 @@ export class CreateUsersClassUseCase {
       const newBooking = bookingRepo.create({
         user: { id: dto.userId } as User,
         class: { id: dto.classId } as Class,
+        usersPlan: { id: userPlan.id } as UsersPlan,
         status: UserClassStatus.SCHEDULED,
       });
 
@@ -118,16 +132,15 @@ export class CreateUsersClassUseCase {
         availableClasses: classToBook.availableClasses - 1,
       });
 
-      const newScheduledCount = consumptionRow.scheduledClasses + 1;
-      await consumptionRepo.update(consumptionRow.id, {
+      const newScheduledCount = matchedRow.scheduledClasses + 1;
+      await consumptionRepo.update(matchedRow.id, {
         scheduledClasses: newScheduledCount,
       });
 
-      // COMPLETED solo cuando TODOS los tipos del plan están agotados. Con
-      // un único tipo (bloqueado arriba) esto ya es la comprobación real,
-      // no un shim: se generaliza sola en cuanto existan planes mix.
+      // COMPLETED solo cuando TODOS los tipos del plan están agotados, no
+      // solo el que se acaba de reservar.
       const allExhausted = consumptionRows.every((row) =>
-        row.id === consumptionRow.id
+        row.id === matchedRow.id
           ? newScheduledCount >= row.allocatedClasses
           : row.scheduledClasses >= row.allocatedClasses,
       );

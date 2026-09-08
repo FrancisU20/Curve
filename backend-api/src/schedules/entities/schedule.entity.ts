@@ -4,12 +4,29 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Branch } from 'src/branches/entities/branch.entity';
+import { ExerciseType } from 'src/exercise-types/entities/exercise-type.entity';
 
 @Entity('schedules') // Nombre de la tabla en la base de datos
 export class Schedule {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID
   id: string;
+
+  // FK compuesta (branch_id, exercise_type_id) → branch_exercise_types en la
+  // migración: a nivel de BD es imposible crear un horario de un tipo que
+  // esa sucursal no tenga registrado. "Registrado" no es lo mismo que
+  // "activo ahora mismo" (branch_exercise_types.is_active) — esa parte se
+  // valida en create-schedule.use-case.ts.
+  @ManyToOne(() => Branch, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'branch_id' })
+  branch: Branch;
+
+  @ManyToOne(() => ExerciseType, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'exercise_type_id' })
+  exerciseType: ExerciseType;
 
   @Column({
     type: 'char',

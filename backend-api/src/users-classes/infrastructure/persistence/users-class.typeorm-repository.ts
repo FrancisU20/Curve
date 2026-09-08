@@ -30,7 +30,13 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
 
     return this.usersClassesRepository.find({
       where,
-      relations: ['user', 'class', 'class.schedule'],
+      relations: [
+        'user',
+        'class',
+        'class.schedule',
+        'class.schedule.branch',
+        'class.schedule.exerciseType',
+      ],
       order: { class: { classDate: 'ASC', schedule: { startHour: 'ASC' } } },
     });
   }
@@ -38,7 +44,14 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
   findByIdWithRelations(id: string): Promise<UserClass | null> {
     return this.usersClassesRepository.findOne({
       where: { id },
-      relations: ['user', 'class', 'class.schedule'],
+      relations: [
+        'user',
+        'class',
+        'class.schedule',
+        'class.schedule.branch',
+        'class.schedule.exerciseType',
+        'usersPlan',
+      ],
     });
   }
 

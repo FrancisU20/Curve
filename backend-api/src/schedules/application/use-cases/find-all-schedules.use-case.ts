@@ -17,9 +17,15 @@ export class FindAllSchedulesUseCase {
     private readonly scheduleRepository: ScheduleRepositoryPort,
   ) {}
 
-  async execute(): Promise<StandardResponse<Schedule[]>> {
+  async execute(
+    branchId?: string,
+    exerciseTypeId?: string,
+  ): Promise<StandardResponse<Schedule[]>> {
     try {
-      const schedules = await this.scheduleRepository.findAll();
+      const schedules = await this.scheduleRepository.findAll(
+        branchId,
+        exerciseTypeId,
+      );
 
       return new StandardResponse<Schedule[]>(
         true,

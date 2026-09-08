@@ -27,8 +27,11 @@ export class SchedulesService {
     return this.createScheduleUseCase.execute(createScheduleDto);
   }
 
-  async findAll(): Promise<StandardResponse<Schedule[]>> {
-    return this.findAllSchedulesUseCase.execute();
+  async findAll(
+    branchId?: string,
+    exerciseTypeId?: string,
+  ): Promise<StandardResponse<Schedule[]>> {
+    return this.findAllSchedulesUseCase.execute(branchId, exerciseTypeId);
   }
 
   async findOne(id: string): Promise<StandardResponse<Schedule>> {

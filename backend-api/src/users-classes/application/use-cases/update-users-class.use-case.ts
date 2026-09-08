@@ -51,6 +51,8 @@ export class UpdateUsersClassUseCase {
         .innerJoinAndSelect('uc.user', 'user')
         .innerJoinAndSelect('uc.class', 'class')
         .innerJoinAndSelect('class.schedule', 'schedule')
+        .innerJoinAndSelect('schedule.exerciseType', 'exerciseType')
+        .leftJoinAndSelect('uc.usersPlan', 'usersPlan')
         .where('uc.id = :id', { id })
         .setLock('pessimistic_write')
         .getOne();
@@ -71,32 +73,48 @@ export class UpdateUsersClassUseCase {
           availableClasses: booking.class.availableClasses + 1,
         });
 
-        // Solo se restaura el crédito si la clienta tiene un plan activo.
-        // TODO(Slice 6): esto sigue infiriendo "el plan activo actual del
-        // usuario" en vez de usar UserClass.users_plan_id (no existe hasta
-        // esa slice) — igual que antes, si el plan ya quedó 'C' (completado)
-        // el crédito no se restaura ni se reabre el plan; Slice 6 corrige
-        // ambas cosas a la vez que agrega esa FK.
-        const activePlan = await plansRepo.findOne({
-          where: {
-            user: { id: booking.user.id },
-            status: UserPlanStatus.ACTIVE,
-          },
-          lock: { mode: 'pessimistic_write' },
-        });
-
-        if (activePlan) {
-          const consumptionRows = await consumptionRepo.find({
-            where: { usersPlan: { id: activePlan.id } },
+        // El crédito solo se puede devolver si sabemos qué plan financió
+        // esta reserva. Reservas de antes de esta columna (backfill sin
+        // coincidencia) no tienen users_plan_id y el crédito no se restaura
+        // — es preferible a adivinar "el plan activo actual", que podría
+        // ya ser un plan distinto.
+        if (booking.usersPlan) {
+          const plan = await plansRepo.findOne({
+            where: { id: booking.usersPlan.id },
+            lock: { mode: 'pessimistic_write' },
           });
-          // Mismo shim de un-único-tipo que en la reserva: sin
-          // exercise_type_id en Class todavía no hay forma de saber a cuál
-          // fila devolver el crédito si hubiera más de una.
-          const consumptionRow = consumptionRows[0];
-          if (consumptionRow && consumptionRow.scheduledClasses > 0) {
-            await consumptionRepo.update(consumptionRow.id, {
-              scheduledClasses: consumptionRow.scheduledClasses - 1,
+
+          if (plan) {
+            const consumptionRows = await consumptionRepo.find({
+              where: { usersPlan: { id: plan.id } },
+              relations: ['exerciseType'],
             });
+            const matchedRow = consumptionRows.find(
+              (row) =>
+                row.exerciseType.id === booking.class.schedule.exerciseType.id,
+            );
+
+            if (matchedRow && matchedRow.scheduledClasses > 0) {
+              const newScheduledCount = matchedRow.scheduledClasses - 1;
+              await consumptionRepo.update(matchedRow.id, {
+                scheduledClasses: newScheduledCount,
+              });
+
+              // Si liberar este cupo hace que ya no estén TODOS los tipos
+              // agotados, el plan deja de estar realmente completado.
+              if (plan.status === UserPlanStatus.COMPLETED) {
+                const stillAllExhausted = consumptionRows.every((row) =>
+                  row.id === matchedRow.id
+                    ? newScheduledCount >= row.allocatedClasses
+                    : row.scheduledClasses >= row.allocatedClasses,
+                );
+                if (!stillAllExhausted) {
+                  await plansRepo.update(plan.id, {
+                    status: UserPlanStatus.ACTIVE,
+                  });
+                }
+              }
+            }
           }
         }
       }

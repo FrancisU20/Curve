@@ -1,5 +1,6 @@
 import { Class } from 'src/classes/entities/class.entity';
 import { User } from 'src/users/entities/user.entity';
+import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
 import { UserClassStatus } from 'src/common/constants/status.enum';
 import {
   Entity,
@@ -29,6 +30,13 @@ export class UserClass {
   @ManyToOne(() => Class, { nullable: false, onDelete: 'CASCADE' }) // Relación con Classes
   @JoinColumn({ name: 'class_id' })
   class: Class;
+
+  // Qué plan financió esta reserva. Nullable: reservas históricas de antes
+  // de esta columna quedan vinculadas por un backfill de mejor esfuerzo que
+  // no siempre puede resolverse; toda reserva nueva siempre la fija.
+  @ManyToOne(() => UsersPlan, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'users_plan_id' })
+  usersPlan: UsersPlan | null;
 
   @Column({
     type: 'char',

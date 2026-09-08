@@ -23,20 +23,43 @@ export class CreateScheduleUseCase {
     createScheduleDto: CreateScheduleDto,
   ): Promise<StandardResponse<Schedule[]>> {
     try {
-      const newSchedule = createScheduleDto;
-      const existingSchedule =
-        await this.scheduleRepository.findByStartHourAndDayCategory(
-          newSchedule.startHour,
-          newSchedule.dayCategory,
-        );
+      const { branchId, exerciseTypeId, dayCategory, startHour, endHour } =
+        createScheduleDto;
 
-      if (existingSchedule) {
+      // La FK compuesta en BD ya garantiza que (branchId, exerciseTypeId)
+      // esté registrado; esta comprobación agrega que además esté
+      // ACTUALMENTE activo, algo que la FK por sí sola no puede expresar.
+      const isActive =
+        await this.scheduleRepository.isExerciseTypeActiveForBranch(
+          branchId,
+          exerciseTypeId,
+        );
+      if (!isActive) {
         throw new BadRequestException(
-          '¡Ya existe un horario con esa hora de inicio y categoría de día! 😱',
+          '¡Esta sucursal no tiene habilitado ese tipo de ejercicio! 😱',
         );
       }
 
-      const savedSchedule = await this.scheduleRepository.save(newSchedule);
+      const existingSchedule = await this.scheduleRepository.findDuplicate(
+        startHour,
+        dayCategory,
+        branchId,
+        exerciseTypeId,
+      );
+
+      if (existingSchedule) {
+        throw new BadRequestException(
+          '¡Ya existe un horario con esa hora de inicio y categoría de día para esa sucursal y tipo! 😱',
+        );
+      }
+
+      const savedSchedule = await this.scheduleRepository.save({
+        branch: { id: branchId } as any,
+        exerciseType: { id: exerciseTypeId } as any,
+        dayCategory,
+        startHour,
+        endHour,
+      });
 
       return new StandardResponse<Schedule[]>(
         true,

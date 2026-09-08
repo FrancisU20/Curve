@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { SchedulesService } from './schedules.service';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
@@ -21,8 +22,11 @@ export class SchedulesController {
   }
 
   @Get()
-  findAll() {
-    return this.schedulesService.findAll();
+  findAll(
+    @Query('branchId') branchId?: string,
+    @Query('exerciseTypeId') exerciseTypeId?: string,
+  ) {
+    return this.schedulesService.findAll(branchId, exerciseTypeId);
   }
 
   @Get(':id')
