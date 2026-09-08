@@ -302,6 +302,16 @@ export class CurvePilatesDevStack extends Stack {
       // No custom domain — dev accede via <distro-id>.cloudfront.net
     });
 
+    // El Lambda fija CORS por código a los orígenes de esta env var (default
+    // en lambda.ts = solo producción) — sin esto, el navegador bloquea toda
+    // llamada del frontend de dev a esta API (preflight sin
+    // Access-Control-Allow-Origin), aunque curl/Postman no lo noten porque
+    // no aplican CORS.
+    apiFunction.addEnvironment(
+      'ALLOWED_ORIGINS',
+      `https://${frontendDistribution.distributionDomainName}`,
+    );
+
     const frontendDistPath = path.join(projectRoot, 'frontend-app', 'dist');
 
     const buildFrontendSource = (exclude: string[]) => {
@@ -318,7 +328,7 @@ export class CurvePilatesDevStack extends Stack {
               if (!hasNode) return false;
               const appPath = path.join(projectRoot, 'frontend-app');
               execFileSync('npm', ['ci'], { cwd: appPath, stdio: 'inherit' });
-              execFileSync('npx', ['expo', 'export', '--platform', 'web'], {
+              execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear'], {
                 cwd: appPath,
                 stdio: 'inherit',
                 env: {

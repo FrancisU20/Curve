@@ -247,8 +247,21 @@ async function bootstrap(): Promise<Handler> {
     { logger: ['error', 'warn'] },
   );
 
+  // Orígenes permitidos por entorno via env var (CDK los inyecta por stack)
+  // — antes estaba fijo a los dominios de producción, así que el frontend
+  // de cualquier otro entorno (dev, o un tenant nuevo) recibía CORS
+  // bloqueado por el navegador sin ningún error visible en la respuesta
+  // (el preflight simplemente no incluye Access-Control-Allow-Origin).
+  const allowedOrigins = (
+    process.env.ALLOWED_ORIGINS ??
+    'https://curvexperience.com,https://www.curvexperience.com'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: ['https://curvexperience.com', 'https://www.curvexperience.com'],
+    origin: allowedOrigins,
     credentials: true,
   });
   app.use(helmet());

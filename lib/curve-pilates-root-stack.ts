@@ -216,6 +216,12 @@ export class CurvePilatesRootStack extends Stack {
 
     apiFunction.addEnvironment('COGNITO_USER_POOL_ID', userPool.userPoolId);
     apiFunction.addEnvironment('COGNITO_CLIENT_ID', userPoolClient.userPoolClientId);
+    // Explícito en vez de confiar en el default embebido en lambda.ts — un
+    // cambio de dominio de producción se hace acá, no en código de app.
+    apiFunction.addEnvironment(
+      'ALLOWED_ORIGINS',
+      `https://${frontendDomainName},https://${wwwDomainName}`,
+    );
 
     // ==========================================
     // SNS SMS (sandbox — solicitar producción cuando esté listo)
