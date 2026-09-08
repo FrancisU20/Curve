@@ -1,7 +1,7 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { TENANT_ID } from '@/config/tenant';
+import { secureStorage } from '@/utils/secureStorage';
 
 export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
 export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
@@ -13,7 +13,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem('auth_token');
+  const token = await secureStorage.getItem('auth_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -78,7 +78,7 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const refreshToken = await AsyncStorage.getItem('refresh_token');
+      const refreshToken = await secureStorage.getItem('refresh_token');
 
       if (!refreshToken) {
         processQueue(error);
