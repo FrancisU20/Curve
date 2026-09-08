@@ -9,16 +9,33 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  StatisticsClassesSection,
+  StatisticsClientsSection,
+  StatisticsOverviewSection,
+  StatisticsPlansSection,
+  StatisticsSalesSection,
+} from "@/components/admin/statistics/StatisticsSections";
+import {
+  addIsoDays,
+  csvCell,
+  ecuadorToday,
+  isoToPickerDate,
+  monthBounds,
+  weekBounds,
+  yearBounds,
+} from "@/components/admin/statistics/statistics.utils";
 import { CustomText } from "@/components/common/CustomText";
 import { DatePickerField } from "@/components/common/DatePickerField";
 import { useSnackBar } from "@/components/common/CustomSnackBar";
 import { adminStatisticsService } from "@/services/adminStatistics.service";
 import { borderRadius, colors, rh, rw, useResponsive } from "@/theme";
 import type {
+  AdminStatisticsDetail,
+  AdminStatisticsDomain,
   AdminStatisticsGranularity,
-  AdminStatisticsOverview,
   StatisticsQuery,
 } from "@/types";
 
@@ -31,7 +48,11 @@ const PERIODS: Array<{ value: AdminStatisticsGranularity; label: string }> = [
   { value: "year", label: "Año" },
 ];
 
-const SECTIONS: Array<{ value: Section; label: string; icon: string }> = [
+const SECTIONS: Array<{
+  value: Section;
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+}> = [
   { value: "overview", label: "Resumen", icon: "grid-outline" },
   { value: "sales", label: "Ventas", icon: "cash-outline" },
   { value: "plans", label: "Planes", icon: "card-outline" },
@@ -39,259 +60,14 @@ const SECTIONS: Array<{ value: Section; label: string; icon: string }> = [
   { value: "clients", label: "Clientas", icon: "people-outline" },
 ];
 
-function formatIsoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function addIsoDays(value: string, days: number): string {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return formatIsoDate(date);
-}
-
-function ecuadorToday(): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Guayaquil",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
-function weekBounds(value: string): { from: string; to: string } {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
-  const from = addIsoDays(value, -daysSinceMonday);
-  return { from, to: addIsoDays(from, 6) };
-}
-
-function monthBounds(value: string): { from: string; to: string } {
-  const year = Number(value.slice(0, 4));
-  const month = Number(value.slice(5, 7));
-  const from = `${year}-${String(month).padStart(2, "0")}-01`;
-  const to = formatIsoDate(new Date(Date.UTC(year, month, 0)));
-  return { from, to };
-}
-
-function yearBounds(value: string): { from: string; to: string } {
-  const year = value.slice(0, 4);
-  return { from: `${year}-01-01`, to: `${year}-12-31` };
-}
-
-function isoToPickerDate(value: string): Date {
-  return new Date(`${value}T00:00:00`);
-}
-
 const INITIAL_DAY = ecuadorToday();
 const INITIAL_WEEK = weekBounds(INITIAL_DAY);
 
-function csvCell(value: unknown): string {
-  const text =
-    value === null || value === undefined
-      ? ""
-      : typeof value === "object"
-        ? JSON.stringify(value)
-        : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-function money(value: number): string {
-  return `$${Number(value ?? 0).toLocaleString("es-EC", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function shortDate(value: string): string {
-  if (!value) return "—";
-  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(
-    "es-EC",
-    {
-      day: "2-digit",
-      month: "short",
-    },
-  );
-}
-
-function Card({
-  label,
-  value,
-  icon,
-  color,
-  comparison,
-}: {
-  label: string;
-  value: string | number;
-  icon: string;
-  color: string;
-  comparison?: number | null;
-}) {
-  return (
-    <View style={[styles.kpiCard, { borderTopColor: color }]}>
-      <View style={[styles.iconCircle, { backgroundColor: `${color}18` }]}>
-        <Ionicons name={icon as any} size={rw(18)} color={color} />
-      </View>
-      <CustomText size="xl" weight="bold" color="black100">
-        {value}
-      </CustomText>
-      <CustomText size="xs" color="grey100">
-        {label}
-      </CustomText>
-      {comparison !== undefined && comparison !== null && (
-        <View style={styles.comparisonRow}>
-          <Ionicons
-            name={comparison >= 0 ? "trending-up" : "trending-down"}
-            size={rw(12)}
-            color={comparison >= 0 ? colors.green200 : colors.red300}
-          />
-          <CustomText
-            size="xs"
-            style={{ color: comparison >= 0 ? colors.green200 : colors.red300 }}
-          >
-            {comparison >= 0 ? "+" : ""}
-            {comparison}%
-          </CustomText>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function Panel({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.panel}>
-      <View style={styles.panelHeader}>
-        <View style={styles.panelIcon}>
-          <Ionicons name={icon as any} size={rw(15)} color={colors.brown200} />
-        </View>
-        <CustomText size="md" weight="bold" color="brown400">
-          {title}
-        </CustomText>
-      </View>
-      <View style={styles.divider} />
-      <View style={styles.panelBody}>{children}</View>
-    </View>
-  );
-}
-
-function ProgressRow({
-  title,
-  subtitle,
-  value,
-  maximum,
-  trailing,
-  color = colors.brown200,
-}: {
-  title: string;
-  subtitle?: string;
-  value: number;
-  maximum: number;
-  trailing: string;
-  color?: string;
-}) {
-  const width = maximum > 0 ? Math.min(100, (value / maximum) * 100) : 0;
-  return (
-    <View style={styles.progressRow}>
-      <View style={styles.rowBetween}>
-        <View style={{ flex: 1 }}>
-          <CustomText size="sm" weight="semibold" color="black100">
-            {title}
-          </CustomText>
-          {!!subtitle && (
-            <CustomText size="xs" color="grey100">
-              {subtitle}
-            </CustomText>
-          )}
-        </View>
-        <CustomText size="sm" weight="bold" color="brown200">
-          {trailing}
-        </CustomText>
-      </View>
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${width}%` as any, backgroundColor: color },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
-function MiniBars({
-  series,
-  revenueKey = "cumulativeTotalRevenue",
-  emptyMessage = "No hubo ventas en el periodo seleccionado.",
-}: {
-  series: AdminStatisticsOverview["salesSeries"];
-  revenueKey?:
-    | "totalRevenue"
-    | "confirmedRevenue"
-    | "pendingRevenue"
-    | "cumulativeTotalRevenue"
-    | "cumulativeConfirmedRevenue"
-    | "cumulativePendingRevenue";
-  emptyMessage?: string;
-}) {
-  const value = (item: AdminStatisticsOverview["salesSeries"][number]) =>
-    Number(item[revenueKey] ?? 0);
-  const max = Math.max(1, ...series.map(value));
-  if (!series.length || !series.some((item) => value(item) > 0)) {
-    return (
-      <CustomText size="sm" color="grey100" align="center">
-        {emptyMessage}
-      </CustomText>
-    );
+function exportDomain(section: Section): AdminStatisticsDomain {
+  if (section === "plans" || section === "classes" || section === "clients") {
+    return section;
   }
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.bars}
-    >
-      {series.map((item) => (
-        <View key={item.period} style={styles.barItem}>
-          <CustomText size="xs" weight="semibold" color="brown200">
-            {money(value(item))}
-          </CustomText>
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  height:
-                    `${value(item) ? Math.max(6, (value(item) / max) * 100) : 0}%` as any,
-                },
-              ]}
-            />
-          </View>
-          <CustomText size="xs" color="grey100">
-            {shortDate(item.period)}
-          </CustomText>
-        </View>
-      ))}
-    </ScrollView>
-  );
-}
-
-function Empty() {
-  return (
-    <CustomText size="sm" color="grey100" align="center">
-      Sin información para este periodo
-    </CustomText>
-  );
+  return "sales";
 }
 
 export default function AdminStatisticsPage() {
@@ -312,6 +88,7 @@ export default function AdminStatisticsPage() {
   const [section, setSection] = useState<Section>("overview");
   const [exporting, setExporting] = useState(false);
   const { show } = useSnackBar();
+
   const selectedBounds = useMemo(() => {
     if (granularity === "day") {
       return { from: selectedDay, to: selectedDay };
@@ -322,6 +99,7 @@ export default function AdminStatisticsPage() {
     if (granularity === "year") return yearBounds(selectedYear);
     return monthBounds(selectedMonth);
   }, [granularity, selectedDay, selectedMonth, selectedYear, weekFrom, weekTo]);
+
   const query: StatisticsQuery = useMemo(
     () => ({ granularity, ...selectedBounds, compare: true }),
     [granularity, selectedBounds],
@@ -338,7 +116,7 @@ export default function AdminStatisticsPage() {
     staleTime: 60_000,
   });
 
-  const detailQuery = useQuery({
+  const detailQuery = useQuery<AdminStatisticsDetail | null>({
     queryKey: [
       "adminStatisticsDetail",
       section,
@@ -383,41 +161,29 @@ export default function AdminStatisticsPage() {
   });
 
   const data = overviewQuery.data;
-  const detail = detailQuery.data as any;
+  const detail = detailQuery.data;
   const loading =
     overviewQuery.isLoading ||
     (section !== "overview" && detailQuery.isLoading);
   const error = overviewQuery.isError || detailQuery.isError;
+  const domain = exportDomain(section);
 
   const retry = () => {
-    overviewQuery.refetch();
-    if (section !== "overview") detailQuery.refetch();
+    void overviewQuery.refetch();
+    if (section !== "overview") void detailQuery.refetch();
   };
 
-  const exportDomain =
-    section === "plans"
-      ? "plans"
-      : section === "classes"
-        ? "classes"
-        : section === "clients"
-          ? "clients"
-          : "sales";
-
   const exportCsv = async () => {
-    if (!exportDomain) return;
     setExporting(true);
     try {
-      const result = await adminStatisticsService.exportData(
-        exportDomain,
-        query,
-      );
+      const result = await adminStatisticsService.exportData(domain, query);
       const csv = [
         result.columns.map(csvCell).join(","),
         ...result.rows.map((row) =>
           result.columns.map((column) => csvCell(row[column])).join(","),
         ),
       ].join("\n");
-      const filename = `curve-${exportDomain}-${selectedBounds.from}-${selectedBounds.to}.csv`;
+      const filename = `curve-${domain}-${selectedBounds.from}-${selectedBounds.to}.csv`;
 
       if (Platform.OS === "web") {
         const url = URL.createObjectURL(
@@ -426,7 +192,9 @@ export default function AdminStatisticsPage() {
         const link = document.createElement("a");
         link.href = url;
         link.download = filename;
+        document.body.appendChild(link);
         link.click();
+        link.remove();
         URL.revokeObjectURL(url);
       } else {
         await Share.share({ title: filename, message: csv });
@@ -444,563 +212,21 @@ export default function AdminStatisticsPage() {
     }
   };
 
-  const renderOverview = () => {
+  const renderContent = () => {
     if (!data) return null;
-    const totalRevenueChange = data.sales.comparison?.revenue.percentage;
-    const confirmedRevenueChange =
-      data.sales.comparison?.confirmedRevenue.percentage;
-    const confirmedSalesChange =
-      data.sales.comparison?.confirmedSales.percentage;
-    return (
-      <>
-        <View style={styles.kpiGrid}>
-          <Card
-            label="Ingresos totales"
-            value={money(data.sales.totalRevenue)}
-            icon="cash-outline"
-            color={colors.green200}
-            comparison={totalRevenueChange}
-          />
-          <Card
-            label="Ingresos confirmados"
-            value={money(data.sales.confirmedRevenue)}
-            icon="checkmark-circle-outline"
-            color={colors.green200}
-            comparison={confirmedRevenueChange}
-          />
-          <Card
-            label="Ingresos por confirmar"
-            value={money(data.sales.pendingRevenue)}
-            icon="hourglass-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Ventas pendientes de confirmación"
-            value={data.sales.pendingSales}
-            icon="time-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Ventas confirmadas"
-            value={data.sales.confirmedSales}
-            icon="card-outline"
-            color={colors.gold100}
-            comparison={confirmedSalesChange}
-          />
-          <Card
-            label="Ocupación: cupos reservados sobre capacidad"
-            value={`${data.classes.occupancy}%`}
-            icon="people-outline"
-            color={colors.purple200}
-          />
-          <Card
-            label="Nuevas clientas"
-            value={data.clients.newClients}
-            icon="person-add-outline"
-            color={colors.brown200}
-          />
-          <Card
-            label="Tasa de confirmación"
-            value={`${data.sales.confirmationRate}%`}
-            icon="time-outline"
-            color={colors.orange300}
-          />
-        </View>
-
-        <View style={styles.definitionBox}>
-          <Ionicons
-            name="information-circle-outline"
-            size={rw(18)}
-            color={colors.purple200}
-          />
-          <CustomText size="xs" color="grey100" style={{ flex: 1 }}>
-            La ocupación compara las reservas vigentes con la capacidad total
-            ofrecida en todas las clases del periodo seleccionado.
-          </CustomText>
-        </View>
-
-        <Panel
-          title="Evolución acumulada de ingresos totales"
-          icon="analytics-outline"
-        >
-          <MiniBars
-            series={data.salesSeries}
-            revenueKey="cumulativeTotalRevenue"
-          />
-        </Panel>
-
-        <View style={styles.columns}>
-          <View style={styles.column}>
-            <Panel title="Planes vendidos confirmados" icon="trophy-outline">
-              {data.topPlans.length ? (
-                data.topPlans.map((plan: any) => (
-                  <ProgressRow
-                    key={`${plan.planId}-${plan.planName}`}
-                    title={plan.planName}
-                    subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
-                    value={plan.confirmedSales}
-                    maximum={data.topPlans[0]?.confirmedSales || 1}
-                    trailing={`${plan.confirmedSales} ventas`}
-                  />
-                ))
-              ) : (
-                <Empty />
-              )}
-            </Panel>
-          </View>
-          <View style={styles.column}>
-            <Panel title="Clientas más fieles" icon="heart-outline">
-              {data.loyalClients.length ? (
-                data.loyalClients.map((client: any) => (
-                  <ProgressRow
-                    key={client.userId}
-                    title={`${client.name} ${client.lastname}`}
-                    subtitle={`${client.bookings} reservas en el periodo`}
-                    value={client.attended}
-                    maximum={data.loyalClients[0]?.attended || 1}
-                    trailing={`${client.attended} asistencias`}
-                    color={colors.purple200}
-                  />
-                ))
-              ) : (
-                <Empty />
-              )}
-            </Panel>
-          </View>
-        </View>
-      </>
-    );
-  };
-
-  const renderSales = () => {
-    const plans = detail?.byPlan?.plans ?? [];
-    const confirmedPlans = plans.filter((plan: any) => plan.confirmedSales > 0);
-    const pendingPlans = plans
-      .filter((plan: any) => plan.pendingSales > 0)
-      .sort((left: any, right: any) => right.pendingSales - left.pendingSales);
-    const series = detail?.timeseries?.series ?? [];
-    return (
-      <>
-        <View style={styles.kpiGrid}>
-          <Card
-            label="Ingresos totales"
-            value={money(data?.sales.totalRevenue ?? 0)}
-            icon="receipt-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Ingresos confirmados"
-            value={money(data?.sales.confirmedRevenue ?? 0)}
-            icon="checkmark-circle-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="Ingresos por confirmar"
-            value={money(data?.sales.pendingRevenue ?? 0)}
-            icon="hourglass-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Ventas confirmadas"
-            value={data?.sales.confirmedSales ?? 0}
-            icon="hourglass-outline"
-            color={colors.gold100}
-          />
-          <Card
-            label="Ventas pendientes de confirmación"
-            value={data?.sales.pendingSales ?? 0}
-            icon="hourglass-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Tasa de confirmación"
-            value={`${data?.sales.confirmationRate ?? 0}%`}
-            icon="analytics-outline"
-            color={colors.purple200}
-          />
-        </View>
-        <Panel
-          title="Evolución acumulada de ingresos totales"
-          icon="bar-chart-outline"
-        >
-          <MiniBars series={series} revenueKey="cumulativeTotalRevenue" />
-        </Panel>
-        <Panel
-          title="Evolución acumulada de ingresos confirmados"
-          icon="checkmark-circle-outline"
-        >
-          <MiniBars
-            series={series}
-            revenueKey="cumulativeConfirmedRevenue"
-            emptyMessage="No hubo ingresos confirmados en el periodo seleccionado."
-          />
-        </Panel>
-        <Panel
-          title="Evolución acumulada de ingresos por confirmar"
-          icon="hourglass-outline"
-        >
-          <MiniBars
-            series={series}
-            revenueKey="cumulativePendingRevenue"
-            emptyMessage="No tuviste ventas pendientes de confirmación en este periodo."
-          />
-        </Panel>
-        <Panel title="Ventas confirmadas por plan" icon="card-outline">
-          {confirmedPlans.length ? (
-            confirmedPlans.map((plan: any) => (
-              <ProgressRow
-                key={`${plan.planId}-${plan.planName}`}
-                title={plan.planName}
-                subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
-                value={plan.confirmedSales}
-                maximum={confirmedPlans[0]?.confirmedSales || 1}
-                trailing={`${plan.confirmedSales} ventas`}
-                color={colors.green200}
-              />
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-        <Panel title="Ventas pendientes por plan" icon="hourglass-outline">
-          {pendingPlans.length ? (
-            pendingPlans.map((plan: any) => (
-              <ProgressRow
-                key={`${plan.planId}-${plan.planName}`}
-                title={plan.planName}
-                subtitle={`${money(plan.pendingRevenue)} por confirmar`}
-                value={plan.pendingSales}
-                maximum={pendingPlans[0]?.pendingSales || 1}
-                trailing={`${plan.pendingSales} pendientes`}
-                color={colors.orange300}
-              />
-            ))
-          ) : (
-            <CustomText size="sm" color="grey100" align="center">
-              No tuviste ventas pendientes de confirmación en este periodo.
-            </CustomText>
-          )}
-        </Panel>
-      </>
-    );
-  };
-
-  const renderPlans = () => {
-    const plans = detail?.byPlan?.plans ?? [];
-    const confirmedPlans = plans.filter((plan: any) => plan.confirmedSales > 0);
-    const pendingPlans = plans
-      .filter((plan: any) => plan.pendingSales > 0)
-      .sort((left: any, right: any) => right.pendingSales - left.pendingSales);
-    const renewals = detail?.renewals;
-    return (
-      <>
-        <View style={styles.kpiGrid}>
-          <Card
-            label="Planes vendidos totales"
-            value={data?.memberships.created ?? 0}
-            icon="checkmark-done-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Planes confirmados"
-            value={data?.memberships.confirmed ?? 0}
-            icon="hourglass-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Planes pendientes de confirmación"
-            value={data?.memberships.pending ?? 0}
-            icon="checkmark-circle-outline"
-            color={colors.red300}
-          />
-          <Card
-            label="Ingresos totales por planes"
-            value={money(data?.sales.totalRevenue ?? 0)}
-            icon="cash-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Ingresos confirmados por planes"
-            value={money(data?.sales.confirmedRevenue ?? 0)}
-            icon="checkmark-circle-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="Ingresos por confirmar"
-            value={money(data?.sales.pendingRevenue ?? 0)}
-            icon="hourglass-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Renovaciones"
-            value={renewals?.renewals ?? 0}
-            icon="refresh-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="Clientas renovadas"
-            value={renewals?.renewedClients ?? 0}
-            icon="people-outline"
-            color={colors.blue200}
-          />
-        </View>
-        <Panel
-          title="Planes vendidos confirmados"
-          icon="checkmark-circle-outline"
-        >
-          {confirmedPlans.length ? (
-            confirmedPlans.map((plan: any) => (
-              <ProgressRow
-                key={plan.planId}
-                title={plan.planName}
-                subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
-                value={plan.confirmedSales}
-                maximum={confirmedPlans[0]?.confirmedSales || 1}
-                trailing={`${plan.confirmedSales} planes`}
-                color={colors.green200}
-              />
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-        <Panel
-          title="Planes pendientes de confirmación"
-          icon="hourglass-outline"
-        >
-          {pendingPlans.length ? (
-            pendingPlans.map((plan: any) => (
-              <ProgressRow
-                key={plan.planId}
-                title={plan.planName}
-                subtitle={`${money(plan.pendingRevenue)} por confirmar`}
-                value={plan.pendingSales}
-                maximum={pendingPlans[0]?.pendingSales || 1}
-                trailing={`${plan.pendingSales} pendientes`}
-                color={colors.orange300}
-              />
-            ))
-          ) : (
-            <CustomText size="sm" color="grey100" align="center">
-              Todos los planes vendidos en este periodo están confirmados.
-            </CustomText>
-          )}
-        </Panel>
-      </>
-    );
-  };
-
-  const renderClasses = () => {
-    const classes = detail?.ranking?.classes ?? [];
-    const weekdaySchedules = detail?.occupancy?.weekdaySchedules ?? [];
-    const saturdaySchedules = detail?.occupancy?.saturdaySchedules ?? [];
-    const holidaySchedules = detail?.occupancy?.holidaySchedules ?? [];
-    const scheduleGroups = [
-      {
-        key: "weekday",
-        title: "Ocupación por horario · lunes a viernes",
-        schedules: weekdaySchedules,
-        color: colors.purple200,
-      },
-      {
-        key: "saturday",
-        title: "Ocupación por horario · sábados",
-        schedules: saturdaySchedules,
-        color: colors.gold100,
-      },
-      ...(holidaySchedules.length
-        ? [
-            {
-              key: "holiday",
-              title: "Ocupación por horario · feriados",
-              schedules: holidaySchedules,
-              color: colors.orange300,
-            },
-          ]
-        : []),
-    ];
-    return (
-      <>
-        <View style={styles.kpiGrid}>
-          <Card
-            label="Clases"
-            value={data?.classes.classes ?? 0}
-            icon="calendar-outline"
-            color={colors.brown200}
-          />
-          <Card
-            label="Reservas"
-            value={data?.classes.bookings ?? 0}
-            icon="people-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Asistencias"
-            value={data?.classes.attended ?? 0}
-            icon="checkmark-circle-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="No-show"
-            value={data?.classes.noShow ?? 0}
-            icon="close-circle-outline"
-            color={colors.red300}
-          />
-          <Card
-            label="Cancelación"
-            value={`${data?.classes.cancellationRate ?? 0}%`}
-            icon="return-down-back-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Clases llenas"
-            value={data?.classes.fullClasses ?? 0}
-            icon="flame-outline"
-            color={colors.purple200}
-          />
-        </View>
-        <Panel title="Clases con mayor demanda" icon="trophy-outline">
-          {classes.length ? (
-            classes.map((cls: any) => (
-              <ProgressRow
-                key={cls.classId}
-                title={`${shortDate(cls.date)} · ${String(cls.startHour).slice(0, 5)}`}
-                subtitle={`${cls.booked} reservas · ${cls.attended} asistencias · ${cls.cancelled} canceladas`}
-                value={cls.occupancy}
-                maximum={100}
-                trailing={`${cls.occupancy}%`}
-                color={colors.blue200}
-              />
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-        {scheduleGroups.map((group) => (
-          <Panel key={group.key} title={group.title} icon="time-outline">
-            {group.schedules.length ? (
-              group.schedules.map((item: any) => (
-                <ProgressRow
-                  key={item.scheduleId}
-                  title={`${String(item.startHour).slice(0, 5)} — ${String(item.endHour).slice(0, 5)}`}
-                  subtitle={`${item.classes} clases · ${item.booked}/${item.capacity} cupos`}
-                  value={item.occupancy}
-                  maximum={100}
-                  trailing={`${item.occupancy}%`}
-                  color={group.color}
-                />
-              ))
-            ) : (
-              <Empty />
-            )}
-          </Panel>
-        ))}
-      </>
-    );
-  };
-
-  const renderClients = () => {
-    const clients = detail?.ranking?.clients ?? [];
-    const retention = detail?.retention;
-    const segments = detail?.segments?.segments ?? [];
-    return (
-      <>
-        <View style={styles.kpiGrid}>
-          <Card
-            label="Clientas acumuladas al cierre"
-            value={data?.clients.totalClients ?? 0}
-            icon="people-outline"
-            color={colors.brown200}
-          />
-          <Card
-            label="Compradoras"
-            value={data?.clients.buyingClients ?? 0}
-            icon="bag-check-outline"
-            color={colors.gold100}
-          />
-          <Card
-            label="Ventas registradas"
-            value={data?.sales.totalSales ?? 0}
-            icon="receipt-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="Nuevas clientas"
-            value={data?.clients.newClients ?? 0}
-            icon="person-add-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Ficha nutricional"
-            value={`${data?.clients.nutritionAdoption ?? 0}%`}
-            icon="nutrition-outline"
-            color={colors.orange300}
-          />
-          <Card
-            label="Tasa de renovación"
-            value={`${retention?.renewalRate ?? 0}%`}
-            icon="refresh-outline"
-            color={colors.green200}
-          />
-          <Card
-            label="Retención 30 días"
-            value={`${retention?.retained30 ?? 0}%`}
-            icon="calendar-outline"
-            color={colors.blue200}
-          />
-          <Card
-            label="Retención 90 días"
-            value={`${retention?.retained90 ?? 0}%`}
-            icon="calendar-number-outline"
-            color={colors.purple200}
-          />
-        </View>
-        <Panel
-          title="Clientas más fieles por actividad real"
-          icon="heart-outline"
-        >
-          {clients.length ? (
-            clients.map((client: any) => (
-              <ProgressRow
-                key={client.userId}
-                title={`${client.name} ${client.lastname}`}
-                subtitle={`${client.bookings} reservas · ${client.purchases} compras`}
-                value={client.attended}
-                maximum={clients[0]?.attended || 1}
-                trailing={`${client.attended} asistencias`}
-                color={colors.purple200}
-              />
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-        <Panel
-          title="Distribución por compras registradas"
-          icon="pie-chart-outline"
-        >
-          {segments.length ? (
-            segments.map((segment: any) => (
-              <View key={segment.segment} style={styles.simpleRow}>
-                <CustomText size="sm" weight="semibold" color="black100">
-                  {segment.segment}
-                </CustomText>
-                <View style={{ alignItems: "flex-end" }}>
-                  <CustomText size="sm" weight="bold" color="brown200">
-                    {segment.clients} clientas
-                  </CustomText>
-                  <CustomText size="xs" color="grey100">
-                    {segment.sales} ventas · {money(segment.revenue)}
-                  </CustomText>
-                </View>
-              </View>
-            ))
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-      </>
-    );
+    if (section === "sales") {
+      return <StatisticsSalesSection data={data} detail={detail} />;
+    }
+    if (section === "plans") {
+      return <StatisticsPlansSection data={data} detail={detail} />;
+    }
+    if (section === "classes") {
+      return <StatisticsClassesSection data={data} detail={detail} />;
+    }
+    if (section === "clients") {
+      return <StatisticsClientsSection data={data} detail={detail} />;
+    }
+    return <StatisticsOverviewSection data={data} />;
   };
 
   return (
@@ -1008,10 +234,7 @@ export default function AdminStatisticsPage() {
       <View style={[styles.header, { paddingTop: insets.top + rh(18) }]}>
         <View style={styles.headerTitleRow}>
           <View>
-            <CustomText
-              size="xs"
-              style={{ color: colors.beige200, letterSpacing: 0.5 }}
-            >
+            <CustomText size="xs" style={styles.headerEyebrow}>
               Panel de administración
             </CustomText>
             <CustomText size="xl" weight="bold" color="white100">
@@ -1019,14 +242,7 @@ export default function AdminStatisticsPage() {
             </CustomText>
           </View>
           {data && (
-            <View
-              style={[
-                styles.qualityBadge,
-                {
-                  backgroundColor: `${colors.green200}35`,
-                },
-              ]}
-            >
+            <View style={styles.qualityBadge}>
               <Ionicons
                 name="analytics-outline"
                 size={rw(13)}
@@ -1038,6 +254,7 @@ export default function AdminStatisticsPage() {
             </View>
           )}
         </View>
+
         <View style={styles.periods}>
           {PERIODS.map((item) => (
             <TouchableOpacity
@@ -1064,6 +281,7 @@ export default function AdminStatisticsPage() {
             </TouchableOpacity>
           ))}
         </View>
+
         <View style={styles.periodSelectorCard}>
           {granularity === "day" && (
             <DatePickerField
@@ -1112,32 +330,31 @@ export default function AdminStatisticsPage() {
             />
           )}
         </View>
+
         {data && (
           <View style={styles.periodFooter}>
-            <CustomText size="xs" style={{ color: colors.beige200, flex: 1 }}>
+            <CustomText size="xs" style={styles.periodLabel}>
               {data.period.from} — {data.period.to} · Ecuador
             </CustomText>
-            {exportDomain && (
-              <TouchableOpacity
-                style={styles.exportButton}
-                onPress={exportCsv}
-                disabled={exporting}
-                activeOpacity={0.8}
-              >
-                {exporting ? (
-                  <ActivityIndicator size="small" color={colors.brown400} />
-                ) : (
-                  <Ionicons
-                    name="download-outline"
-                    size={rw(14)}
-                    color={colors.brown400}
-                  />
-                )}
-                <CustomText size="xs" weight="bold" color="brown400">
-                  CSV
-                </CustomText>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              style={styles.exportButton}
+              onPress={exportCsv}
+              disabled={exporting}
+              activeOpacity={0.8}
+            >
+              {exporting ? (
+                <ActivityIndicator size="small" color={colors.brown400} />
+              ) : (
+                <Ionicons
+                  name="download-outline"
+                  size={rw(14)}
+                  color={colors.brown400}
+                />
+              )}
+              <CustomText size="xs" weight="bold" color="brown400">
+                CSV
+              </CustomText>
+            </TouchableOpacity>
           </View>
         )}
       </View>
@@ -1159,7 +376,7 @@ export default function AdminStatisticsPage() {
               activeOpacity={0.8}
             >
               <Ionicons
-                name={item.icon as any}
+                name={item.icon}
                 size={rw(14)}
                 color={
                   section === item.value ? colors.white100 : colors.grey100
@@ -1170,7 +387,9 @@ export default function AdminStatisticsPage() {
                 weight="semibold"
                 style={{
                   color:
-                    section === item.value ? colors.white100 : colors.grey100,
+                    section === item.value
+                      ? colors.white100
+                      : colors.grey100,
                 }}
               >
                 {item.label}
@@ -1211,12 +430,8 @@ export default function AdminStatisticsPage() {
             { maxWidth, alignSelf: "center", width: "100%" },
           ]}
         >
-          {section === "overview" && renderOverview()}
-          {section === "sales" && renderSales()}
-          {section === "plans" && renderPlans()}
-          {section === "classes" && renderClasses()}
-          {section === "clients" && renderClients()}
-          <View style={{ height: rh(24) }} />
+          {renderContent()}
+          <View style={styles.bottomSpacer} />
         </ScrollView>
       )}
     </View>
@@ -1237,6 +452,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: rw(10),
   },
+  headerEyebrow: { color: colors.beige200, letterSpacing: 0.5 },
   qualityBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -1244,8 +460,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(9),
     paddingVertical: rh(5),
     borderRadius: borderRadius.full,
+    backgroundColor: `${colors.green200}35`,
   },
   periods: { flexDirection: "row", gap: rw(7) },
+  periodButton: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: rh(8),
+    borderRadius: borderRadius.full,
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  periodButtonActive: { backgroundColor: colors.white100 },
   periodSelectorCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.lg,
@@ -1259,6 +484,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: rw(10),
   },
+  periodLabel: { color: colors.beige200, flex: 1 },
   exportButton: {
     minWidth: rw(66),
     minHeight: rh(30),
@@ -1270,14 +496,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: rw(5),
   },
-  periodButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: rh(8),
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  periodButtonActive: { backgroundColor: colors.white100 },
   sectionWrapper: {
     backgroundColor: colors.white,
     borderBottomWidth: 1,
@@ -1308,113 +526,5 @@ const styles = StyleSheet.create({
     paddingVertical: rh(11),
     borderRadius: borderRadius.lg,
   },
-  kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: rw(9) },
-  definitionBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rw(8),
-    padding: rw(12),
-    borderRadius: borderRadius.lg,
-    backgroundColor: `${colors.purple200}10`,
-  },
-  kpiCard: {
-    width: "31%",
-    minWidth: rw(110),
-    flexGrow: 1,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xl,
-    padding: rw(14),
-    gap: rh(5),
-    borderTopWidth: 3,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-  },
-  iconCircle: {
-    width: rw(34),
-    height: rw(34),
-    borderRadius: rw(17),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  comparisonRow: { flexDirection: "row", alignItems: "center", gap: rw(3) },
-  panel: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xl,
-    overflow: "hidden",
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-  },
-  panelHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rw(9),
-    padding: rw(14),
-  },
-  panelIcon: {
-    width: rw(28),
-    height: rw(28),
-    borderRadius: rw(14),
-    backgroundColor: colors.beige100,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  divider: { height: 1, backgroundColor: colors.beige100 },
-  panelBody: { padding: rw(14), gap: rh(13) },
-  columns: { gap: rh(14) },
-  column: { flex: 1 },
-  progressRow: { gap: rh(7), paddingVertical: rh(3) },
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: rw(10),
-  },
-  progressTrack: {
-    height: rh(6),
-    backgroundColor: colors.beige100,
-    borderRadius: borderRadius.full,
-    overflow: "hidden",
-  },
-  progressFill: { height: "100%", borderRadius: borderRadius.full },
-  bars: {
-    alignItems: "flex-end",
-    gap: rw(10),
-    minHeight: rh(160),
-    paddingVertical: rh(5),
-  },
-  barItem: {
-    width: rw(64),
-    height: rh(150),
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: rh(5),
-  },
-  barTrack: {
-    width: rw(28),
-    height: rh(105),
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.beige100,
-    overflow: "hidden",
-    justifyContent: "flex-end",
-  },
-  barFill: {
-    width: "100%",
-    backgroundColor: colors.green200,
-    borderRadius: borderRadius.md,
-  },
-  simpleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: rw(12),
-    paddingVertical: rh(7),
-    borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
-  },
+  bottomSpacer: { height: rh(24) },
 });

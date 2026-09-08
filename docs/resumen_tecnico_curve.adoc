@@ -4,15 +4,15 @@
 :toclevels: 3
 :icons: font
 :source-highlighter: highlight.js
-:revnumber: 1.3
-:revdate: 2026-08-31
+:revnumber: 1.4
+:revdate: 2026-09-02
 :description: Documentación técnica canónica del monorepo Curve Pilates.
 
 Este AsciiDoc es la fuente narrativa formal. `resumen_tecnico_curve.html` y
 `resumen_tecnico_curve.pdf` son derivados y no deben editarse manualmente. La línea
 base fue contrastada con código, configuración, manifiestos y workflows del worktree
-el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron el
-2026-09-01. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
+el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron por última
+vez el 2026-09-02. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
 de la auditoría de duplicidad se registran en
 link:matrices/trazabilidad_documental.adoc[trazabilidad documental].
 
@@ -102,8 +102,9 @@ Cognito emite JWT RS256; la API prioriza el ID token como bearer bajo el nombre
 contractual `accessToken` para disponer del email firmado. `JwtStrategy` obtiene JWKS,
 comprueba expiración y expone `sub`, email y `custom:role`. `JwtAuthGuard` es global y permite `OPTIONS` y métodos
 marcados `@Public()`. `admin/statistics` aplica `RolesGuard`, que resuelve por email el
-rol vigente en PostgreSQL y exige `admin`; los controladores heredados no aplican ese
-guard.
+id y rol vigentes en PostgreSQL, exige `admin` y deja esa identidad autorizada en el
+request para que el comando de asistencia registre el actor sin una segunda consulta;
+los controladores heredados no aplican ese guard.
 
 La Lambda usa CORS de dominios productivos, Helmet, compresión y logging estructurado.
 API Gateway aplica 100 solicitudes/s sostenidas y burst 200 en producción. CloudFront
@@ -139,6 +140,11 @@ firma S3, autenticación, Cognito, SMS y health check. Los módulos de negocio s
 de uso y repositorios/puertos en distinto grado. El catálogo por módulo está en
 link:modules/backend-api.adoc[Backend API].
 
+El módulo estadístico conserva una fachada para sus 21 operaciones y separa las
+consultas de ventas, membresías, clases, clientas y operación en servicios internos;
+el marcado de asistencia es un comando independiente que reutiliza la identidad
+autorizada por el guard.
+
 La app usa rutas Expo por archivos, servicios Axios por dominio, Zustand para sesión y
 registro, React Query y componentes por audiencia. El catálogo de rutas y consumidores
 está en link:modules/frontend-app.adoc[Frontend].
@@ -148,9 +154,9 @@ está en link:modules/frontend-app.adoc[Frontend].
 Producción se despliega al hacer push a `main`; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde `dev` en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cinco suites con veintiuna pruebas
-focalizadas en periodos y reglas comerciales estadísticas, guard de rol,
-identidad/token Cognito y convención de migraciones, sin cobertura integral.
+Los tests Jest permiten cero tests; actualmente hay seis suites con veinticuatro pruebas
+focalizadas en periodos y reglas comerciales estadísticas, actualización de asistencia,
+guard de rol, identidad/token Cognito y convención de migraciones, sin cobertura integral.
 
 Los comandos de validación son `npm run build` y `CI=true npm run synth` en raíz,
 build/ESLint backend,
@@ -174,7 +180,9 @@ defectuoso.
 También existen inconsistencias de contrato (`scheduledClasses` ignorado al actualizar
 plan), manejo de error de expiración que puede evitar reintentos, almacenamiento de
 tokens en `AsyncStorage`, semántica ambigua de nutrición, variación histórica del
-ingreso si cambia el precio asociado y cobertura de pruebas reducida.
+ingreso si cambia el precio asociado, cobertura de pruebas reducida y avisos de
+seguridad en dependencias de producción que requieren una actualización controlada de
+NestJS/Expo.
 Estado, impacto, evidencia y condición de resolución se mantienen en
 link:matrices/riesgos.adoc[Matriz de riesgos y deuda]. La cobertura entre documentación
 y sistema real se mantiene en

@@ -441,8 +441,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="header">
 <h1>Resumen técnico de Curve Pilates</h1>
 <div class="details">
-<span id="revnumber">version 1.3,</span>
-<span id="revdate">2026-08-31</span>
+<span id="revnumber">version 1.4,</span>
+<span id="revdate">2026-09-02</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -467,8 +467,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Este AsciiDoc es la fuente narrativa formal. <code>resumen_tecnico_curve.html</code> y
 <code>resumen_tecnico_curve.pdf</code> son derivados y no deben editarse manualmente. La línea
 base fue contrastada con código, configuración, manifiestos y workflows del worktree
-el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron el
-2026-09-01. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
+el 2026-08-18; los entrypoints CDK y el módulo estadístico se reconciliaron por última
+vez el 2026-09-02. La propiedad de cada artefacto, sus fuentes de evidencia y el resultado
 de la auditoría de duplicidad se registran en
 <a href="matrices/trazabilidad_documental.adoc">trazabilidad documental</a>.</p>
 </div>
@@ -637,8 +637,9 @@ sábados (<code>S</code>) y feriados (<code>H</code>);</p>
 contractual <code>accessToken</code> para disponer del email firmado. <code>JwtStrategy</code> obtiene JWKS,
 comprueba expiración y expone <code>sub</code>, email y <code>custom:role</code>. <code>JwtAuthGuard</code> es global y permite <code>OPTIONS</code> y métodos
 marcados <code>@Public()</code>. <code>admin/statistics</code> aplica <code>RolesGuard</code>, que resuelve por email el
-rol vigente en PostgreSQL y exige <code>admin</code>; los controladores heredados no aplican ese
-guard.</p>
+id y rol vigentes en PostgreSQL, exige <code>admin</code> y deja esa identidad autorizada en el
+request para que el comando de asistencia registre el actor sin una segunda consulta;
+los controladores heredados no aplican ese guard.</p>
 </div>
 <div class="paragraph">
 <p>La Lambda usa CORS de dominios productivos, Helmet, compresión y logging estructurado.
@@ -686,6 +687,12 @@ de uso y repositorios/puertos en distinto grado. El catálogo por módulo está 
 <a href="modules/backend-api.adoc">Backend API</a>.</p>
 </div>
 <div class="paragraph">
+<p>El módulo estadístico conserva una fachada para sus 21 operaciones y separa las
+consultas de ventas, membresías, clases, clientas y operación en servicios internos;
+el marcado de asistencia es un comando independiente que reutiliza la identidad
+autorizada por el guard.</p>
+</div>
+<div class="paragraph">
 <p>La app usa rutas Expo por archivos, servicios Axios por dominio, Zustand para sesión y
 registro, React Query y componentes por audiencia. El catálogo de rutas y consumidores
 está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
@@ -699,9 +706,9 @@ está en <a href="modules/frontend-app.adoc">Frontend</a>.</p>
 <p>Producción se despliega al hacer push a <code>main</code>; CI instala, lint/test/build del backend,
 typecheck/export web, despliega CDK por OIDC y ejecuta smoke tests. Desarrollo se
 despliega desde <code>dev</code> en dos fases para obtener endpoints antes de exportar el frontend.
-Los tests Jest permiten cero tests; actualmente hay cinco suites con veintiuna pruebas
-focalizadas en periodos y reglas comerciales estadísticas, guard de rol,
-identidad/token Cognito y convención de migraciones, sin cobertura integral.</p>
+Los tests Jest permiten cero tests; actualmente hay seis suites con veinticuatro pruebas
+focalizadas en periodos y reglas comerciales estadísticas, actualización de asistencia,
+guard de rol, identidad/token Cognito y convención de migraciones, sin cobertura integral.</p>
 </div>
 <div class="paragraph">
 <p>Los comandos de validación son <code>npm run build</code> y <code>CI=true npm run synth</code> en raíz,
@@ -732,7 +739,9 @@ defectuoso.</p>
 <p>También existen inconsistencias de contrato (<code>scheduledClasses</code> ignorado al actualizar
 plan), manejo de error de expiración que puede evitar reintentos, almacenamiento de
 tokens en <code>AsyncStorage</code>, semántica ambigua de nutrición, variación histórica del
-ingreso si cambia el precio asociado y cobertura de pruebas reducida.
+ingreso si cambia el precio asociado, cobertura de pruebas reducida y avisos de
+seguridad en dependencias de producción que requieren una actualización controlada de
+NestJS/Expo.
 Estado, impacto, evidencia y condición de resolución se mantienen en
 <a href="matrices/riesgos.adoc">Matriz de riesgos y deuda</a>. La cobertura entre documentación
 y sistema real se mantiene en
@@ -743,7 +752,7 @@ y sistema real se mantiene en
 </div>
 <div id="footer">
 <div id="footer-text">
-Version 1.3<br>
+Version 1.4<br>
 Last updated 1970-01-01 00:00:00 UTC
 </div>
 </div>

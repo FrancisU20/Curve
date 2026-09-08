@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Query,
   Req,
@@ -10,9 +11,11 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import { DatabaseAuthorizedRequest } from 'src/auth/authenticated-request';
 import { Roles } from 'src/auth/roles.decorator';
 import { RolesGuard } from 'src/auth/roles.guard';
 import { AdminStatisticsService } from './admin-statistics.service';
+import { AttendanceService } from './attendance.service';
 import {
   MarkAttendanceDto,
   StatisticsExportQueryDto,
@@ -30,7 +33,10 @@ import {
   }),
 )
 export class AdminStatisticsController {
-  constructor(private readonly statistics: AdminStatisticsService) {}
+  constructor(
+    private readonly statistics: AdminStatisticsService,
+    private readonly attendance: AttendanceService,
+  ) {}
 
   @Get('overview')
   overview(@Query() query: StatisticsQueryDto) {
@@ -89,14 +95,15 @@ export class AdminStatisticsController {
 
   @Patch('classes/attendance/:reservationId')
   markAttendance(
-    @Param('reservationId') reservationId: string,
+    @Param('reservationId', new ParseUUIDPipe({ version: '4' }))
+    reservationId: string,
     @Body() body: MarkAttendanceDto,
-    @Req() request: any,
+    @Req() request: DatabaseAuthorizedRequest,
   ) {
-    return this.statistics.markAttendance(
+    return this.attendance.markAttendance(
       reservationId,
       body.status,
-      request.user.email,
+      request.user.databaseId,
     );
   }
 

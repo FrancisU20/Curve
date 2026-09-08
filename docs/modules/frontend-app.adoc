@@ -9,6 +9,11 @@ Axios, Bearer y refresh; Zustand conserva sesión/registro; React Query provee c
 consultas; componentes y temas se separan por audiencia. La app se compila para iOS,
 Android y web con TypeScript estricto.
 
+La ruta `app/admin/statistics/index.tsx` conserva la orquestación de estado, periodo,
+React Query y exportación. Sus secciones, primitivas visuales y utilidades viven en
+`src/components/admin/statistics/`; los contratos de esa funcionalidad se aíslan en
+`src/types/adminStatistics.ts` y se reexportan desde el índice general.
+
 == Catálogo de rutas
 
 Los grupos `(auth)` y `(client)` forman parte del identificador interno y de la ruta de
@@ -51,7 +56,7 @@ pero los demás contratos administrativos heredados no.
 |`userPlan.service.ts` |`/users-plans` |Compra, aprobación y cambio de plan
 |`class.service.ts` |`/classes` |Clases disponibles
 |`userClass.service.ts` |`/users-classes`, `/admin/statistics/classes/attendance/*` |Reserva, consulta, cancelación y asistencia admin
-|`adminStatistics.service.ts` |`/admin/statistics/*` |Resumen y detalle por dominio, opciones y exportación
+|`adminStatistics.service.ts` |`/admin/statistics/*` |Resumen y detalles consumidos por dominio, y exportación
 |`nutritionalInfo.service.ts` |`/users-nutritional-sheets` |Ficha más reciente y escritura
 |`file-asset.service.ts` |`/file-asset` |Multipart para comprobantes y fotos
 |`S3Image.tsx` |`/files/signed-url` |Resolución temporal de medios privados

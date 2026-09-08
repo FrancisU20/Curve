@@ -22,11 +22,19 @@ describe('RolesGuard', () => {
 
   it('allows a role confirmed in PostgreSQL', async () => {
     (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['admin']);
-    (dataSource.query as jest.Mock).mockResolvedValue([{ role: 'admin' }]);
+    (dataSource.query as jest.Mock).mockResolvedValue([
+      { id: 'admin-id', role: 'admin' },
+    ]);
+    const authenticatedUser = { email: 'admin@curve.test' };
 
-    await expect(
-      guard.canActivate(context({ email: 'admin@curve.test' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(context(authenticatedUser))).resolves.toBe(
+      true,
+    );
+    expect(authenticatedUser).toEqual({
+      email: 'admin@curve.test',
+      databaseId: 'admin-id',
+      databaseRole: 'admin',
+    });
   });
 
   it('rejects a non-admin even if the token requests the route', async () => {

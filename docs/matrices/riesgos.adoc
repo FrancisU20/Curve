@@ -65,7 +65,7 @@ define cuándo eliminar cada fila.
 
 |R12 |Medio
 |La cobertura automatizada es muy reducida y CI acepta cero tests.
-|Solo veintiuna pruebas cubren periodos y reglas comerciales estadísticas, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
+|Solo veinticuatro pruebas cubren periodos y reglas comerciales estadísticas, asistencia, `RolesGuard`, identidad/token Cognito y convención de migraciones; Jest mantiene `--passWithNoTests` y no hay cobertura integral de dominios/frontend.
 |Pruebas mínimas por flujos críticos y CI que falle si desaparecen.
 
 |R13 |Medio
@@ -87,4 +87,16 @@ define cuándo eliminar cada fila.
 |El ingreso de un periodo puede cambiar si se edita el precio del catálogo o se reasigna el plan de una compra anterior.
 |La regla comercial vigente suma `plans.base_price` mediante la FK actual de cada `users_plans`; ambos valores son editables y no existe un precio inmutable en esa tabla.
 |Si negocio requiere cierre contable inmutable, versionar precio por compra y definir desde qué fecha aplica; mientras tanto, presentar el resultado como valor de las contrataciones según el catálogo asociado vigente.
+
+|R17 |Alto
+|Los árboles de dependencias de producción contienen avisos de seguridad; varias
+correcciones disponibles implican migraciones mayores de NestJS o Expo y no son seguras
+como actualización automática dentro de un refactor funcional.
+|`npm audit --omit=dev` del 2026-09-02: backend 38 avisos (2 críticos, 10 altos), con
+`@nestjs/platform-express` y `typeorm` directos de severidad alta; frontend 36 (2
+críticos, 17 altos), con `axios` y `expo` directos de severidad alta. La raíz CDK no
+reporta avisos de producción.
+|Actualizar primero correcciones compatibles y planificar migraciones mayores por
+stack; repetir auditoría, tests, exportaciones nativas/web, synth y smoke tests hasta
+eliminar o aceptar explícitamente cada aviso aplicable.
 |===

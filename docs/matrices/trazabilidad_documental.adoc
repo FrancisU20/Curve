@@ -4,7 +4,7 @@
 
 Esta matriz define la propiedad del conocimiento documental y su vínculo con la
 evidencia técnica. Su revisión integral corresponde al worktree del 2026-08-18 y su
-actualización incremental del módulo estadístico al 2026-09-01. No reemplaza la
+actualización incremental del módulo estadístico al 2026-09-02. No reemplaza la
 verificación contra el sistema real.
 
 == Fuentes, derivados y límites
@@ -68,11 +68,12 @@ no forman parte de la documentación del producto y quedan fuera del alcance can
 |Secciones 1–3 del resumen; módulos de backend e infraestructura; `arquitectura.mmd`
 
 |Interfaces HTTP
-|Controladores y DTO bajo `backend-api/src/`, incluidos `admin-statistics/` y `auth/roles.guard.ts`
+|Controladores, DTO y servicios bajo `backend-api/src/`, incluidos
+`admin-statistics/` y `auth/roles.guard.ts`
 |Sección 4; `matrices/interfaces.adoc`
 
 |Flujos y reglas de dominio
-|Casos de uso, repositorios, servicios frontend y procesador de expiración
+|Casos de uso, repositorios, servicios y componentes frontend, y procesador de expiración
 |Sección 5; `modules/dominios.adoc`; `reserva.mmd`
 
 |Seguridad y contexto de ejecución

@@ -1,7 +1,17 @@
 import { api } from "./api";
 import type {
+  AdminStatisticsDomain,
   AdminStatisticsOverview,
   AdminStatisticsSalesSummary,
+  ClassesOccupancyStatistics,
+  ClassesRankingStatistics,
+  ClientsRankingStatistics,
+  ClientsRetentionStatistics,
+  ClientsSegmentsStatistics,
+  MembershipRenewalStatistics,
+  SalesByPlanStatistics,
+  SalesTimeseriesStatistics,
+  StatisticsExport,
   StatisticsQuery,
 } from "@/types";
 
@@ -28,29 +38,32 @@ export const adminStatisticsService = {
   salesSummary: (
     query: StatisticsQuery,
   ): Promise<AdminStatisticsSalesSummary> => get("sales/summary", query),
-  salesByPlan: (query: StatisticsQuery): Promise<any> =>
+  salesByPlan: (query: StatisticsQuery): Promise<SalesByPlanStatistics> =>
     get("sales/by-plan", query),
-  salesTimeseries: (query: StatisticsQuery): Promise<any> =>
+  salesTimeseries: (
+    query: StatisticsQuery,
+  ): Promise<SalesTimeseriesStatistics> =>
     get("sales/timeseries", query),
-  membershipsUtilization: (query: StatisticsQuery): Promise<any> =>
-    get("memberships/utilization", query),
-  membershipsRenewals: (query: StatisticsQuery): Promise<any> =>
+  membershipsRenewals: (
+    query: StatisticsQuery,
+  ): Promise<MembershipRenewalStatistics> =>
     get("memberships/renewals", query),
-  classesRanking: (query: StatisticsQuery): Promise<any> =>
+  classesRanking: (query: StatisticsQuery): Promise<ClassesRankingStatistics> =>
     get("classes/ranking", query),
-  classesOccupancy: (query: StatisticsQuery): Promise<any> =>
+  classesOccupancy: (
+    query: StatisticsQuery,
+  ): Promise<ClassesOccupancyStatistics> =>
     get("classes/occupancy", query),
-  clientsRanking: (query: StatisticsQuery): Promise<any> =>
+  clientsRanking: (query: StatisticsQuery): Promise<ClientsRankingStatistics> =>
     get("clients/ranking", query),
-  clientsRetention: (query: StatisticsQuery): Promise<any> =>
+  clientsRetention: (
+    query: StatisticsQuery,
+  ): Promise<ClientsRetentionStatistics> =>
     get("clients/retention", query),
-  clientsSegments: (query: StatisticsQuery): Promise<any> =>
+  clientsSegments: (query: StatisticsQuery): Promise<ClientsSegmentsStatistics> =>
     get("clients/segments", query),
   exportData: (
-    domain: "sales" | "plans" | "classes" | "clients",
+    domain: AdminStatisticsDomain,
     query: StatisticsQuery,
-  ): Promise<{
-    columns: string[];
-    rows: Array<Record<string, unknown>>;
-  }> => get("export", { ...query, domain }),
+  ): Promise<StatisticsExport> => get("export", { ...query, domain }),
 };

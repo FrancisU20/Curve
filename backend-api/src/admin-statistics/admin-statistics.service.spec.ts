@@ -1,8 +1,59 @@
 import { DataSource } from 'typeorm';
 import { AdminStatisticsService } from './admin-statistics.service';
 import { StatisticsGranularity } from './dto/statistics-query.dto';
+import { ClassStatisticsService } from './services/class-statistics.service';
+import { ClientStatisticsService } from './services/client-statistics.service';
+import { MembershipStatisticsService } from './services/membership-statistics.service';
+import { OperationsStatisticsService } from './services/operations-statistics.service';
+import { SalesStatisticsService } from './services/sales-statistics.service';
 
 describe('AdminStatisticsService business definitions', () => {
+  it('composes the overview through domain services without changing its contract', async () => {
+    const sales = {
+      buildSalesSummary: jest.fn().mockResolvedValue({ totalSales: 2 }),
+      buildSalesByPlan: jest.fn().mockResolvedValue([
+        { planId: 'pending', confirmedSales: 0 },
+        { planId: 'confirmed', confirmedSales: 2 },
+      ]),
+      buildSalesTimeseries: jest.fn().mockResolvedValue([]),
+    } as unknown as SalesStatisticsService;
+    const memberships = {
+      buildMembershipsSummary: jest.fn().mockResolvedValue({ created: 2 }),
+    } as unknown as MembershipStatisticsService;
+    const classes = {
+      buildClassesSummary: jest.fn().mockResolvedValue({ classes: 1 }),
+      buildClassesRanking: jest.fn().mockResolvedValue([]),
+    } as unknown as ClassStatisticsService;
+    const clients = {
+      buildClientsSummary: jest.fn().mockResolvedValue({ totalClients: 1 }),
+      buildClientsRanking: jest.fn().mockResolvedValue([]),
+    } as unknown as ClientStatisticsService;
+    const service = new AdminStatisticsService(
+      sales,
+      memberships,
+      classes,
+      clients,
+      {} as OperationsStatisticsService,
+    );
+
+    const response = await service.overview({
+      granularity: StatisticsGranularity.MONTH,
+      from: '2026-09-01',
+      to: '2026-09-30',
+      compare: 'false',
+    });
+
+    expect(response.success).toBe(true);
+    expect(response.data.sales).toEqual({ totalSales: 2 });
+    expect(response.data.topPlans).toEqual([
+      { planId: 'confirmed', confirmedSales: 2 },
+    ]);
+    expect(classes.buildClassesRanking).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2026-09-01', to: '2026-09-30' }),
+      5,
+    );
+  });
+
   it('separates total, confirmed and pending sales on users_plans.created_at', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       {
@@ -17,7 +68,7 @@ describe('AdminStatisticsService business definitions', () => {
         averagePendingHours: '4.5',
       },
     ]);
-    const service = new AdminStatisticsService({
+    const service = new SalesStatisticsService({
       query,
     } as unknown as DataSource);
 
@@ -81,7 +132,7 @@ describe('AdminStatisticsService business definitions', () => {
         cumulativePendingRevenue: '70.00',
       },
     ]);
-    const service = new AdminStatisticsService({
+    const service = new SalesStatisticsService({
       query,
     } as unknown as DataSource);
 
@@ -106,7 +157,7 @@ describe('AdminStatisticsService business definitions', () => {
       { segment: '1 COMPRA', clients: 43, sales: 43, revenue: '3010.00' },
       { segment: '2 COMPRAS', clients: 2, sales: 4, revenue: '288.00' },
     ]);
-    const service = new AdminStatisticsService({
+    const service = new ClientStatisticsService({
       query,
     } as unknown as DataSource);
 
@@ -134,7 +185,7 @@ describe('AdminStatisticsService business definitions', () => {
 
   it('orders loyal clients by attended classes before purchases', async () => {
     const query = jest.fn().mockResolvedValueOnce([]);
-    const service = new AdminStatisticsService({
+    const service = new ClientStatisticsService({
       query,
     } as unknown as DataSource);
 
@@ -162,7 +213,7 @@ describe('AdminStatisticsService business definitions', () => {
         clientsWithPhoto: 5,
       },
     ]);
-    const service = new AdminStatisticsService({
+    const service = new ClientStatisticsService({
       query,
     } as unknown as DataSource);
 
@@ -215,7 +266,7 @@ describe('AdminStatisticsService business definitions', () => {
         occupancy: '33.33',
       },
     ]);
-    const service = new AdminStatisticsService({
+    const service = new ClassStatisticsService({
       query,
     } as unknown as DataSource);
 

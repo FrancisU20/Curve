@@ -57,7 +57,8 @@ existe todavía autorización por rol para los demás controladores.
 
 |`admin-statistics`
 |Analítica administrativa de ventas, planes, clases, clientas, alertas y calidad
-|21 operaciones agregadas, comparación temporal, exportación y marcado de asistencia
+|21 operaciones; fachada `AdminStatisticsService`, consultas separadas por dominio y
+`AttendanceService` para el comando de asistencia
 |`backend-api/src/admin-statistics/`
 
 |`users-nutritional-sheets`
@@ -114,10 +115,11 @@ ventas/eventos, amplía asistencia y agrega triggers/índices. La migración cor
 `UseUsersPlansAsSalesSource1788282500000` elimina `is_historical_estimate` y optimiza
 consultas comerciales sobre `users_plans.created_at`. No constituyen un baseline:
 asumen que las tablas operativas existen, por lo que el esquema productivo completo
-todavía no puede reconstruirse desde este repositorio. Hay cinco suites Jest con
-veintiuna pruebas focalizadas en periodos y reglas comerciales estadísticas,
-autorización, identidad/token Cognito y convención de migraciones; no constituyen
-cobertura amplia de los flujos heredados.
+todavía no puede reconstruirse desde este repositorio. Hay seis suites Jest con
+veinticuatro pruebas
+focalizadas en periodos y reglas comerciales estadísticas, actualización de
+asistencia, autorización, identidad/token Cognito y convención de migraciones; no
+constituyen cobertura amplia de los flujos heredados.
 
 == Seguridad y observabilidad
 
@@ -126,8 +128,10 @@ priorizan el ID token como bearer bajo el nombre contractual `accessToken`, porq
 JWT contiene el email firmado; el access token Cognito queda como fallback. La estrategia
 prioriza `email` sobre el `username` interno. Para `admin/statistics`, `RolesGuard` usa
 ese email para consultar el estado/rol actual en PostgreSQL y exige usuario activo
-`admin`; no confía en `custom:role`. Las demás operaciones heredadas no aplican
-autorización por rol/propietario. Los endpoints de firma y carga S3 son públicos.
+`admin`; no confía en `custom:role`. El guard incorpora el id y rol verificados al
+request y el comando de asistencia usa ese id sin una segunda consulta de identidad;
+el identificador de reserva se valida como UUID v4. Las demás operaciones heredadas no
+aplican autorización por rol/propietario. Los endpoints de firma y carga S3 son públicos.
 
 La entrada Lambda registra request, response, duración y error; redacta nombres exactos
 como `password`, `token` y `authorization`, pero no `code`, email, teléfono ni las claves

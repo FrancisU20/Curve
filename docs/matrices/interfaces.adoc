@@ -132,7 +132,7 @@ asociado. La primera compra define el alta de clienta.
 |GET |`/admin/statistics/classes/timeseries` |JWT + admin BD |Filtros; serie de reservas/asistencia |`classesTimeseries`
 |GET |`/admin/statistics/classes/ranking` |JWT + admin BD |Filtros; clases y horarios más concurridos |`classesRanking`
 |GET |`/admin/statistics/classes/occupancy` |JWT + admin BD |Filtros; ocupación por horario separada en `W` lunes-viernes, `S` sábados y `H` feriados |`classesOccupancy`
-|PATCH |`/admin/statistics/classes/attendance/:reservationId` |JWT + admin BD |`status`: `UNKNOWN|ATTENDED|NO_SHOW`; reserva actualizada |`markAttendance`; registra actor y fecha
+|PATCH |`/admin/statistics/classes/attendance/:reservationId` |JWT + admin BD |UUID v4 + `status`: `UNKNOWN|ATTENDED|NO_SHOW`; reserva actualizada |`AdminStatisticsController.markAttendance` -> `AttendanceService`; registra actor BD autorizado y fecha
 |GET |`/admin/statistics/clients/summary` |JWT + admin BD |Filtros; altas por primera compra, compradores y actividad |`clientsSummary`
 |GET |`/admin/statistics/clients/ranking` |JWT + admin BD |Filtros; ranking por asistencias, reservas, compras, ingreso y menor cancelación |`clientsRanking`
 |GET |`/admin/statistics/clients/retention` |JWT + admin BD |Filtros; nuevas, recurrentes y retención |`clientsRetention`
