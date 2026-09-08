@@ -34,6 +34,7 @@ export class CreateUserNutritionalSheetUseCase {
 
       const newUserNutritionalSheet = this.repository.create({
         user,
+        tenant: { id: createUsersNutritionalSheetDto.tenantId } as any,
         userNutritionalData: createUsersNutritionalSheetDto.userNutritionalData,
       });
 

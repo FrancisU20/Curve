@@ -27,8 +27,8 @@ export class PaymentMethodsService {
     return this.createPaymentMethodUseCase.execute(createPaymentMethodDto);
   }
 
-  async findAll(): Promise<StandardResponse<PaymentMethod[]>> {
-    return this.findAllPaymentMethodsUseCase.execute();
+  async findAll(tenantId?: string): Promise<StandardResponse<PaymentMethod[]>> {
+    return this.findAllPaymentMethodsUseCase.execute(tenantId);
   }
 
   async findOne(id: string): Promise<StandardResponse<PaymentMethod>> {

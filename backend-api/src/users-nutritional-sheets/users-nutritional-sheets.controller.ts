@@ -28,8 +28,23 @@ export class UsersNutritionalSheetsController {
   }
 
   @Get()
-  findAll(@Query('userId') userId?: string) {
-    return this.usersNutritionalSheetsService.findAll(userId);
+  findAll(
+    @Query('userId') userId?: string,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.usersNutritionalSheetsService.findAll(userId, tenantId);
+  }
+
+  // Debe ir antes de ':id' — si no, Nest lo captura como :id='latest'.
+  // Reemplaza el antiguo GET /:id que interpretaba :id como userId, un
+  // contrato ambiguo respecto de PATCH/DELETE (donde :id siempre fue id de
+  // ficha).
+  @Get('latest')
+  findLatest(
+    @Query('userId') userId: string,
+    @Query('tenantId') tenantId: string,
+  ) {
+    return this.usersNutritionalSheetsService.findLatest(userId, tenantId);
   }
 
   @Get(':id')

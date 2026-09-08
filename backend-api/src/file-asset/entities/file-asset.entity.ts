@@ -4,12 +4,19 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Tenant } from 'src/tenants/entities/tenant.entity';
 
 @Entity('file_asset') // Especifica el nombre de la tabla
 export class FileAsset {
   @PrimaryGeneratedColumn('uuid') // ID generado como UUID
   id: string;
+
+  @ManyToOne(() => Tenant, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'tenant_id' })
+  tenant: Tenant;
 
   @CreateDateColumn({ name: 'created_at' }) // Marca la fecha de creación
   createdAt: Date;

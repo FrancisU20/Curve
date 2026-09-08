@@ -28,18 +28,24 @@ export class UserNutritionalSheetTypeOrmRepository
     return this.userNutritionalSheetRepository.save(sheet);
   }
 
-  findAll(userId?: string): Promise<UserNutritionalSheet[]> {
+  findAll(userId?: string, tenantId?: string): Promise<UserNutritionalSheet[]> {
     return this.userNutritionalSheetRepository.find({
-      where: userId ? { user: { id: userId } } : {},
-      relations: ['user'],
+      where: {
+        ...(userId ? { user: { id: userId } } : {}),
+        ...(tenantId ? { tenant: { id: tenantId } } : {}),
+      },
+      relations: ['user', 'tenant'],
       order: { createdAt: 'DESC' },
     });
   }
 
-  findLatestByUserId(userId: string): Promise<UserNutritionalSheet | null> {
+  findLatestByUserAndTenant(
+    userId: string,
+    tenantId: string,
+  ): Promise<UserNutritionalSheet | null> {
     return this.userNutritionalSheetRepository.findOne({
-      where: { user: { id: userId } },
-      relations: ['user'],
+      where: { user: { id: userId }, tenant: { id: tenantId } },
+      relations: ['user', 'tenant'],
       order: { createdAt: 'DESC' },
     });
   }

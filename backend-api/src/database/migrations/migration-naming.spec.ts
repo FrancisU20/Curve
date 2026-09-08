@@ -7,6 +7,7 @@ import { AddTenancyAndTypeAllocationsToPlans1788403000000 } from './178840300000
 import { AddTenancyAndConsumptionToUsersPlans1788404000000 } from './1788404000000-AddTenancyAndConsumptionToUsersPlans';
 import { AddBranchTypeToSchedulesAndPlanToBookings1788405000000 } from './1788405000000-AddBranchTypeToSchedulesAndPlanToBookings';
 import { AddSoftDeleteToRemainingEntities1788406000000 } from './1788406000000-AddSoftDeleteToRemainingEntities';
+import { AddTenancyToPaymentsFilesAndNutrition1788407000000 } from './1788407000000-AddTenancyToPaymentsFilesAndNutrition';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -21,6 +22,7 @@ describe('database migrations', () => {
       new AddTenancyAndConsumptionToUsersPlans1788404000000(),
       new AddBranchTypeToSchedulesAndPlanToBookings1788405000000(),
       new AddSoftDeleteToRemainingEntities1788406000000(),
+      new AddTenancyToPaymentsFilesAndNutrition1788407000000(),
     ];
 
     for (const migration of migrations) {

@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { PaymentMethodsService } from './payment-methods.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
@@ -21,8 +22,8 @@ export class PaymentMethodsController {
   }
 
   @Get()
-  findAll() {
-    return this.paymentMethodsService.findAll();
+  findAll(@Query('tenantId') tenantId?: string) {
+    return this.paymentMethodsService.findAll(tenantId);
   }
 
   @Get(':id')

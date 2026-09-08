@@ -22,9 +22,11 @@ export class CreatePaymentMethodUseCase {
     createPaymentMethodDto: CreatePaymentMethodDto,
   ): Promise<StandardResponse<PaymentMethod[]>> {
     try {
-      const newPaymentMethod = this.paymentMethodRepository.create(
-        createPaymentMethodDto,
-      );
+      const { tenantId, ...rest } = createPaymentMethodDto;
+      const newPaymentMethod = this.paymentMethodRepository.create({
+        ...rest,
+        tenant: { id: tenantId } as any,
+      });
       const savedPaymentMethod =
         await this.paymentMethodRepository.save(newPaymentMethod);
 

@@ -1,4 +1,5 @@
 import { User } from 'src/users/entities/user.entity';
+import { Tenant } from 'src/tenants/entities/tenant.entity';
 import {
   Entity,
   Column,
@@ -17,6 +18,10 @@ export class UserNutritionalSheet {
   @ManyToOne(() => User, { nullable: false, onDelete: 'CASCADE' }) // Relación con Users
   @JoinColumn({ name: 'user_id' })
   user: User;
+
+  @ManyToOne(() => Tenant, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'tenant_id' })
+  tenant: Tenant;
 
   @Column({
     type: 'text',

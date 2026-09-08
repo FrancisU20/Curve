@@ -9,8 +9,11 @@ export interface UserNutritionalSheetRepositoryPort {
   findUserById(userId: string): Promise<User | null>;
   create(sheet: Partial<UserNutritionalSheet>): UserNutritionalSheet;
   save(sheet: UserNutritionalSheet): Promise<UserNutritionalSheet>;
-  findAll(userId?: string): Promise<UserNutritionalSheet[]>;
-  findLatestByUserId(userId: string): Promise<UserNutritionalSheet | null>;
+  findAll(userId?: string, tenantId?: string): Promise<UserNutritionalSheet[]>;
+  findLatestByUserAndTenant(
+    userId: string,
+    tenantId: string,
+  ): Promise<UserNutritionalSheet | null>;
   findByIdWithUser(id: string): Promise<UserNutritionalSheet | null>;
   findById(id: string): Promise<UserNutritionalSheet | null>;
   updateById(id: string, changes: Partial<UserNutritionalSheet>): Promise<void>;

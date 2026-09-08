@@ -21,9 +21,13 @@ export class FindAllUserNutritionalSheetsUseCase {
 
   async execute(
     userId?: string,
+    tenantId?: string,
   ): Promise<StandardResponse<UserNutritionalSheet[]>> {
     try {
-      const usersNutritionalSheets = await this.repository.findAll(userId);
+      const usersNutritionalSheets = await this.repository.findAll(
+        userId,
+        tenantId,
+      );
       return new StandardResponse<UserNutritionalSheet[]>(
         true,
         '¡Fichas nutricionales encontradas! 🎉',

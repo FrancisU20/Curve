@@ -30,9 +30,13 @@ export class UpdatePaymentMethodUseCase {
         );
       }
 
+      const { tenantId, ...rest } = updatePaymentMethodDto;
+      const changes: Partial<PaymentMethod> = { ...rest };
+      if (tenantId) changes.tenant = { id: tenantId } as any;
+
       const updatedPaymentMethod = await this.paymentMethodRepository.update(
         paymentMethod,
-        updatePaymentMethodDto,
+        changes,
       );
 
       return new StandardResponse<PaymentMethod>(

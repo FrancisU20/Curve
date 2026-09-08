@@ -10,6 +10,7 @@ import {
   CreateUserNutritionalSheetUseCase,
   FindAllUserNutritionalSheetsUseCase,
   FindUserNutritionalSheetUseCase,
+  FindUserNutritionalSheetByIdUseCase,
   RemoveUserNutritionalSheetUseCase,
   UpdateUserNutritionalSheetUseCase,
 } from './application/use-cases';
@@ -25,6 +26,7 @@ import {
     CreateUserNutritionalSheetUseCase,
     FindAllUserNutritionalSheetsUseCase,
     FindUserNutritionalSheetUseCase,
+    FindUserNutritionalSheetByIdUseCase,
     UpdateUserNutritionalSheetUseCase,
     RemoveUserNutritionalSheetUseCase,
     {
