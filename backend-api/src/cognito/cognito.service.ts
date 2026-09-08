@@ -11,6 +11,7 @@ import {
   AdminConfirmSignUpCommand,
   AdminGetUserCommand,
   AdminDeleteUserCommand,
+  AdminDisableUserCommand,
   AdminUpdateUserAttributesCommand,
   SignUpCommand,
   ConfirmSignUpCommand,
@@ -276,6 +277,28 @@ export class CognitoService {
       if (e instanceof Error && e.name === 'UserNotFoundException') {
         this.logger.warn(
           `adminDeleteUser: user not found in Cognito — ${email}`,
+        );
+        return;
+      }
+      throw e;
+    }
+  }
+
+  // Deshabilita en vez de eliminar: la identidad Cognito se conserva para
+  // que la clienta pueda reactivarse sin recrear la cuenta, consistente con
+  // el borrado lógico del lado de Postgres.
+  async adminDisableUser(email: string): Promise<void> {
+    try {
+      await this.client.send(
+        new AdminDisableUserCommand({
+          UserPoolId: this.poolId,
+          Username: email,
+        }),
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UserNotFoundException') {
+        this.logger.warn(
+          `adminDisableUser: user not found in Cognito — ${email}`,
         );
         return;
       }

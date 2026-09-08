@@ -6,6 +6,7 @@ import { CreateRolesPerTenant1788402000000 } from './1788402000000-CreateRolesPe
 import { AddTenancyAndTypeAllocationsToPlans1788403000000 } from './1788403000000-AddTenancyAndTypeAllocationsToPlans';
 import { AddTenancyAndConsumptionToUsersPlans1788404000000 } from './1788404000000-AddTenancyAndConsumptionToUsersPlans';
 import { AddBranchTypeToSchedulesAndPlanToBookings1788405000000 } from './1788405000000-AddBranchTypeToSchedulesAndPlanToBookings';
+import { AddSoftDeleteToRemainingEntities1788406000000 } from './1788406000000-AddSoftDeleteToRemainingEntities';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -19,6 +20,7 @@ describe('database migrations', () => {
       new AddTenancyAndTypeAllocationsToPlans1788403000000(),
       new AddTenancyAndConsumptionToUsersPlans1788404000000(),
       new AddBranchTypeToSchedulesAndPlanToBookings1788405000000(),
+      new AddSoftDeleteToRemainingEntities1788406000000(),
     ];
 
     for (const migration of migrations) {

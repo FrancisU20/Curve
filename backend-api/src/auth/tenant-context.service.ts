@@ -35,7 +35,9 @@ export class TenantContextService {
          AND utr.tenant_id = $2
          AND utr.deleted_at IS NULL
         JOIN roles r ON r.id = utr.role_id AND r.deleted_at IS NULL
-        WHERE lower(u.email) = lower($1) AND u.status = 'A'
+        WHERE lower(u.email) = lower($1)
+          AND u.status = 'A'
+          AND u.deleted_at IS NULL
       `,
       [email, tenantId],
     );

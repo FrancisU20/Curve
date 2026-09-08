@@ -70,6 +70,6 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.scheduleRepository.delete({ id });
+    await this.scheduleRepository.softDelete({ id });
   }
 }

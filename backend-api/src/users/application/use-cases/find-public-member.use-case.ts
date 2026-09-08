@@ -13,9 +13,10 @@ export class FindPublicMemberUseCase {
          u.name, u.lastname, u.photo,
          p.name AS plan_name
        FROM users u
-       LEFT JOIN users_plans up ON up.user_id = u.id AND up.status = 'A'
+       LEFT JOIN users_plans up
+         ON up.user_id = u.id AND up.status = 'A' AND up.deleted_at IS NULL
        LEFT JOIN plans p ON p.id = up.plan_id
-       WHERE u.id = $1 AND u.status = 'A'`,
+       WHERE u.id = $1 AND u.status = 'A' AND u.deleted_at IS NULL`,
       [id],
     );
 

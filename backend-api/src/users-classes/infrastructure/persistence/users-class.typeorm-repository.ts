@@ -60,6 +60,6 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.usersClassesRepository.delete(id);
+    await this.usersClassesRepository.softDelete(id);
   }
 }
