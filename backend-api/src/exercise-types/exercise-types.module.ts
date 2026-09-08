@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { ExerciseTypesService } from './exercise-types.service';
 import { ExerciseTypesController } from './exercise-types.controller';
 import { ExerciseType } from './entities/exercise-type.entity';
@@ -23,6 +24,7 @@ import {
     FindExerciseTypeUseCase,
     UpdateExerciseTypeUseCase,
     RemoveExerciseTypeUseCase,
+    TenantContextService,
     {
       provide: EXERCISE_TYPE_REPOSITORY,
       useClass: ExerciseTypeTypeOrmRepository,

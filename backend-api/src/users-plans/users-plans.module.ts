@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { UsersPlansService } from './users-plans.service';
 import { UsersPlansController } from './users-plans.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { UsersPlan } from './entities/users-plan.entity';
 import { UsersPlanTypeConsumption } from './entities/users-plan-type-consumption.entity';
 import { USERS_PLAN_REPOSITORY } from './domain/ports/users-plan.repository.port';
@@ -24,6 +25,7 @@ import {
     FindUsersPlanUseCase,
     UpdateUsersPlanUseCase,
     RemoveUsersPlanUseCase,
+    TenantContextService,
     {
       provide: USERS_PLAN_REPOSITORY,
       useClass: UsersPlanTypeOrmRepository,

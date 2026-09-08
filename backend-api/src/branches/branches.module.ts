@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { BranchesService } from './branches.service';
 import { BranchesController } from './branches.controller';
 import { Branch } from './entities/branch.entity';
@@ -30,6 +31,7 @@ import {
     AddBranchExerciseTypeUseCase,
     RemoveBranchExerciseTypeUseCase,
     FindBranchExerciseTypesUseCase,
+    TenantContextService,
     {
       provide: BRANCH_REPOSITORY,
       useClass: BranchTypeOrmRepository,

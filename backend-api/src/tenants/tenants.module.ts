@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { TenantsService } from './tenants.service';
 import { TenantsController } from './tenants.controller';
 import { Tenant } from './entities/tenant.entity';
@@ -23,6 +24,7 @@ import {
     FindTenantUseCase,
     UpdateTenantUseCase,
     RemoveTenantUseCase,
+    TenantContextService,
     {
       provide: TENANT_REPOSITORY,
       useClass: TenantTypeOrmRepository,
