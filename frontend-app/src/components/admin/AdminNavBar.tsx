@@ -11,6 +11,7 @@ const tabs = [
   { icon: 'calendar-outline',    route: '/admin/user-class' },
   { icon: 'card-outline',        route: '/admin/users'      },
   { icon: 'people-circle-outline', route: '/admin/clients'  },
+  { icon: 'layers-outline',        route: '/admin/catalog'  },
 ] as const;
 
 export function AdminNavBar() {
