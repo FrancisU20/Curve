@@ -29,8 +29,15 @@ export class UsersPlansController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('userId') userId?: string,
+    @Query('tenantId') tenantId?: string,
   ): Promise<StandardResponse<any>> {
-    return this.usersPlansService.findAll(status, startDate, endDate, userId);
+    return this.usersPlansService.findAll(
+      status,
+      startDate,
+      endDate,
+      userId,
+      tenantId,
+    );
   }
 
   @Get(':id')

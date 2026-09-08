@@ -43,10 +43,10 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
               ))::int AS "upcomingEmptyClasses",
           (SELECT COUNT(*) FROM users_plans up
             JOIN (
-              SELECT plan_id, SUM(classes_count) AS total_classes
-              FROM plan_type_allocations GROUP BY plan_id
-            ) pta ON pta.plan_id = up.plan_id
-            WHERE up.scheduled_classes > pta.total_classes)::int AS "overconsumedPlans"
+              SELECT users_plan_id, SUM(scheduled_classes) AS consumed, SUM(allocated_classes) AS allocated
+              FROM users_plan_type_consumption GROUP BY users_plan_id
+            ) c ON c.users_plan_id = up.id
+            WHERE c.consumed > c.allocated)::int AS "overconsumedPlans"
       `,
     );
     return {
@@ -78,10 +78,17 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
         (SELECT COUNT(*) FROM users_plans
           WHERE status = 'A'
             AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date)::int AS "activeExpired",
-        (SELECT COUNT(*) FROM users_plans up JOIN plans p ON p.id = up.plan_id
-          WHERE up.scheduled_classes > p.classes_count)::int AS "overconsumedPlans",
+        (SELECT COUNT(*) FROM users_plans up
+          JOIN (
+            SELECT users_plan_id, SUM(scheduled_classes) AS consumed, SUM(allocated_classes) AS allocated
+            FROM users_plan_type_consumption GROUP BY users_plan_id
+          ) c ON c.users_plan_id = up.id
+          WHERE c.consumed > c.allocated)::int AS "overconsumedPlans",
         (SELECT COUNT(*) FROM classes WHERE available_classes < 0)::int AS "negativeAvailability",
-        (SELECT COUNT(*) FROM users_plans WHERE payment_photo IS NULL OR payment_photo = '')::int AS "missingPaymentProof",
+        -- payment_photo solo es obligatorio para origin='PAID'; un plan
+        -- COMPLIMENTARY sin comprobante es esperado, no un problema de datos.
+        (SELECT COUNT(*) FROM users_plans
+          WHERE origin = 'PAID' AND (payment_photo IS NULL OR payment_photo = ''))::int AS "missingPaymentProof",
         (SELECT COUNT(*) FROM (
           SELECT user_id FROM users_plans WHERE status = 'I' GROUP BY user_id HAVING COUNT(*) > 1
         ) duplicated)::int AS "usersWithMultiplePending",

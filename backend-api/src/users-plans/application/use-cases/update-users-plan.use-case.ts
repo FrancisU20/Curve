@@ -39,6 +39,7 @@ export class UpdateUsersPlanUseCase {
           await this.usersPlanRepository.findByUserIdAndStatus(
             userPlan.user.id,
             UserPlanStatus.ACTIVE,
+            userPlan.tenant.id,
           );
         if (existingActive && existingActive.id !== id) {
           throw new BadRequestException(

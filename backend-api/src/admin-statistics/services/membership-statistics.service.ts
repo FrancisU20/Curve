@@ -24,7 +24,13 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
           COUNT(*) FILTER (WHERE status = 'A')::int AS active,
           COUNT(*) FILTER (WHERE status = 'I')::int AS pending,
           COUNT(*) FILTER (WHERE status = 'C')::int AS completed,
-          COALESCE(SUM(scheduled_classes), 0)::int AS "consumedClasses"
+          COALESCE((
+            SELECT SUM(c.scheduled_classes)
+            FROM users_plan_type_consumption c
+            JOIN users_plans inner_up ON inner_up.id = c.users_plan_id
+            WHERE (inner_up.created_at AT TIME ZONE 'America/Guayaquil')::date
+                  BETWEEN $1::date AND $2::date
+          ), 0)::int AS "consumedClasses"
         FROM users_plans
         WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
@@ -53,34 +59,36 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
 
   async membershipsUtilization(query: StatisticsQueryDto) {
     const period = this.period(query);
-    // classes_count dejó de ser una columna única de plans (Slice 4): ahora
-    // es una fila por tipo en plan_type_allocations. "contracted" agrega
-    // todos los tipos como una sola bolsa — correcto hoy porque cada plan
-    // solo tiene un tipo; en cuanto existan planes mix esto debe segmentarse
-    // por tipo, no seguir sumado como total único.
+    // Cupos y consumo ya no viven en plans/users_plans (Slice 4/5): son
+    // filas por tipo en plan_type_allocations / users_plan_type_consumption.
+    // "contracted"/"consumed" agregan todos los tipos de cada compra como
+    // una sola bolsa — correcto hoy porque cada plan solo tiene un tipo; en
+    // cuanto existan planes mix esto debe segmentarse por tipo.
     const rows = await this.dataSource.query(
       `
         SELECT
           p.id AS "planId",
           p.name AS "planName",
           COUNT(up.id)::int AS memberships,
-          COALESCE(SUM(up.scheduled_classes), 0)::int AS consumed,
-          COALESCE(SUM(pta.total_classes), 0)::int AS contracted,
+          COALESCE(SUM(upc.consumed), 0)::int AS consumed,
+          COALESCE(SUM(upc.allocated), 0)::int AS contracted,
           COALESCE(AVG(
-            CASE WHEN pta.total_classes > 0
-              THEN up.scheduled_classes::numeric / pta.total_classes * 100
+            CASE WHEN upc.allocated > 0
+              THEN upc.consumed::numeric / upc.allocated * 100
               ELSE 0 END
           ), 0) AS utilization,
           COUNT(*) FILTER (
-            WHERE up.status = 'C' AND up.scheduled_classes < pta.total_classes
+            WHERE up.status = 'C' AND upc.consumed < upc.allocated
           )::int AS "completedWithUnusedCredits"
         FROM users_plans up
         JOIN plans p ON p.id = up.plan_id
         JOIN (
-          SELECT plan_id, SUM(classes_count) AS total_classes
-          FROM plan_type_allocations
-          GROUP BY plan_id
-        ) pta ON pta.plan_id = p.id
+          SELECT users_plan_id,
+                 SUM(scheduled_classes) AS consumed,
+                 SUM(allocated_classes) AS allocated
+          FROM users_plan_type_consumption
+          GROUP BY users_plan_id
+        ) upc ON upc.users_plan_id = up.id
         WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
           AND up.status IN ('A', 'C')

@@ -8,6 +8,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Class } from 'src/classes/entities/class.entity';
 import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
+import { UsersPlanTypeConsumption } from 'src/users-plans/entities/users-plan-type-consumption.entity';
 import { AppLogger } from 'src/common/logging/app-logger';
 import {
   UserClassStatus,
@@ -39,6 +40,9 @@ export class UpdateUsersClassUseCase {
 
     try {
       const plansRepo = queryRunner.manager.getRepository(UsersPlan);
+      const consumptionRepo = queryRunner.manager.getRepository(
+        UsersPlanTypeConsumption,
+      );
       const classRepo = queryRunner.manager.getRepository(Class);
       const bookingRepo = queryRunner.manager.getRepository(UserClass);
 
@@ -67,8 +71,12 @@ export class UpdateUsersClassUseCase {
           availableClasses: booking.class.availableClasses + 1,
         });
 
-        // Solo se restaura el crédito si la clienta tiene un plan activo
-        // Si el plan es 'C' (completado/expirado), ese plan está cerrado
+        // Solo se restaura el crédito si la clienta tiene un plan activo.
+        // TODO(Slice 6): esto sigue infiriendo "el plan activo actual del
+        // usuario" en vez de usar UserClass.users_plan_id (no existe hasta
+        // esa slice) — igual que antes, si el plan ya quedó 'C' (completado)
+        // el crédito no se restaura ni se reabre el plan; Slice 6 corrige
+        // ambas cosas a la vez que agrega esa FK.
         const activePlan = await plansRepo.findOne({
           where: {
             user: { id: booking.user.id },
@@ -77,10 +85,19 @@ export class UpdateUsersClassUseCase {
           lock: { mode: 'pessimistic_write' },
         });
 
-        if (activePlan && activePlan.scheduledClasses > 0) {
-          await plansRepo.update(activePlan.id, {
-            scheduledClasses: activePlan.scheduledClasses - 1,
+        if (activePlan) {
+          const consumptionRows = await consumptionRepo.find({
+            where: { usersPlan: { id: activePlan.id } },
           });
+          // Mismo shim de un-único-tipo que en la reserva: sin
+          // exercise_type_id en Class todavía no hay forma de saber a cuál
+          // fila devolver el crédito si hubiera más de una.
+          const consumptionRow = consumptionRows[0];
+          if (consumptionRow && consumptionRow.scheduledClasses > 0) {
+            await consumptionRepo.update(consumptionRow.id, {
+              scheduledClasses: consumptionRow.scheduledClasses - 1,
+            });
+          }
         }
       }
 

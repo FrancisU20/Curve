@@ -3,6 +3,7 @@ import { UsersPlansService } from './users-plans.service';
 import { UsersPlansController } from './users-plans.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersPlan } from './entities/users-plan.entity';
+import { UsersPlanTypeConsumption } from './entities/users-plan-type-consumption.entity';
 import { USERS_PLAN_REPOSITORY } from './domain/ports/users-plan.repository.port';
 import { UsersPlanTypeOrmRepository } from './infrastructure/persistence/users-plan.typeorm-repository';
 import {
@@ -14,7 +15,7 @@ import {
 } from './application/use-cases';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([UsersPlan])],
+  imports: [TypeOrmModule.forFeature([UsersPlan, UsersPlanTypeConsumption])],
   controllers: [UsersPlansController],
   providers: [
     UsersPlansService,

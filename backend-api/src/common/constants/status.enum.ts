@@ -24,3 +24,8 @@ export enum PlanStatus {
   ACTIVE = 'A',
   INACTIVE = 'I',
 }
+
+export enum UserPlanOrigin {
+  PAID = 'PAID',
+  COMPLIMENTARY = 'COMPLIMENTARY',
+}
