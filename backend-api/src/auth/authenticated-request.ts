@@ -8,9 +8,10 @@ export interface AuthenticatedUser {
 
 export interface DatabaseAuthorizedUser extends AuthenticatedUser {
   databaseId: string;
-  databaseRole: string;
+  databaseRoles: string[];
 }
 
 export interface DatabaseAuthorizedRequest extends Request {
   user: DatabaseAuthorizedUser;
+  tenantId?: string;
 }

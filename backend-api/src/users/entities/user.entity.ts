@@ -38,13 +38,6 @@ export class User {
 
   @Column({
     type: 'enum',
-    enum: ['admin', 'client', 'promoter', 'tester'],
-    default: 'client',
-  })
-  role: string;
-
-  @Column({
-    type: 'enum',
     enum: UserStatus,
     default: UserStatus.ACTIVE,
   })

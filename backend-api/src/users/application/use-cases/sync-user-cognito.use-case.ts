@@ -45,7 +45,7 @@ export class SyncUserCognitoUseCase {
       await this.cognito.adminCreateUser(
         user.email,
         TEMPORARY_PASSWORD,
-        user.role,
+        'client',
         user.dniNumber,
         user.phone,
       );

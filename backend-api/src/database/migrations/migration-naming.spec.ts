@@ -2,6 +2,7 @@ import { CreateAdminStatisticsHistory1788236859982 } from './1788236859982-Creat
 import { UseUsersPlansAsSalesSource1788282500000 } from './1788282500000-UseUsersPlansAsSalesSource';
 import { CreateTenancyFoundation1788400000000 } from './1788400000000-CreateTenancyFoundation';
 import { RetireUsersPlanAnalyticsTrigger1788401000000 } from './1788401000000-RetireUsersPlanAnalyticsTrigger';
+import { CreateRolesPerTenant1788402000000 } from './1788402000000-CreateRolesPerTenant';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -11,6 +12,7 @@ describe('database migrations', () => {
       new UseUsersPlansAsSalesSource1788282500000(),
       new CreateTenancyFoundation1788400000000(),
       new RetireUsersPlanAnalyticsTrigger1788401000000(),
+      new CreateRolesPerTenant1788402000000(),
     ];
 
     for (const migration of migrations) {

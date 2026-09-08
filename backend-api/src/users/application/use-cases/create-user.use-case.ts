@@ -83,7 +83,7 @@ export class CreateUserUseCase {
             await this.cognito.signUp(
               savedUser.email,
               plainPassword,
-              savedUser.role,
+              'client',
               savedUser.dniNumber,
               savedUser.phone,
             );
@@ -91,7 +91,7 @@ export class CreateUserUseCase {
             await this.cognito.adminCreateConfirmedUser(
               savedUser.email,
               plainPassword,
-              savedUser.role,
+              'client',
               savedUser.dniNumber,
               savedUser.phone,
             );
@@ -140,12 +140,15 @@ export class CreateUserUseCase {
     }
 
     // ── Register in Cognito — failure rolls back the DB user ─────────────────
+    // El registro público nunca permite elegir rol (CreateUserDto no lo
+    // expone); el rol real de la clienta vive en user_tenant_roles, no en
+    // Cognito, así que este atributo siempre es 'client' en este flujo.
     try {
       if (otpEnabled) {
         await this.cognito.signUp(
           savedUser.email,
           plainPassword,
-          savedUser.role,
+          'client',
           savedUser.dniNumber,
           savedUser.phone,
         );
@@ -153,7 +156,7 @@ export class CreateUserUseCase {
         await this.cognito.adminCreateConfirmedUser(
           savedUser.email,
           plainPassword,
-          savedUser.role,
+          'client',
           savedUser.dniNumber,
           savedUser.phone,
         );
