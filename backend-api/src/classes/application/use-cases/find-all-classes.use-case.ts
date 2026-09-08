@@ -18,13 +18,14 @@ export class FindAllClassesUseCase {
     private readonly classRepository: ClassRepositoryPort,
   ) {}
 
-  async execute(): Promise<StandardResponse<Class[]>> {
+  async execute(tenantId?: string): Promise<StandardResponse<Class[]>> {
     try {
       const today = new Date(new Date().setDate(new Date().getDate() - 1));
       const thirtyDaysFromNow = addDays(today, 30);
       const classes = await this.classRepository.findUpcoming(
         today.toISOString().split('T')[0],
         thirtyDaysFromNow.toISOString().split('T')[0],
+        tenantId,
       );
 
       return new StandardResponse<Class[]>(

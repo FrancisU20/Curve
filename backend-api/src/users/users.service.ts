@@ -68,8 +68,8 @@ export class UsersService {
     return this.findUserUseCase.execute(id);
   }
 
-  async findPublic(id: string) {
-    return this.findPublicMemberUseCase.execute(id);
+  async findPublic(id: string, tenantId: string) {
+    return this.findPublicMemberUseCase.execute(id, tenantId);
   }
 
   async update(

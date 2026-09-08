@@ -178,8 +178,11 @@ export class UsersController {
 
   @Public()
   @Get('public/:id')
-  findPublic(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersService.findPublic(id);
+  findPublic(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('tenantId', ParseUUIDPipe) tenantId: string,
+  ) {
+    return this.usersService.findPublic(id, tenantId);
   }
 
   @Get(':id')

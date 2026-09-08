@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
 } from '@nestjs/common';
+import { Public } from 'src/auth/public.decorator';
 import { TenantsService } from './tenants.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
@@ -25,6 +26,11 @@ export class TenantsController {
     return this.tenantsService.findAll();
   }
 
+  // Público: la página de verificación de carnet (QR, sin sesión) y el
+  // branding dinámico del PDF nutricional necesitan el nombre del tenant
+  // sin exigir login. Solo expone nombre/color/timezone — no hay dato
+  // sensible en un tenant.
+  @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.tenantsService.findOne(id);
