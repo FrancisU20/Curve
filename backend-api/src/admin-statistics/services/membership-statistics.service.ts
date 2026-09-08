@@ -8,13 +8,17 @@ import {
   StatisticsServiceBase,
 } from './statistics-service.base';
 
+// A diferencia de sales-statistics, este módulo no filtra por origin: una
+// membresía regalada (COMPLIMENTARY) es actividad operativa real (consume
+// clases igual que cualquier otra) — solo se excluye de estadísticas de
+// pago, no de aquí.
 @Injectable()
 export class MembershipStatisticsService extends StatisticsServiceBase {
   constructor(@InjectDataSource() dataSource: DataSource) {
     super(dataSource);
   }
 
-  async buildMembershipsSummary(period: StatisticsPeriod) {
+  async buildMembershipsSummary(period: StatisticsPeriod, tenantId: string) {
     const [created] = await this.dataSource.query(
       `
         SELECT
@@ -30,12 +34,16 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
             JOIN users_plans inner_up ON inner_up.id = c.users_plan_id
             WHERE (inner_up.created_at AT TIME ZONE 'America/Guayaquil')::date
                   BETWEEN $1::date AND $2::date
+              AND inner_up.tenant_id = $3
+              AND inner_up.deleted_at IS NULL
           ), 0)::int AS "consumedClasses"
         FROM users_plans
         WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
+          AND tenant_id = $3
+          AND deleted_at IS NULL
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return {
       created: this.number(created.created),
@@ -48,16 +56,16 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
     };
   }
 
-  async membershipsSummary(query: StatisticsQueryDto) {
+  async membershipsSummary(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Resumen de membresías.', {
       period,
-      ...(await this.buildMembershipsSummary(period)),
+      ...(await this.buildMembershipsSummary(period, tenantId)),
       dataQuality: 'users-plans-created-in-period',
     });
   }
 
-  async membershipsUtilization(query: StatisticsQueryDto) {
+  async membershipsUtilization(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     // Cupos y consumo ya no viven en plans/users_plans (Slice 4/5): son
     // filas por tipo en plan_type_allocations / users_plan_type_consumption.
@@ -92,10 +100,12 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
         WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
           AND up.status IN ('A', 'C')
+          AND up.tenant_id = $3
+          AND up.deleted_at IS NULL
         GROUP BY p.id, p.name
         ORDER BY utilization DESC, memberships DESC
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return this.response('Utilización de membresías.', {
       period,
@@ -111,7 +121,7 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
     });
   }
 
-  async membershipsRenewals(query: StatisticsQueryDto) {
+  async membershipsRenewals(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const [summary] = await this.dataSource.query(
       `
@@ -121,6 +131,7 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
             created_at AS purchased_at,
             LAG(created_at) OVER (PARTITION BY user_id ORDER BY created_at, id) AS previous_at
           FROM users_plans
+          WHERE tenant_id = $3 AND deleted_at IS NULL
         )
         SELECT
           COUNT(*) FILTER (WHERE previous_at IS NOT NULL)::int AS renewals,
@@ -131,7 +142,7 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
         WHERE (purchased_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return this.response('Renovaciones de membresías.', {
       period,

@@ -14,7 +14,23 @@ export class ClassStatisticsService extends StatisticsServiceBase {
     super(dataSource);
   }
 
-  async buildClassesSummary(period: StatisticsPeriod) {
+  // Clases no tienen tenant_id propio: se resuelven vía schedule → branch →
+  // tenant. branchId es opcional (sin filtro = consolidado del tenant); a
+  // diferencia de ventas/membresías, aquí sí existe una dimensión real de
+  // sucursal.
+  private branchFilter(branchId?: string): string {
+    return branchId ? 'AND s.branch_id = $4' : '';
+  }
+
+  private branchParams(tenantId: string, branchId?: string): string[] {
+    return branchId ? [tenantId, branchId] : [tenantId];
+  }
+
+  async buildClassesSummary(
+    period: StatisticsPeriod,
+    tenantId: string,
+    branchId?: string,
+  ) {
     const [row] = await this.dataSource.query(
       `
         WITH per_class AS (
@@ -27,8 +43,12 @@ export class ClassStatisticsService extends StatisticsServiceBase {
             COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS no_show,
             COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled
           FROM classes c
-          LEFT JOIN users_classes uc ON uc.class_id = c.id
+          JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
+          JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+          LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
           WHERE c.class_date BETWEEN $1::date AND $2::date
+            AND c.deleted_at IS NULL
+            ${this.branchFilter(branchId)}
           GROUP BY c.id, c.available_classes
         )
         SELECT
@@ -47,7 +67,7 @@ export class ClassStatisticsService extends StatisticsServiceBase {
           ) AS occupancy
         FROM per_class
       `,
-      [period.from, period.to],
+      [period.from, period.to, ...this.branchParams(tenantId, branchId)],
     );
     const bookings = this.number(row.bookings);
     const cancelled = this.number(row.cancelled);
@@ -69,18 +89,18 @@ export class ClassStatisticsService extends StatisticsServiceBase {
     };
   }
 
-  async classesSummary(query: StatisticsQueryDto) {
+  async classesSummary(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Resumen de clases.', {
       period,
-      ...(await this.buildClassesSummary(period)),
+      ...(await this.buildClassesSummary(period, tenantId, query.branchId)),
       dataQuality: 'recorded-events',
       definition:
         'Asistencia y no-show provienen exclusivamente del marcado explícito; una reserva completada se informa aparte y no implica asistencia.',
     });
   }
 
-  async classesTimeseries(query: StatisticsQueryDto) {
+  async classesTimeseries(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const rows = await this.dataSource.query(
       `
@@ -92,12 +112,16 @@ export class ClassStatisticsService extends StatisticsServiceBase {
           COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS "noShow",
           COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled
         FROM classes c
-        LEFT JOIN users_classes uc ON uc.class_id = c.id
+        JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
+        JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+        LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
         WHERE c.class_date BETWEEN $1::date AND $2::date
+          AND c.deleted_at IS NULL
+          ${this.branchFilter(query.branchId)}
         GROUP BY 1
         ORDER BY 1
       `,
-      [period.from, period.to],
+      [period.from, period.to, ...this.branchParams(tenantId, query.branchId)],
     );
     return this.response('Serie temporal de clases.', {
       period,
@@ -113,7 +137,19 @@ export class ClassStatisticsService extends StatisticsServiceBase {
     });
   }
 
-  async buildClassesRanking(period: StatisticsPeriod, limit = 20) {
+  async buildClassesRanking(
+    period: StatisticsPeriod,
+    tenantId: string,
+    branchId?: string,
+    limit = 20,
+  ) {
+    const params = [
+      period.from,
+      period.to,
+      ...this.branchParams(tenantId, branchId),
+    ];
+    const limitPlaceholder = `$${params.length + 1}`;
+    params.push(String(limit));
     const rows = await this.dataSource.query(
       `
         SELECT
@@ -134,16 +170,19 @@ export class ClassStatisticsService extends StatisticsServiceBase {
             0
           ) AS occupancy
         FROM classes c
-        JOIN schedules s ON s.id = c.schedule_id
-        LEFT JOIN users_classes uc ON uc.class_id = c.id
+        JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
+        JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+        LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
         WHERE c.class_date BETWEEN $1::date AND $2::date
+          AND c.deleted_at IS NULL
+          ${this.branchFilter(branchId)}
         GROUP BY c.id, c.class_date, c.available_classes,
                  s.start_hour, s.end_hour, s.day_category
         ORDER BY attended DESC, "completedReservations" DESC, booked DESC,
                  occupancy DESC, c.class_date DESC
-        LIMIT $3
+        LIMIT ${limitPlaceholder}
       `,
-      [period.from, period.to, limit],
+      params,
     );
     return rows.map((row: Row) => ({
       ...row,
@@ -157,16 +196,16 @@ export class ClassStatisticsService extends StatisticsServiceBase {
     }));
   }
 
-  async classesRanking(query: StatisticsQueryDto) {
+  async classesRanking(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Ranking de clases por demanda.', {
       period,
-      classes: await this.buildClassesRanking(period),
+      classes: await this.buildClassesRanking(period, tenantId, query.branchId),
       dataQuality: 'recorded-events',
     });
   }
 
-  async classesOccupancy(query: StatisticsQueryDto) {
+  async classesOccupancy(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const rows = await this.dataSource.query(
       `
@@ -177,12 +216,20 @@ export class ClassStatisticsService extends StatisticsServiceBase {
             c.available_classes,
             COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::int AS booked
           FROM classes c
-          LEFT JOIN users_classes uc ON uc.class_id = c.id
+          JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
+          JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+          LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
           WHERE c.class_date BETWEEN $1::date AND $2::date
+            AND c.deleted_at IS NULL
+            ${this.branchFilter(query.branchId)}
           GROUP BY c.id, c.schedule_id, c.available_classes
         )
         SELECT
           s.id AS "scheduleId",
+          s.branch_id AS "branchId",
+          et.code AS "exerciseTypeCode",
+          et.name AS "exerciseTypeName",
+          et.color AS "exerciseTypeColor",
           s.day_category AS "dayCategory",
           s.start_hour AS "startHour",
           s.end_hour AS "endHour",
@@ -195,13 +242,15 @@ export class ClassStatisticsService extends StatisticsServiceBase {
             0
           ) AS occupancy
         FROM schedules s
+        JOIN exercise_types et ON et.id = s.exercise_type_id
         JOIN per_class pc ON pc.schedule_id = s.id
-        GROUP BY s.id, s.day_category, s.start_hour, s.end_hour
+        GROUP BY s.id, s.branch_id, et.code, et.name, et.color,
+                 s.day_category, s.start_hour, s.end_hour
         ORDER BY
           CASE s.day_category WHEN 'W' THEN 1 WHEN 'S' THEN 2 ELSE 3 END,
           s.start_hour, s.end_hour
       `,
-      [period.from, period.to],
+      [period.from, period.to, ...this.branchParams(tenantId, query.branchId)],
     );
     const schedules = rows.map((row: Row) => ({
       ...row,
@@ -227,7 +276,7 @@ export class ClassStatisticsService extends StatisticsServiceBase {
       holidaySchedules,
       dataQuality: 'capacity-calculated',
       definition:
-        'La capacidad se calcula con cupos disponibles más reservas vigentes. W corresponde a lunes-viernes, S a sábados y H a feriados; los horarios provienen de schedules.',
+        'La capacidad se calcula con cupos disponibles más reservas vigentes. W corresponde a lunes-viernes, S a sábados y H a feriados; los horarios provienen de schedules. Cada horario pertenece a un tipo de ejercicio (exerciseTypeCode) y a una sucursal (branchId).',
     });
   }
 }

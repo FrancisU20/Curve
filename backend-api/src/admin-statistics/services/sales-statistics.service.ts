@@ -8,13 +8,20 @@ import {
 } from './statistics-service.base';
 import { percentageChange, StatisticsPeriod } from '../utils/statistics-period';
 
+// Este módulo entero es "estadísticas de pago": origin = 'PAID' se aplica
+// en cada query para excluir planes regalados (origin = 'COMPLIMENTARY') de
+// ventas e ingresos, no solo de los montos.
 @Injectable()
 export class SalesStatisticsService extends StatisticsServiceBase {
   constructor(@InjectDataSource() dataSource: DataSource) {
     super(dataSource);
   }
 
-  private async salesAggregate(from: string, to: string): Promise<Row> {
+  private async salesAggregate(
+    from: string,
+    to: string,
+    tenantId: string,
+  ): Promise<Row> {
     const [row] = await this.dataSource.query(
       `
         SELECT
@@ -32,16 +39,23 @@ export class SalesStatisticsService extends StatisticsServiceBase {
         JOIN plans p ON p.id = up.plan_id
         WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
+          AND up.tenant_id = $3
+          AND up.deleted_at IS NULL
+          AND up.origin = 'PAID'
       `,
-      [from, to],
+      [from, to, tenantId],
     );
     return row;
   }
 
-  async buildSalesSummary(period: StatisticsPeriod) {
-    const current = await this.salesAggregate(period.from, period.to);
+  async buildSalesSummary(period: StatisticsPeriod, tenantId: string) {
+    const current = await this.salesAggregate(period.from, period.to, tenantId);
     const previous = period.compare
-      ? await this.salesAggregate(period.previousFrom, period.previousTo)
+      ? await this.salesAggregate(
+          period.previousFrom,
+          period.previousTo,
+          tenantId,
+        )
       : {};
     const totalRevenue = this.number(current.totalRevenue);
     const confirmedRevenue = this.number(current.confirmedRevenue);
@@ -105,16 +119,16 @@ export class SalesStatisticsService extends StatisticsServiceBase {
     };
   }
 
-  async salesSummary(query: StatisticsQueryDto) {
+  async salesSummary(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Resumen de ventas.', {
       period,
-      ...(await this.buildSalesSummary(period)),
+      ...(await this.buildSalesSummary(period, tenantId)),
       dataQuality: 'users-plans-created-at',
     });
   }
 
-  async buildSalesTimeseries(period: StatisticsPeriod) {
+  async buildSalesTimeseries(period: StatisticsPeriod, tenantId: string) {
     const bucket = period.granularity === 'year' ? 'month' : 'day';
     const step = bucket === 'month' ? '1 month' : '1 day';
     const rows = await this.dataSource.query(
@@ -141,6 +155,9 @@ export class SalesStatisticsService extends StatisticsServiceBase {
           JOIN plans p ON p.id = up.plan_id
           WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
                 BETWEEN $1::date AND $2::date
+            AND up.tenant_id = $3
+            AND up.deleted_at IS NULL
+            AND up.origin = 'PAID'
           GROUP BY 1
         )
         SELECT
@@ -167,7 +184,7 @@ export class SalesStatisticsService extends StatisticsServiceBase {
         LEFT JOIN sales USING (period)
         ORDER BY buckets.period
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return rows.map((row: Row) => ({
       period: row.period,
@@ -190,21 +207,27 @@ export class SalesStatisticsService extends StatisticsServiceBase {
     }));
   }
 
-  async salesTimeseries(query: StatisticsQueryDto) {
+  async salesTimeseries(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Serie temporal de ventas.', {
       period,
-      series: await this.buildSalesTimeseries(period),
+      series: await this.buildSalesTimeseries(period, tenantId),
       dataQuality: 'users-plans-created-at',
     });
   }
 
-  async buildSalesByPlan(period: StatisticsPeriod) {
+  async buildSalesByPlan(period: StatisticsPeriod, tenantId: string) {
     const rows = await this.dataSource.query(
       `
         SELECT
           p.id AS "planId",
           p.name AS "planName",
+          -- El tipo del plan se deriva de cuántos tipos de ejercicio otorga,
+          -- no es una columna: 1 = ese tipo (se informa su código, MAX es
+          -- irrelevante cuando hay 2+ porque ese caso ya se marca "mix" por
+          -- typeCount y el frontend no debe usar singleTypeCode ahí), 2+ = mix.
+          COUNT(DISTINCT pta.exercise_type_id)::int AS "typeCount",
+          MAX(et.code) AS "singleTypeCode",
           COUNT(*)::int AS "totalSales",
           COUNT(*) FILTER (WHERE up.status IN ('A', 'C'))::int AS "confirmedSales",
           COUNT(*) FILTER (WHERE up.status = 'I')::int AS "pendingSales",
@@ -214,13 +237,18 @@ export class SalesStatisticsService extends StatisticsServiceBase {
           COALESCE(AVG(p.base_price), 0) AS "averageTicket"
         FROM users_plans up
         JOIN plans p ON p.id = up.plan_id
+        LEFT JOIN plan_type_allocations pta ON pta.plan_id = p.id
+        LEFT JOIN exercise_types et ON et.id = pta.exercise_type_id
         WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
+          AND up.tenant_id = $3
+          AND up.deleted_at IS NULL
+          AND up.origin = 'PAID'
         GROUP BY p.id, p.name
         ORDER BY "confirmedSales" DESC, "confirmedRevenue" DESC,
                  "pendingSales" DESC, p.name
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     const total = rows.reduce(
       (sum: number, row: Row) => sum + this.number(row.confirmedSales),
@@ -229,6 +257,12 @@ export class SalesStatisticsService extends StatisticsServiceBase {
     return rows.map((row: Row) => ({
       planId: row.planId,
       planName: row.planName,
+      planType:
+        this.number(row.typeCount) > 1
+          ? 'mix'
+          : this.number(row.typeCount) === 1
+            ? (row.singleTypeCode ?? 'single')
+            : 'unconfigured',
       sales: this.number(row.totalSales),
       revenue: this.number(row.totalRevenue),
       totalSales: this.number(row.totalSales),
@@ -246,11 +280,11 @@ export class SalesStatisticsService extends StatisticsServiceBase {
     }));
   }
 
-  async salesByPlan(query: StatisticsQueryDto) {
+  async salesByPlan(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Ventas agrupadas por plan.', {
       period,
-      plans: await this.buildSalesByPlan(period),
+      plans: await this.buildSalesByPlan(period, tenantId),
       dataQuality: 'users-plans-created-at',
     });
   }

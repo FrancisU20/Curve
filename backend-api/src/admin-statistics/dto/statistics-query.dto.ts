@@ -1,4 +1,10 @@
-import { IsBooleanString, IsEnum, IsOptional, Matches } from 'class-validator';
+import {
+  IsBooleanString,
+  IsEnum,
+  IsOptional,
+  IsUUID,
+  Matches,
+} from 'class-validator';
 
 export enum StatisticsGranularity {
   DAY = 'day',
@@ -23,6 +29,13 @@ export class StatisticsQueryDto {
   @IsOptional()
   @IsBooleanString()
   compare?: string;
+
+  // Solo aplica a estadísticas de clases/ocupación (branch no existe en
+  // planes/ventas — un plan pertenece al tenant, no a una sucursal). Sin
+  // filtro = consolidado de todas las sucursales del tenant.
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export enum StatisticsExportDomain {
