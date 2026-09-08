@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SmsModule } from 'src/sms/sms.module';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { User } from './entities/user.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -44,6 +45,7 @@ import {
     SyncUserCognitoUseCase,
     FindPublicMemberUseCase,
     RefreshTokenUseCase,
+    TenantContextService,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],
 })

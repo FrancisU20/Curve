@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  Headers,
   HttpCode,
   ParseUUIDPipe,
   Query,
@@ -30,10 +31,14 @@ export class UsersController {
   @Public()
   @Post('/login')
   @HttpCode(200)
-  async login(@Body() loginUserDto: LoginUserDto) {
+  async login(
+    @Body() loginUserDto: LoginUserDto,
+    @Headers('x-tenant-id') tenantId?: string,
+  ) {
     return await this.usersService.login(
       loginUserDto.email,
       loginUserDto.password,
+      tenantId,
     );
   }
 
@@ -45,11 +50,13 @@ export class UsersController {
     @Body('email') email: string,
     @Body('newPassword') newPassword: string,
     @Body('session') session: string,
+    @Headers('x-tenant-id') tenantId?: string,
   ) {
     return await this.usersService.completeNewPassword(
       email,
       newPassword,
       session,
+      tenantId,
     );
   }
 

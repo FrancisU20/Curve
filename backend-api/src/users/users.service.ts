@@ -83,16 +83,26 @@ export class UsersService {
     return this.removeUserUseCase.execute(id);
   }
 
-  async login(email: string, password: string): Promise<StandardResponse<any>> {
-    return this.loginUserUseCase.execute(email, password);
+  async login(
+    email: string,
+    password: string,
+    tenantId?: string,
+  ): Promise<StandardResponse<any>> {
+    return this.loginUserUseCase.execute(email, password, tenantId);
   }
 
   async completeNewPassword(
     email: string,
     newPassword: string,
     session: string,
+    tenantId?: string,
   ) {
-    return this.completeNewPasswordUseCase.execute(email, newPassword, session);
+    return this.completeNewPasswordUseCase.execute(
+      email,
+      newPassword,
+      session,
+      tenantId,
+    );
   }
 
   async confirmEmail(email: string, code: string) {
