@@ -46,6 +46,7 @@ export interface UsersPlanRepositoryPort {
     usersPlanId: string,
     allocations: ConsumptionAllocationInput[],
   ): Promise<UsersPlanTypeConsumption[]>;
+  deleteConsumptionRows(usersPlanId: string): Promise<void>;
   findByIdWithRelations(id: string): Promise<UsersPlan | null>;
   findAll(filters: UsersPlanFilters): Promise<UsersPlan[]>;
   update(usersPlan: UsersPlan, changes: Partial<UsersPlan>): Promise<UsersPlan>;

@@ -89,6 +89,12 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     return this.consumptionRepository.save(rows);
   }
 
+  async deleteConsumptionRows(usersPlanId: string): Promise<void> {
+    await this.consumptionRepository.delete({
+      usersPlan: { id: usersPlanId } as UsersPlan,
+    });
+  }
+
   findByIdWithRelations(id: string): Promise<UsersPlan | null> {
     return this.usersPlansRepository.findOne({
       where: { id },
