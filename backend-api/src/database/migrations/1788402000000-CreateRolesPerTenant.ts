@@ -51,7 +51,7 @@ export class CreateRolesPerTenant1788402000000 implements MigrationInterface {
       INSERT INTO user_tenant_roles (user_id, tenant_id, role_id)
       SELECT u.id, $1, r.id
       FROM users u
-      JOIN roles r ON r.code = u.role
+      JOIN roles r ON r.code = u.role::text
       ON CONFLICT DO NOTHING
       `,
       [CURVE_TENANT_ID],

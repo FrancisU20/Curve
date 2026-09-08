@@ -39,7 +39,7 @@ export class AddSoftDeleteToRemainingEntities1788406000000
             WHERE rel.relname = 'users'
               AND con.contype = 'u'
               AND (
-                SELECT array_agg(attname ORDER BY attnum)
+                SELECT array_agg(attname::text ORDER BY attnum)
                 FROM pg_attribute
                 WHERE attrelid = con.conrelid AND attnum = ANY(con.conkey)
               ) = ARRAY[col]
