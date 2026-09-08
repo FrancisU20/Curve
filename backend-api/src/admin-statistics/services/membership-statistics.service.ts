@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { StatisticsQueryDto } from '../dto/statistics-query.dto';
-import { StatisticsPeriod } from '../utils/statistics-period';
+import {
+  StatisticsPeriod,
+  STATISTICS_TIMEZONE,
+} from '../utils/statistics-period';
 import {
   StatisticsRow as Row,
   StatisticsServiceBase,
@@ -32,13 +35,13 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
             SELECT SUM(c.scheduled_classes)
             FROM users_plan_type_consumption c
             JOIN users_plans inner_up ON inner_up.id = c.users_plan_id
-            WHERE (inner_up.created_at AT TIME ZONE 'America/Guayaquil')::date
+            WHERE (inner_up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                   BETWEEN $1::date AND $2::date
               AND inner_up.tenant_id = $3
               AND inner_up.deleted_at IS NULL
           ), 0)::int AS "consumedClasses"
         FROM users_plans
-        WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
           AND tenant_id = $3
           AND deleted_at IS NULL
@@ -97,7 +100,7 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
           FROM users_plan_type_consumption
           GROUP BY users_plan_id
         ) upc ON upc.users_plan_id = up.id
-        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
           AND up.status IN ('A', 'C')
           AND up.tenant_id = $3
@@ -139,7 +142,7 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
           COALESCE(AVG(EXTRACT(EPOCH FROM (purchased_at - previous_at)) / 86400)
             FILTER (WHERE previous_at IS NOT NULL), 0) AS "averageDaysBetweenPurchases"
         FROM ordered
-        WHERE (purchased_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (purchased_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
       `,
       [period.from, period.to, tenantId],

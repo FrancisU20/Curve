@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { StatisticsQueryDto } from '../dto/statistics-query.dto';
-import { StatisticsPeriod } from '../utils/statistics-period';
+import {
+  StatisticsPeriod,
+  STATISTICS_TIMEZONE,
+} from '../utils/statistics-period';
 import {
   StatisticsRow as Row,
   StatisticsServiceBase,
@@ -26,23 +29,23 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
               AND created_at < now() - interval '72 hours')::int AS "pendingOver72h",
           (SELECT COUNT(*) FROM users_plans
             WHERE status = 'A' AND tenant_id = $1 AND deleted_at IS NULL
-              AND plan_end BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
-                               AND (now() AT TIME ZONE 'America/Guayaquil')::date + 7)::int AS "plansExpiring7d",
+              AND plan_end BETWEEN (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
+                               AND (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date + 7)::int AS "plansExpiring7d",
           (SELECT COUNT(*) FROM users_plans
             WHERE status = 'A' AND tenant_id = $1 AND deleted_at IS NULL
-              AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date)::int AS "activeExpired",
+              AND plan_end < (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date)::int AS "activeExpired",
           (SELECT COUNT(*) FROM classes c
             JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
             JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $1
-            WHERE c.class_date BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
-                                   AND (now() AT TIME ZONE 'America/Guayaquil')::date + 7
+            WHERE c.class_date BETWEEN (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
+                                   AND (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date + 7
               AND c.deleted_at IS NULL
               AND c.available_classes <= 1)::int AS "classesAlmostFull",
           (SELECT COUNT(*) FROM classes c
             JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
             JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $1
-            WHERE c.class_date BETWEEN (now() AT TIME ZONE 'America/Guayaquil')::date
-                                   AND (now() AT TIME ZONE 'America/Guayaquil')::date + 7
+            WHERE c.class_date BETWEEN (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
+                                   AND (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date + 7
               AND c.deleted_at IS NULL
               AND NOT EXISTS (
                 SELECT 1 FROM users_classes uc
@@ -86,7 +89,7 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
       SELECT
         (SELECT COUNT(*) FROM users_plans
           WHERE status = 'A' AND tenant_id = $1 AND deleted_at IS NULL
-            AND plan_end < (now() AT TIME ZONE 'America/Guayaquil')::date)::int AS "activeExpired",
+            AND plan_end < (now() AT TIME ZONE '${STATISTICS_TIMEZONE}')::date)::int AS "activeExpired",
         (SELECT COUNT(*) FROM users_plans up
           JOIN (
             SELECT users_plan_id, SUM(scheduled_classes) AS consumed, SUM(allocated_classes) AS allocated
@@ -170,7 +173,7 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
       })),
       schedules,
       granularities: ['day', 'week', 'month', 'year'],
-      timezone: 'America/Guayaquil',
+      timezone: '${STATISTICS_TIMEZONE}',
     });
   }
 }

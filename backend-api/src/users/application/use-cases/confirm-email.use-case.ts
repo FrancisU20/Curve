@@ -10,17 +10,11 @@ import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { SmsService } from 'src/sms/sms.service';
+import { toLocalPhone } from 'src/common/helpers/phone.helper';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
-
-function normalizeEcuadorPhone(phone: string): string {
-  const value = phone.trim().replace(/\s/g, '');
-  if (value.startsWith('+593')) return `0${value.slice(4)}`;
-  if (value.startsWith('593')) return `0${value.slice(3)}`;
-  return value;
-}
 
 @Injectable()
 export class ConfirmEmailUseCase {
@@ -102,7 +96,7 @@ export class ConfirmEmailUseCase {
       if (!user) {
         throw new NotFoundException('Usuario no encontrado.');
       }
-      const normalizedPhone = normalizeEcuadorPhone(phone);
+      const normalizedPhone = toLocalPhone(phone);
       const cognitoStatus = await this.cognito.adminGetUserStatus(user.email);
       if (cognitoStatus === 'CONFIRMED') {
         throw new BadRequestException('Esta cuenta ya fue confirmada.');

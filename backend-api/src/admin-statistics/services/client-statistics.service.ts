@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { StatisticsQueryDto } from '../dto/statistics-query.dto';
-import { StatisticsPeriod } from '../utils/statistics-period';
+import {
+  StatisticsPeriod,
+  STATISTICS_TIMEZONE,
+} from '../utils/statistics-period';
 import {
   StatisticsRow as Row,
   StatisticsServiceBase,
@@ -35,14 +38,14 @@ export class ClientStatisticsService extends StatisticsServiceBase {
         SELECT
           (SELECT COUNT(*) FROM known_users)::int AS "totalUsers",
           (SELECT COUNT(*) FROM first_purchases
-            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+            WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
           )::int AS "totalClients",
           (SELECT COUNT(*) FROM first_purchases
-            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date
+            WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                   BETWEEN $1::date AND $2::date
           )::int AS "newClients",
           (SELECT COUNT(DISTINCT user_id) FROM users_plans
-            WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
+            WHERE (created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                   BETWEEN $1::date AND $2::date
               AND tenant_id = $3 AND deleted_at IS NULL
           )::int AS "buyingClients",
@@ -50,11 +53,11 @@ export class ClientStatisticsService extends StatisticsServiceBase {
             FROM users_nutritional_sheets ns
             JOIN first_purchases fp ON fp.user_id = ns.user_id
             WHERE ns.tenant_id = $3
-              AND (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+              AND (fp.first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
           )::int AS "clientsWithNutrition",
           (SELECT COUNT(*) FROM users u
             JOIN first_purchases fp ON fp.user_id = u.id
-            WHERE (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+            WHERE (fp.first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
               AND u.photo IS NOT NULL AND u.photo <> ''
           )::int AS "clientsWithPhoto"
       `,
@@ -108,7 +111,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
                  MAX(up.created_at) AS last_purchase
           FROM users_plans up
           JOIN plans p ON p.id = up.plan_id
-          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+          WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                 BETWEEN $1::date AND $2::date
             AND up.tenant_id = $3 AND up.deleted_at IS NULL
           GROUP BY up.user_id
@@ -206,7 +209,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
           COUNT(*) FILTER (WHERE second_purchase <= first_purchase + interval '60 days')::int AS "retained60",
           COUNT(*) FILTER (WHERE second_purchase <= first_purchase + interval '90 days')::int AS "retained90"
         FROM cohorts
-        WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
       `,
       [period.from, period.to, tenantId],
@@ -232,8 +235,8 @@ export class ClientStatisticsService extends StatisticsServiceBase {
       `
         WITH sales AS (
           SELECT user_id,
-                 date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date AS sale_month,
-                 MIN(date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date)
+                 date_trunc('month', created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date AS sale_month,
+                 MIN(date_trunc('month', created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date)
                    OVER (PARTITION BY user_id) AS cohort_month
           FROM users_plans
           WHERE tenant_id = $3 AND deleted_at IS NULL
@@ -276,7 +279,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
                  COALESCE(SUM(p.base_price) FILTER (WHERE up.origin = 'PAID'), 0) AS monetary
           FROM users_plans up
           JOIN plans p ON p.id = up.plan_id
-          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+          WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                 BETWEEN $1::date AND $2::date
             AND up.tenant_id = $3 AND up.deleted_at IS NULL
           GROUP BY up.user_id

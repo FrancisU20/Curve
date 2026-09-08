@@ -1,8 +1,11 @@
 import json
 import os
 import pg8000.native
-from datetime import datetime, timedelta
-# v2
+# v3: "ahora" ya no es un offset UTC-5 fijo calculado en Python — cada fila
+# se compara contra la zona horaria de SU PROPIO tenant (tenants.timezone),
+# resuelta por Postgres via AT TIME ZONE. Con un solo tenant hoy
+# (America/Guayaquil) el resultado observable es el mismo; en cuanto exista
+# un tenant en otra zona horaria, cada uno expira según la suya.
 
 
 def lambda_handler(event, context):
@@ -33,19 +36,18 @@ def lambda_handler(event, context):
             timeout=5,
         )
 
-        now = datetime.utcnow() - timedelta(hours=5)
-        today = now.strftime("%Y-%m-%d")
-        time_now = now.strftime("%H:%M:%S")
-
-        print("Hoy:", today)
-        print("Hora actual Ecuador:", time_now)
-        print("==============")
-
         conn.run("BEGIN")
 
         conn.run(
-            "UPDATE public.users_plans SET status = 'C' WHERE status = 'A' AND plan_end < :today",
-            today=today,
+            """
+            UPDATE users_plans up
+            SET status = 'C'
+            FROM tenants t
+            WHERE up.tenant_id = t.id
+              AND up.status = 'A'
+              AND up.deleted_at IS NULL
+              AND up.plan_end < (now() AT TIME ZONE t.timezone)::date
+            """
         )
         print("Planes afectados:", conn.row_count)
 
@@ -55,15 +57,21 @@ def lambda_handler(event, context):
             SET status = 'C'
             FROM classes c
             INNER JOIN schedules s ON c.schedule_id = s.id
+            INNER JOIN branches b ON s.branch_id = b.id
+            INNER JOIN tenants t ON b.tenant_id = t.id
             WHERE uc.class_id = c.id
               AND uc.status = 'A'
+              AND uc.deleted_at IS NULL
+              AND c.deleted_at IS NULL
+              AND s.deleted_at IS NULL
               AND (
-                  c.class_date < :today
-                  OR (c.class_date = :today AND s.end_hour <= :time_now::time)
+                  c.class_date < (now() AT TIME ZONE t.timezone)::date
+                  OR (
+                      c.class_date = (now() AT TIME ZONE t.timezone)::date
+                      AND s.end_hour <= (now() AT TIME ZONE t.timezone)::time
+                  )
               )
-            """,
-            today=today,
-            time_now=time_now,
+            """
         )
         print("Clases afectadas:", conn.row_count)
 

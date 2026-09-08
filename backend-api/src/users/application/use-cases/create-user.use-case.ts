@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { HttpStatus } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
-import { toLocalEcuador } from 'src/common/helpers/phone.helper';
+import { toLocalPhone } from 'src/common/helpers/phone.helper';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
 import { CognitoService } from 'src/cognito/cognito.service';
@@ -37,7 +37,7 @@ export class CreateUserUseCase {
   async execute(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
     const plainPassword = createUserDto.password;
     const otpEnabled = isOtpEnabled();
-    createUserDto.phone = toLocalEcuador(createUserDto.phone);
+    createUserDto.phone = toLocalPhone(createUserDto.phone);
     createUserDto.email = createUserDto.email.trim().toLowerCase();
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────

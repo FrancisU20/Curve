@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AWS_REGION } from 'src/common/config/aws.config';
-import { toE164Ecuador } from 'src/common/helpers/phone.helper';
+import { toE164 } from 'src/common/helpers/phone.helper';
 import {
   CognitoIdentityProviderClient,
   AdminInitiateAuthCommand,
@@ -366,6 +366,6 @@ export class CognitoService {
   }
 
   private formatPhone(phone: string): string {
-    return toE164Ecuador(phone);
+    return toE164(phone);
   }
 }

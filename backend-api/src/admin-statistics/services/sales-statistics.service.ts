@@ -6,7 +6,11 @@ import {
   StatisticsRow as Row,
   StatisticsServiceBase,
 } from './statistics-service.base';
-import { percentageChange, StatisticsPeriod } from '../utils/statistics-period';
+import {
+  percentageChange,
+  StatisticsPeriod,
+  STATISTICS_TIMEZONE,
+} from '../utils/statistics-period';
 
 // Este módulo entero es "estadísticas de pago": origin = 'PAID' se aplica
 // en cada query para excluir planes regalados (origin = 'COMPLIMENTARY') de
@@ -37,7 +41,7 @@ export class SalesStatisticsService extends StatisticsServiceBase {
             FILTER (WHERE up.status = 'I'), 0) AS "averagePendingHours"
         FROM users_plans up
         JOIN plans p ON p.id = up.plan_id
-        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
           AND up.tenant_id = $3
           AND up.deleted_at IS NULL
@@ -143,7 +147,7 @@ export class SalesStatisticsService extends StatisticsServiceBase {
           SELECT
             date_trunc(
               '${bucket}',
-              up.created_at AT TIME ZONE 'America/Guayaquil'
+              up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}'
             )::date AS period,
             COUNT(*)::int AS "totalSales",
             COUNT(*) FILTER (WHERE up.status IN ('A', 'C'))::int AS "confirmedSales",
@@ -153,7 +157,7 @@ export class SalesStatisticsService extends StatisticsServiceBase {
             COALESCE(SUM(p.base_price) FILTER (WHERE up.status = 'I'), 0) AS "pendingRevenue"
           FROM users_plans up
           JOIN plans p ON p.id = up.plan_id
-          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+          WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                 BETWEEN $1::date AND $2::date
             AND up.tenant_id = $3
             AND up.deleted_at IS NULL
@@ -239,7 +243,7 @@ export class SalesStatisticsService extends StatisticsServiceBase {
         JOIN plans p ON p.id = up.plan_id
         LEFT JOIN plan_type_allocations pta ON pta.plan_id = p.id
         LEFT JOIN exercise_types et ON et.id = pta.exercise_type_id
-        WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
           AND up.tenant_id = $3
           AND up.deleted_at IS NULL
