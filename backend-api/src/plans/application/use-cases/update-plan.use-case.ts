@@ -30,7 +30,17 @@ export class UpdatePlanUseCase {
         throw new NotFoundException('¡Plan no encontrado! 😱');
       }
 
-      const updatedPlan = await this.planRepository.update(plan, updatePlanDto);
+      const { typeAllocations, tenantId, ...scalarChanges } = updatePlanDto;
+      const changes: Partial<Plan> = { ...scalarChanges };
+      if (tenantId) changes.tenant = { id: tenantId } as any;
+
+      await this.planRepository.update(plan, changes);
+
+      if (typeAllocations) {
+        await this.planRepository.replaceAllocations(id, typeAllocations);
+      }
+
+      const updatedPlan = await this.planRepository.findById(id);
 
       return new StandardResponse<Plan>(
         true,

@@ -25,8 +25,8 @@ export class PlansService {
     return this.createPlanUseCase.execute(createPlanDto);
   }
 
-  async findAll(): Promise<StandardResponse<Plan[]>> {
-    return this.findAllPlansUseCase.execute();
+  async findAll(tenantId?: string): Promise<StandardResponse<Plan[]>> {
+    return this.findAllPlansUseCase.execute(tenantId);
   }
 
   async findOne(id: string): Promise<StandardResponse<Plan>> {

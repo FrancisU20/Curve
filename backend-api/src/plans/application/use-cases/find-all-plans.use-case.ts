@@ -18,9 +18,9 @@ export class FindAllPlansUseCase {
     private readonly planRepository: PlanRepositoryPort,
   ) {}
 
-  async execute(): Promise<StandardResponse<Plan[]>> {
+  async execute(tenantId?: string): Promise<StandardResponse<Plan[]>> {
     try {
-      const plans = await this.planRepository.findAll();
+      const plans = await this.planRepository.findAll(tenantId);
       return new StandardResponse<Plan[]>(
         true,
         '¡Planes encontrados con exito! 🎉',

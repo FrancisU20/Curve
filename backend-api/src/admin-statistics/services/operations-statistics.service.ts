@@ -41,8 +41,12 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
               AND NOT EXISTS (
                 SELECT 1 FROM users_classes uc WHERE uc.class_id = c.id AND uc.status <> 'X'
               ))::int AS "upcomingEmptyClasses",
-          (SELECT COUNT(*) FROM users_plans up JOIN plans p ON p.id = up.plan_id
-            WHERE up.scheduled_classes > p.classes_count)::int AS "overconsumedPlans"
+          (SELECT COUNT(*) FROM users_plans up
+            JOIN (
+              SELECT plan_id, SUM(classes_count) AS total_classes
+              FROM plan_type_allocations GROUP BY plan_id
+            ) pta ON pta.plan_id = up.plan_id
+            WHERE up.scheduled_classes > pta.total_classes)::int AS "overconsumedPlans"
       `,
     );
     return {
@@ -81,7 +85,13 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
         (SELECT COUNT(*) FROM (
           SELECT user_id FROM users_plans WHERE status = 'I' GROUP BY user_id HAVING COUNT(*) > 1
         ) duplicated)::int AS "usersWithMultiplePending",
-        (SELECT COUNT(*) FROM users WHERE role = 'client' AND (email IS NULL OR dni_number IS NULL))::int AS "incompleteIdentity"
+        (SELECT COUNT(*) FROM users u
+          WHERE EXISTS (
+            SELECT 1 FROM user_tenant_roles utr
+            JOIN roles r ON r.id = utr.role_id
+            WHERE utr.user_id = u.id AND utr.deleted_at IS NULL AND r.code = 'client'
+          )
+          AND (u.email IS NULL OR u.dni_number IS NULL))::int AS "incompleteIdentity"
       `,
     );
     const checks = Object.entries(row).map(([key, value]) => {
@@ -101,9 +111,14 @@ export class OperationsStatisticsService extends StatisticsServiceBase {
 
   async options() {
     const [plans, schedules] = await Promise.all([
-      this.dataSource.query(
-        `SELECT id, name, base_price AS "basePrice", classes_count AS "classesCount" FROM plans ORDER BY name`,
-      ),
+      this.dataSource.query(`
+        SELECT p.id, p.name, p.base_price AS "basePrice",
+               COALESCE(SUM(pta.classes_count), 0) AS "classesCount"
+        FROM plans p
+        LEFT JOIN plan_type_allocations pta ON pta.plan_id = p.id
+        GROUP BY p.id, p.name, p.base_price
+        ORDER BY p.name
+      `),
       this.dataSource.query(
         `SELECT id, day_category AS "dayCategory", start_hour AS "startHour", end_hour AS "endHour" FROM schedules ORDER BY start_hour`,
       ),

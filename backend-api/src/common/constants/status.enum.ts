@@ -19,3 +19,8 @@ export enum PaymentMethodStatus {
   ACTIVE = 'A',
   INACTIVE = 'I',
 }
+
+export enum PlanStatus {
+  ACTIVE = 'A',
+  INACTIVE = 'I',
+}

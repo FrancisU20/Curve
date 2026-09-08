@@ -26,7 +26,7 @@ export class RemovePlanUseCase {
         throw new NotFoundException('¡Plan no encontrado! 😱');
       }
 
-      await this.planRepository.remove(plan);
+      await this.planRepository.softRemove(plan);
 
       return new StandardResponse<Plan>(true, '¡Plan eliminado! 🎉', plan, 200);
     } catch (error) {

@@ -53,6 +53,11 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
 
   async membershipsUtilization(query: StatisticsQueryDto) {
     const period = this.period(query);
+    // classes_count dejó de ser una columna única de plans (Slice 4): ahora
+    // es una fila por tipo en plan_type_allocations. "contracted" agrega
+    // todos los tipos como una sola bolsa — correcto hoy porque cada plan
+    // solo tiene un tipo; en cuanto existan planes mix esto debe segmentarse
+    // por tipo, no seguir sumado como total único.
     const rows = await this.dataSource.query(
       `
         SELECT
@@ -60,17 +65,22 @@ export class MembershipStatisticsService extends StatisticsServiceBase {
           p.name AS "planName",
           COUNT(up.id)::int AS memberships,
           COALESCE(SUM(up.scheduled_classes), 0)::int AS consumed,
-          COALESCE(SUM(p.classes_count), 0)::int AS contracted,
+          COALESCE(SUM(pta.total_classes), 0)::int AS contracted,
           COALESCE(AVG(
-            CASE WHEN p.classes_count > 0
-              THEN up.scheduled_classes::numeric / p.classes_count * 100
+            CASE WHEN pta.total_classes > 0
+              THEN up.scheduled_classes::numeric / pta.total_classes * 100
               ELSE 0 END
           ), 0) AS utilization,
           COUNT(*) FILTER (
-            WHERE up.status = 'C' AND up.scheduled_classes < p.classes_count
+            WHERE up.status = 'C' AND up.scheduled_classes < pta.total_classes
           )::int AS "completedWithUnusedCredits"
         FROM users_plans up
         JOIN plans p ON p.id = up.plan_id
+        JOIN (
+          SELECT plan_id, SUM(classes_count) AS total_classes
+          FROM plan_type_allocations
+          GROUP BY plan_id
+        ) pta ON pta.plan_id = p.id
         WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
               BETWEEN $1::date AND $2::date
           AND up.status IN ('A', 'C')

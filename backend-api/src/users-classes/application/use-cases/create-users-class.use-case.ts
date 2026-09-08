@@ -53,14 +53,24 @@ export class CreateUsersClassUseCase {
 
       const userPlanWithDetails = await plansRepo.findOne({
         where: { id: userPlan.id },
-        relations: ['plan'],
+        relations: ['plan', 'plan.allocations'],
       });
 
       if (!userPlanWithDetails?.plan) {
         throw new BadRequestException('¡Tu plan no tiene clases asociadas! 😓');
       }
 
-      if (userPlan.scheduledClasses >= userPlanWithDetails.plan.classesCount) {
+      // TODO(Slice 6): esto es un shim temporal — suma los cupos de todos los
+      // tipos del plan como si fueran una sola bolsa. Da el mismo resultado
+      // que antes solo porque hoy Curve tiene un único tipo por plan; en
+      // cuanto existan planes mix hay que descontar del tipo específico de
+      // la clase reservada, no de un total agregado.
+      const totalClassesCount = userPlanWithDetails.plan.allocations.reduce(
+        (sum, allocation) => sum + allocation.classesCount,
+        0,
+      );
+
+      if (userPlan.scheduledClasses >= totalClassesCount) {
         throw new BadRequestException(
           '¡Ya alcanzaste el límite de clases de tu plan! 😥',
         );
@@ -106,7 +116,7 @@ export class CreateUsersClassUseCase {
       const newScheduledCount = userPlan.scheduledClasses + 1;
       await plansRepo.update(userPlan.id, {
         scheduledClasses: newScheduledCount,
-        ...(newScheduledCount >= userPlanWithDetails.plan.classesCount
+        ...(newScheduledCount >= totalClassesCount
           ? { status: UserPlanStatus.COMPLETED }
           : {}),
       });

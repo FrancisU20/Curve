@@ -21,13 +21,29 @@ export class CreatePlanUseCase {
 
   async execute(createPlanDto: CreatePlanDto): Promise<StandardResponse<Plan>> {
     try {
-      const newPlan = this.planRepository.create(createPlanDto);
+      const newPlan = this.planRepository.create({
+        tenant: { id: createPlanDto.tenantId } as any,
+        name: createPlanDto.name,
+        description: createPlanDto.description,
+        basePrice: createPlanDto.basePrice,
+        pricePerClass: createPlanDto.pricePerClass,
+        classesValidityPeriod: createPlanDto.classesValidityPeriod,
+      });
       const savedPlan = await this.planRepository.save(newPlan);
+
+      await this.planRepository.replaceAllocations(
+        savedPlan.id,
+        createPlanDto.typeAllocations,
+      );
+
+      const planWithAllocations = await this.planRepository.findById(
+        savedPlan.id,
+      );
 
       return new StandardResponse<Plan>(
         true,
         '¡El plan ha sido creado con éxito! 🎉',
-        savedPlan,
+        planWithAllocations,
         HttpStatus.CREATED,
       );
     } catch {
