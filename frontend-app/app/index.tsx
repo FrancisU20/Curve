@@ -15,7 +15,7 @@ export default function RootIndex() {
     if (!storageLoaded) return;
 
     if (token && user) {
-      const route = user.role === 'admin'
+      const route = user.roles.includes('admin')
         ? '/admin/dashboard'
         : '/(client)/dashboard';
       router.replace(route as any);

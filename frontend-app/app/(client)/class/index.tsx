@@ -23,6 +23,7 @@ import { ClassSlotsSkeleton, WeekStripSkeleton, DaySummarySkeleton } from '@/com
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
+import { userPlanService } from '@/services/userPlan.service';
 import { guardClassAccess } from '@/services/middleware';
 import { useAuthStore } from '@/stores/auth.store';
 import { borderRadius, colors, rh, rs, rw, useResponsive } from '@/theme';
@@ -468,6 +469,18 @@ export default function ClassPage() {
     enabled:  guardPassed,
   });
 
+  // Solo se puede agendar un tipo de ejercicio cubierto por el plan activo
+  // — con un solo tipo (hoy) esto no filtra nada visible, pero es lo que
+  // impide ofrecer Aqua a quien solo pagó Tradicional en cuanto exista.
+  const { data: plans = [] } = useQuery({
+    queryKey: ['userPlans', user?.id],
+    queryFn:  () => userPlanService.getAll(user!.id),
+    enabled:  guardPassed && !!user?.id,
+  });
+  const activePlan = plans.find((p) => p.status === 'A');
+  const coveredTypeIds = new Set(activePlan?.consumption.map((c) => c.exerciseType.id) ?? []);
+  const bookableClasses = activePlan ? classes.filter((c) => coveredTypeIds.has(c.schedule.exerciseType.id)) : classes;
+
   const bookMutation = useMutation({
     mutationFn: (classId: string) =>
       userClassService.book({ userId: user!.id, classId }),
@@ -486,7 +499,7 @@ export default function ClassPage() {
 
   // Calendar marked dates
   const markedDates: Record<string, any> = {};
-  classes.forEach((c) => {
+  bookableClasses.forEach((c) => {
     const d = c.classDate.split('T')[0];
     markedDates[d] = { marked: true, dotColor: c.availableClasses > 0 ? colors.green200 : colors.red300 };
   });
@@ -498,7 +511,7 @@ export default function ClassPage() {
   }
 
   const now = new Date();
-  const classesForDay = classes
+  const classesForDay = bookableClasses
     .filter((c) => {
       if (!c.classDate.startsWith(selectedDate)) return false;
       const [year, month, day] = selectedDate.split('-').map(Number);
@@ -566,7 +579,7 @@ export default function ClassPage() {
           style={root.calendar}
         />
       ) : (
-        <WeekStrip classes={classes} selectedDate={selectedDate} onSelect={setSelectedDate} />
+        <WeekStrip classes={bookableClasses} selectedDate={selectedDate} onSelect={setSelectedDate} />
       )}
 
       {/* Day summary — only count classes with available spots */}

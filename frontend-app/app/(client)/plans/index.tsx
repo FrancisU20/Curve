@@ -8,7 +8,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PlanGridSkeleton } from '@/components/common/Skeleton';
-import { planService } from '@/services/plan.service';
+import { planService, totalPlanClasses } from '@/services/plan.service';
 import { buildWhatsAppUrl } from '@/constants/contact';
 import type { Plan } from '@/types';
 
@@ -21,7 +21,7 @@ function PlanCard({ plan }: { plan: Plan }) {
       activeOpacity={0.85}
     >
       <View style={styles.cardTop}>
-        <CustomText size="lg" weight="bold" color="black100">{plan.classesCount}</CustomText>
+        <CustomText size="lg" weight="bold" color="black100">{totalPlanClasses(plan)}</CustomText>
         <CustomText size="xs" color="grey100">clases</CustomText>
       </View>
       <CustomText size="md" weight="semibold" color="black100" align="center" numberOfLines={2}>

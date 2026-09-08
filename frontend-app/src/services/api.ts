@@ -1,6 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { TENANT_ID } from '@/config/tenant';
 
 export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
 export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
@@ -16,6 +17,7 @@ api.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  config.headers['X-Tenant-Id'] = TENANT_ID;
   return config;
 });
 

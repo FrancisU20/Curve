@@ -8,6 +8,7 @@ import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
 import { userService } from '@/services/user.service';
+import { tenantService } from '@/services/tenant.service';
 import { colors, borderRadius, rw, rh } from '@/theme';
 
 export default function VerifyMemberPage() {
@@ -21,14 +22,23 @@ export default function VerifyMemberPage() {
     retry: false,
   });
 
+  // Sin sesión (se abre desde un QR) — usa el endpoint público de tenants.
+  const { data: tenant } = useQuery({
+    queryKey: ['currentTenantPublic'],
+    queryFn: tenantService.getCurrentPublic,
+    staleTime: 5 * 60 * 1000,
+  });
+  const tenantName = tenant?.name ?? '';
+
   if (isLoading) return <AppLoading fullScreen />;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {/* Brand header */}
       <View style={styles.header}>
-        <CustomText size="xl" weight="bold" color="white100" align="center">CURVE</CustomText>
-        <CustomText size="xs" color="white200" align="center">PILATES STUDIO</CustomText>
+        <CustomText size="xl" weight="bold" color="white100" align="center">
+          {tenantName.toUpperCase()}
+        </CustomText>
       </View>
 
       {/* Card */}
@@ -40,7 +50,7 @@ export default function VerifyMemberPage() {
               Miembro no encontrado
             </CustomText>
             <CustomText size="sm" color="grey100" align="center">
-              Este enlace no corresponde a un miembro activo de Curve Pilates.
+              Este enlace no corresponde a un miembro activo{tenantName ? ` de ${tenantName}` : ''}.
             </CustomText>
           </View>
         ) : (
@@ -98,7 +108,7 @@ export default function VerifyMemberPage() {
 
       {/* Footer */}
       <CustomText size="xs" color="grey100" align="center" style={styles.footer}>
-        Verificación oficial · Curve Pilates Studio
+        Verificación oficial{tenantName ? ` · ${tenantName}` : ''}
       </CustomText>
     </View>
   );

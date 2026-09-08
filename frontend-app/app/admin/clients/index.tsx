@@ -45,7 +45,15 @@ const ROLE_COLOR: Record<string, string> = {
   promoter: colors.green200,
   tester:   colors.grey100,
 };
-const EDITABLE_ROLES = ['client', 'promoter', 'admin'] as const;
+// El rol pasó a ser una relación por tenant (user_tenant_roles), sin API de
+// escritura todavía — no hay endpoint que lo cambie. El selector de rol que
+// existía aquí antes enviaba un campo `role` que el backend nunca llegó a
+// persistir (ni siquiera antes de esta migración), así que se retira en vez
+// de dejar una UI que aparenta funcionar sin hacerlo. Gestión de roles queda
+// pendiente para cuando exista esa API.
+function primaryRole(user: User): string {
+  return user.roles[0] ?? 'client';
+}
 
 // ─── UserDetailModal ──────────────────────────────────────────────────────────
 
@@ -95,9 +103,9 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
                 {user.name} {user.lastname}
               </CustomText>
               <CustomText size="xs" color="grey100">CI: {user.dniNumber || '—'}</CustomText>
-              <View style={[dm.roleBadge, { backgroundColor: (ROLE_COLOR[user.role] ?? colors.grey100) + '18' }]}>
-                <CustomText size="xs" weight="semibold" style={{ color: ROLE_COLOR[user.role] ?? colors.grey100 }}>
-                  {ROLE_LABEL[user.role] ?? user.role}
+              <View style={[dm.roleBadge, { backgroundColor: (ROLE_COLOR[primaryRole(user)] ?? colors.grey100) + '18' }]}>
+                <CustomText size="xs" weight="semibold" style={{ color: ROLE_COLOR[primaryRole(user)] ?? colors.grey100 }}>
+                  {ROLE_LABEL[primaryRole(user)] ?? primaryRole(user)}
                 </CustomText>
               </View>
             </View>
@@ -177,7 +185,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
                 Resetear contraseña
               </CustomText>
               <CustomText size="sm" color="grey100" align="center">
-                Se asignará la contraseña temporal Curve1234# a {user.name} {user.lastname}. Al iniciar sesión deberá crear una nueva contraseña.
+                Se generará una nueva contraseña temporal para {user.name} {user.lastname}. Al iniciar sesión deberá crear una nueva contraseña.
               </CustomText>
               <View style={dm.confirmActions}>
                 <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmReset(false)} activeOpacity={0.8}>
@@ -218,7 +226,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
                 Sincronizar con Cognito
               </CustomText>
               <CustomText size="sm" color="grey100" align="center">
-                Se creará la cuenta de {user.name} {user.lastname} en el sistema de autenticación con la contraseña temporal Curve1234#. El usuario deberá cambiarla al iniciar sesión.
+                Se creará la cuenta de {user.name} {user.lastname} en el sistema de autenticación con una contraseña temporal generada automáticamente. El usuario deberá cambiarla al iniciar sesión.
               </CustomText>
               <View style={dm.confirmActions}>
                 <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmSync(false)} activeOpacity={0.8}>
@@ -373,11 +381,10 @@ function EditUserModal({ user, onClose, onSaved }: {
     email:     user.email,
     phone:     user.phone,
     dniNumber: user.dniNumber,
-    role:      user.role as string,
   });
 
   const updateMutation = useMutation({
-    mutationFn: () => userService.update(user.id, { ...form, role: form.role } as any),
+    mutationFn: () => userService.update(user.id, { ...form } as any),
     onSuccess: () => { show('Usuario actualizado', 'success'); onSaved(); onClose(); },
     onError: (e: Error) => show(e.message, 'error'),
   });
@@ -401,33 +408,6 @@ function EditUserModal({ user, onClose, onSaved }: {
               onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))} />
             <CustomTextField label="Cédula" value={form.dniNumber} type="dni"
               onChangeText={(v) => setForm((f) => ({ ...f, dniNumber: v }))} />
-
-            {/* Role selector */}
-            <View style={{ gap: rh(6) }}>
-              <CustomText size="xs" color="grey100">Rol</CustomText>
-              <View style={eu.rolePills}>
-                {EDITABLE_ROLES.map((r) => {
-                  const active = form.role === r;
-                  const col    = ROLE_COLOR[r];
-                  return (
-                    <TouchableOpacity
-                      key={r}
-                      style={[eu.rolePill, active && { backgroundColor: col, borderColor: col }]}
-                      onPress={() => setForm((f) => ({ ...f, role: r }))}
-                      activeOpacity={0.8}
-                    >
-                      <CustomText
-                        size="xs"
-                        weight={active ? 'bold' : 'normal'}
-                        style={{ color: active ? colors.white100 : colors.grey100 }}
-                      >
-                        {ROLE_LABEL[r]}
-                      </CustomText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
           </View>
 
           <View style={eu.actions}>
@@ -466,18 +446,13 @@ const eu = StyleSheet.create({
     flex: 1.6, backgroundColor: colors.brown200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
-  rolePills: { flexDirection: 'row', gap: rw(8) },
-  rolePill: {
-    flex: 1, alignItems: 'center', paddingVertical: rh(9),
-    borderRadius: borderRadius.lg, borderWidth: 1.5, borderColor: colors.beige100,
-    backgroundColor: colors.white100,
-  },
 });
 
 // ─── UserCard ─────────────────────────────────────────────────────────────────
 
 function UserCard({ user, onPress }: { user: User; onPress: () => void }) {
-  const roleColor = ROLE_COLOR[user.role] ?? colors.grey100;
+  const role      = primaryRole(user);
+  const roleColor = ROLE_COLOR[role] ?? colors.grey100;
   return (
     <TouchableOpacity style={uc.card} onPress={onPress} activeOpacity={0.8}>
       {/* Avatar */}
@@ -502,7 +477,7 @@ function UserCard({ user, onPress }: { user: User; onPress: () => void }) {
       <View style={{ alignItems: 'flex-end', gap: rh(6) }}>
         <View style={[uc.roleBadge, { backgroundColor: roleColor + '18' }]}>
           <CustomText size="xs" weight="semibold" style={{ color: roleColor }}>
-            {ROLE_LABEL[user.role] ?? user.role}
+            {ROLE_LABEL[role] ?? role}
           </CustomText>
         </View>
         <Ionicons name="chevron-forward" size={rw(16)} color={colors.beige200} />
@@ -560,19 +535,13 @@ export default function AdminClientsPage() {
 
   const resetPasswordMutation = useMutation({
     mutationFn: (id: string) => userService.resetPassword(id),
-    onSuccess: () => show('Contraseña temporal: Curve1234#', 'success'),
+    onSuccess: (data) => show(`Contraseña temporal: ${data.temporaryPassword}`, 'success'),
     onError: (e: Error) => show(e.message, 'error'),
   });
 
   const syncCognitoMutation = useMutation({
     mutationFn: (id: string) => userService.syncCognito(id),
-    onSuccess: (data) =>
-      show(
-        data.synced
-          ? 'Usuario sincronizado. Contraseña temporal: Curve1234#'
-          : 'El usuario ya estaba sincronizado con Cognito.',
-        data.synced ? 'success' : 'info',
-      ),
+    onSuccess: (data) => show(data.message, data.synced ? 'success' : 'info'),
     onError: (e: Error) => show(e.message, 'error'),
   });
 

@@ -152,8 +152,10 @@ export default function MyAccountPage() {
   const activePlan  = plans.find((p) => p.status === 'A');
   const currentPlan = activePlan ?? plans.find((p) => p.status === 'I');
   const booked      = classes?.filter((c) => c.status === 'A').length ?? 0;
+  // Suma de clases restantes de todos los tipos del plan — esta tarjeta es
+  // un resumen a simple vista, el detalle por tipo vive en el dashboard.
   const disponibles = activePlan
-    ? activePlan.plan.classesCount - activePlan.scheduledClasses
+    ? activePlan.consumption.reduce((sum, c) => sum + (c.allocatedClasses - c.scheduledClasses), 0)
     : 0;
   const planDescription = currentPlan?.plan.description?.trim()
     || 'Tu plan se encuentra registrado en Curve Pilates.';

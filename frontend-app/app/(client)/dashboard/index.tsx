@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PlanStatusSkeleton } from '@/components/common/Skeleton';
+import { PlanTypeSwiper } from '@/components/common/PlanTypeSwiper';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userPlanService } from '@/services/userPlan.service';
@@ -309,6 +310,7 @@ const carousel = StyleSheet.create({
 
 function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
   const router      = useRouter();
+  const { width }   = useResponsive();
   const activePlan  = plans.find((p) => p.status === 'A');
   const pendingPlan = plans.find((p) => p.status === 'I');
 
@@ -320,28 +322,37 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
     staleTime: 0,
   });
 
-  // ── Active plan: show progress bar ───────────────────────────────────────────
+  // ── Active plan: show progress bar (una página por tipo de ejercicio) ───────
   if (activePlan) {
-    const total     = activePlan.plan.classesCount;
-    const used      = activePlan.scheduledClasses;
-    const remaining = total - used;
-    const ratio     = total > 0 ? remaining / total : 0;
-    const low       = ratio <= 0.25;
-
     return (
-      <View style={plan.section}>
-        <CustomText size="lg" weight="semibold" color={low ? 'red300' : 'brown200'} align="center">
-          {remaining}{' '}
-          <CustomText size="sm" weight="normal" color="grey100">de {total} clases</CustomText>
-        </CustomText>
-        <View style={plan.track}>
-          <View style={[plan.fill, {
-            width: `${Math.max(ratio * 100, 2)}%` as any,
-            backgroundColor: low ? colors.red300 : colors.brown200,
-          }]} />
-        </View>
-        <CustomText size="xs" color="grey100" align="center">Clases disponibles</CustomText>
-      </View>
+      <PlanTypeSwiper
+        consumption={activePlan.consumption}
+        width={width}
+        renderPage={(row) => {
+          const remaining = row.allocatedClasses - row.scheduledClasses;
+          const ratio     = row.allocatedClasses > 0 ? remaining / row.allocatedClasses : 0;
+          const low       = ratio <= 0.25;
+          const tintColor = low ? colors.red300 : (row.exerciseType.color ?? colors.brown200);
+
+          return (
+            <View style={plan.section}>
+              <CustomText size="lg" weight="semibold" style={{ color: tintColor }} align="center">
+                {remaining}{' '}
+                <CustomText size="sm" weight="normal" color="grey100">de {row.allocatedClasses} clases</CustomText>
+              </CustomText>
+              <View style={plan.track}>
+                <View style={[plan.fill, {
+                  width: `${Math.max(ratio * 100, 2)}%` as any,
+                  backgroundColor: tintColor,
+                }]} />
+              </View>
+              <CustomText size="xs" color="grey100" align="center">
+                {row.exerciseType.name} disponibles
+              </CustomText>
+            </View>
+          );
+        }}
+      />
     );
   }
 

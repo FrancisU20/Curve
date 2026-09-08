@@ -1,6 +1,7 @@
 import type { User, UserRegisterRequest, UserRegisterResponse, UserUpdateRequest } from '@/types';
 import { api, BASE_URL } from './api';
 import { uploadFile }    from './file-asset.service';
+import { TENANT_ID }     from '@/config/tenant';
 
 export interface PublicMember {
   name:       string;
@@ -44,9 +45,10 @@ export const userService = {
     return res.data.data ?? res.data;
   },
 
-  syncCognito: async (id: string): Promise<{ synced: boolean }> => {
+  syncCognito: async (id: string): Promise<{ synced: boolean; message: string }> => {
     const res = await api.post(`/users/${id}/sync-cognito`);
-    return res.data.data ?? res.data;
+    const data = res.data.data ?? res.data;
+    return { ...data, message: res.data.message };
   },
 
   deleteAccount: async (id: string): Promise<void> => {
@@ -57,9 +59,11 @@ export const userService = {
     return uploadFile(uri, 'clients-photos', dniNumber ?? '');
   },
 
-  // Sin auth — usado por la página pública /verify/[id]
+  // Sin auth — usado por la página pública /verify/[id]. tenantId es
+  // obligatorio: acota "plan activo" a la empresa dueña de este QR, no a
+  // cualquier tenant donde la persona tenga plan activo.
   findPublic: async (id: string): Promise<PublicMember> => {
-    const res = await fetch(`${BASE_URL}/users/public/${id}`);
+    const res = await fetch(`${BASE_URL}/users/public/${id}?tenantId=${TENANT_ID}`);
     if (!res.ok) throw new Error('Miembro no encontrado');
     const json = await res.json();
     return json.data as PublicMember;

@@ -233,7 +233,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!user || !token) return;
-    const route = user.role === 'admin' ? '/admin/dashboard' : '/(client)/dashboard';
+    const route = user.roles.includes('admin') ? '/admin/dashboard' : '/(client)/dashboard';
     router.replace(route as any);
   }, [user, token]);
 
@@ -281,7 +281,7 @@ export default function LoginPage() {
   const handleChallengeComplete = () => {
     const u = useAuthStore.getState().user;
     if (u) {
-      const route = u.role === 'admin' ? '/admin/dashboard' : '/(client)/dashboard';
+      const route = u.roles.includes('admin') ? '/admin/dashboard' : '/(client)/dashboard';
       router.replace(route as any);
     }
   };

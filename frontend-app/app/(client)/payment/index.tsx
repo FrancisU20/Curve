@@ -15,23 +15,27 @@ import { CustomButton } from '@/components/common/CustomButton';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PaymentSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
-import { planService } from '@/services/plan.service';
+import { planService, totalPlanClasses } from '@/services/plan.service';
 import { userPlanService } from '@/services/userPlan.service';
+import { paymentMethodService } from '@/services/paymentMethod.service';
+import type { PaymentMethod } from '@/services/paymentMethod.service';
 import { useAuthStore } from '@/stores/auth.store';
-import { CONTACT, buildWhatsAppUrl } from '@/constants/contact';
+import { buildWhatsAppUrl } from '@/constants/contact';
 import { colors, borderRadius, rw, rh } from '@/theme';
 
-// ─── Bank data (Produbanco — Curve Experience S.A.S.) ────────────────────────
+// ─── Bank data ────────────────────────────────────────────────────────────────
+// Viene de GET /payment-methods (tenant activo) — dejó de ser un literal
+// hardcodeado de Curve/Produbanco, ver payment_methods en el backend.
 
-const BANK_ROWS: { label: string; value: string; copyable?: boolean }[] = [
-  { label: 'Banco',          value: 'Produbanco'              },
-  { label: 'Tipo de cuenta', value: 'Cuenta Corriente'        },
-  { label: 'Cuenta',         value: '02005333063',  copyable: true  },
-  { label: 'Razón social',   value: 'Curve Experience S.A.S.' },
-  { label: 'RUC',            value: '1091798469001', copyable: true },
-  { label: 'Teléfono',       value: CONTACT.whatsapp.local    },
-  { label: 'Email',          value: 'curvexperiencegomlop@gmail.com' },
-];
+function bankRows(pm: PaymentMethod): { label: string; value: string; copyable?: boolean }[] {
+  const rows: { label: string; value: string; copyable?: boolean }[] = [];
+  if (pm.bankName)      rows.push({ label: 'Banco',        value: pm.bankName });
+  if (pm.accountNumber) rows.push({ label: 'Cuenta',       value: pm.accountNumber, copyable: true });
+  if (pm.accountHolder) rows.push({ label: 'Razón social', value: pm.accountHolder });
+  if (pm.taxId)         rows.push({ label: 'RUC',          value: pm.taxId, copyable: true });
+  if (pm.instructions)  rows.push({ label: 'Instrucciones', value: pm.instructions });
+  return rows;
+}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -46,7 +50,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   const rows = [
     { label: 'Plan',            value: plan.name },
     { label: 'Descripción',     value: plan.description },
-    { label: 'Clases',          value: `${plan.classesCount} clases` },
+    { label: 'Clases',          value: `${totalPlanClasses(plan)} clases` },
     { label: 'Precio por clase', value: `$${plan.pricePerClass.toFixed(2)}` },
     { label: 'Vigencia desde',  value: fmt(now) },
     { label: 'Vigencia hasta',  value: fmt(end) },
@@ -85,7 +89,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   );
 }
 
-function BankCard() {
+function BankCard({ method }: { method: PaymentMethod }) {
   const { show } = useSnackBar();
 
   const copy = (value: string, label: string) => {
@@ -104,7 +108,7 @@ function BankCard() {
 
       <View style={s.bankDivider} />
 
-      {BANK_ROWS.map((row) => (
+      {bankRows(method).map((row) => (
         <View key={row.label} style={s.bankRow}>
           <CustomText size="sm" color="white200" style={s.bankLabel}>{row.label}</CustomText>
           <TouchableOpacity
@@ -159,7 +163,14 @@ export default function PaymentPage() {
     staleTime: 0,
   });
 
-  const isLoading = planLoading || plansLoading;
+  const { data: paymentMethods = [], isLoading: paymentMethodsLoading } = useQuery({
+    queryKey: ['paymentMethods'],
+    queryFn: paymentMethodService.getAll,
+    staleTime: 60000,
+  });
+  const bankMethod = paymentMethods.find((m) => m.paymentType === 'Transferencia' && m.status === 'A');
+
+  const isLoading = planLoading || plansLoading || paymentMethodsLoading;
 
   const hasActivePlan  = existingPlans.some((p) => p.status === 'A');
   const hasPendingPlan = existingPlans.some((p) => p.status === 'I');
@@ -290,7 +301,7 @@ export default function PaymentPage() {
             {plan && <PlanCard plan={plan} />}
 
             {/* Bank data */}
-            <BankCard />
+            {bankMethod && <BankCard method={bankMethod} />}
 
             {/* Upload */}
             <View style={s.uploadSection}>

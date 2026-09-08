@@ -11,6 +11,7 @@ import { AppLoading } from '@/components/common/AppLoading';
 import { DigitalIdSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
+import { tenantService } from '@/services/tenant.service';
 import { FRONTEND_URL } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { colors, spacing, borderRadius, rw, rh } from '@/theme';
@@ -19,15 +20,22 @@ export default function DigitalIdPage() {
   const { user } = useAuthStore();
   const { show } = useSnackBar();
 
+  const { data: tenant } = useQuery({
+    queryKey: ['currentTenant'],
+    queryFn: tenantService.getCurrent,
+    staleTime: 5 * 60 * 1000,
+  });
+  const tenantName = tenant?.name ?? '';
+
   const verifyUrl = user ? `${FRONTEND_URL}/verify/${user.id}` : '';
 
   const handleShare = async () => {
     if (!user) return;
-    const message = `Verificar membresía de ${user.name} ${user.lastname} en Curve Pilates Studio:\n${verifyUrl}`;
+    const message = `Verificar membresía de ${user.name} ${user.lastname} en ${tenantName}:\n${verifyUrl}`;
 
     if (Platform.OS === 'web') {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Identificación Digital – Curve Pilates', url: verifyUrl, text: message });
+        await navigator.share({ title: `Identificación Digital – ${tenantName}`, url: verifyUrl, text: message });
       } else {
         await navigator.clipboard.writeText(verifyUrl);
         show('Enlace copiado al portapapeles', 'info');
@@ -61,8 +69,9 @@ export default function DigitalIdPage() {
           <View style={styles.idCard}>
             {/* ── Header ── */}
             <View style={styles.cardHeader}>
-              <CustomText size="lg" weight="bold" color="white100" align="center">CURVE</CustomText>
-              <CustomText size="xs" color="white200" align="center">PILATES STUDIO</CustomText>
+              <CustomText size="lg" weight="bold" color="white100" align="center">
+                {tenantName.toUpperCase()}
+              </CustomText>
             </View>
 
             {/* ── Avatar ── */}

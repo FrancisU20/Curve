@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-  View, ScrollView, StyleSheet, TextInput,
+  View, ScrollView, StyleSheet,
   TouchableOpacity, Modal, Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,10 +12,11 @@ import { S3Image } from '@/components/common/S3Image';
 import { PlansListSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { CustomTextField } from '@/components/common/CustomTextField';
+import { PlanTypeSwiper } from '@/components/common/PlanTypeSwiper';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
 import { AdminSearchBar } from '@/components/admin';
-import { planService } from '@/services/plan.service';
+import { planService, totalPlanClasses } from '@/services/plan.service';
 import { userService } from '@/services/user.service';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
 import type { Plan, UserPlan } from '@/types';
@@ -113,21 +114,16 @@ const pm = StyleSheet.create({
 
 // ─── ChangePlanModal ──────────────────────────────────────────────────────────
 
-function ChangePlanModal({ visible, plans, currentPlanId, currentScheduled, onConfirm, onClose, loading }: {
-  visible: boolean; plans: Plan[]; currentPlanId: string; currentScheduled: number;
-  onConfirm: (planId: string, scheduled: number) => void;
+function ChangePlanModal({ visible, plans, currentPlanId, onConfirm, onClose, loading }: {
+  visible: boolean; plans: Plan[]; currentPlanId: string;
+  onConfirm: (planId: string) => void;
   onClose: () => void; loading?: boolean;
 }) {
   const [selectedPlanId, setSelectedPlanId] = useState(currentPlanId);
-  const [scheduled, setScheduled] = useState(String(currentScheduled));
-  const { fs } = useResponsive();
 
   React.useEffect(() => {
-    if (visible) {
-      setSelectedPlanId(currentPlanId);
-      setScheduled(String(currentScheduled));
-    }
-  }, [visible, currentPlanId, currentScheduled]);
+    if (visible) setSelectedPlanId(currentPlanId);
+  }, [visible, currentPlanId]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -150,7 +146,7 @@ function ChangePlanModal({ visible, plans, currentPlanId, currentScheduled, onCo
                     {p.name}
                   </CustomText>
                   <CustomText size="xs" color="grey100">
-                    {p.classesCount} clases · ${p.basePrice.toFixed(2)}
+                    {totalPlanClasses(p)} clases · ${p.basePrice.toFixed(2)}
                   </CustomText>
                 </View>
                 {selectedPlanId === p.id && (
@@ -160,25 +156,13 @@ function ChangePlanModal({ visible, plans, currentPlanId, currentScheduled, onCo
             ))}
           </ScrollView>
 
-          <CustomText size="xs" color="grey100" style={{ marginTop: rh(8) }}>
-            Clases ya utilizadas:
-          </CustomText>
-          <TextInput
-            style={[cpm.numInput, { fontSize: fs(16) }, { outlineStyle: 'none' } as any]}
-            value={scheduled}
-            onChangeText={setScheduled}
-            keyboardType="number-pad"
-            placeholder="0"
-            placeholderTextColor={colors.grey200}
-          />
-
           <View style={cpm.actions}>
             <TouchableOpacity style={cpm.btnCancel} onPress={onClose} activeOpacity={0.8}>
               <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[cpm.btnConfirm, loading && { opacity: 0.6 }]}
-              onPress={() => onConfirm(selectedPlanId, parseInt(scheduled) || 0)}
+              onPress={() => onConfirm(selectedPlanId)}
               disabled={loading} activeOpacity={0.85}
             >
               <CustomText size="sm" weight="bold" color="white100">
@@ -206,11 +190,6 @@ const cpm = StyleSheet.create({
     marginBottom: rh(6),
   },
   planOptionActive: { borderColor: colors.brown200, backgroundColor: colors.brown200 + '08' },
-  numInput: {
-    borderWidth: 1.5, borderColor: colors.beige100, borderRadius: borderRadius.lg,
-    paddingHorizontal: rw(14), paddingVertical: rh(10),
-    color: colors.black100, fontFamily: 'Montserrat_600SemiBold',
-  },
   actions: { flexDirection: 'row', gap: rw(10), marginTop: rh(4) },
   btnCancel: {
     flex: 1, borderWidth: 1.5, borderColor: colors.beige200,
@@ -326,10 +305,10 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
   onDelete: () => void;
   onViewPhoto: () => void;
 }) {
-  const used      = plan.scheduledClasses;
-  const total     = plan.plan.classesCount;
-  const ratio     = total > 0 ? used / total : 0;
-  const low       = ratio >= 0.75;
+  const { width } = useResponsive();
+  // Ancho de página del swiper = tarjeta menos el padding de la lista (rw(16)
+  // c/lado) y el padding interno de la tarjeta (rw(16) c/lado, ver pc.card).
+  const pageWidth = Math.min(width, 780) - rw(64);
 
   return (
     <View style={pc.card}>
@@ -366,21 +345,31 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
         </View>
       </View>
 
-      {/* Classes progress */}
-      <View style={{ gap: rh(6) }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <CustomText size="xs" color="grey100">Clases usadas</CustomText>
-          <CustomText size="xs" weight="semibold" color={low ? 'red300' : 'black100'}>
-            {used} / {total}
-          </CustomText>
-        </View>
-        <View style={pc.progressTrack}>
-          <View style={[pc.progressFill, {
-            width: `${Math.min(ratio * 100, 100)}%` as any,
-            backgroundColor: low ? colors.red300 : colors.green200,
-          }]} />
-        </View>
-      </View>
+      {/* Classes progress — una página por tipo de ejercicio del plan */}
+      <PlanTypeSwiper
+        consumption={plan.consumption}
+        width={pageWidth}
+        renderPage={(row) => {
+          const ratio = row.allocatedClasses > 0 ? row.scheduledClasses / row.allocatedClasses : 0;
+          const low   = ratio >= 0.75;
+          return (
+            <View style={{ gap: rh(6) }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <CustomText size="xs" color="grey100">Clases usadas · {row.exerciseType.name}</CustomText>
+                <CustomText size="xs" weight="semibold" color={low ? 'red300' : 'black100'}>
+                  {row.scheduledClasses} / {row.allocatedClasses}
+                </CustomText>
+              </View>
+              <View style={pc.progressTrack}>
+                <View style={[pc.progressFill, {
+                  width: `${Math.min(ratio * 100, 100)}%` as any,
+                  backgroundColor: low ? colors.red300 : (row.exerciseType.color ?? colors.green200),
+                }]} />
+              </View>
+            </View>
+          );
+        }}
+      />
 
       {/* Actions */}
       <View style={pc.actions}>
@@ -735,11 +724,10 @@ export default function AdminUsersPage() {
         visible={!!changePlanTarget}
         plans={availablePlans}
         currentPlanId={changePlanTarget?.plan.id ?? ''}
-        currentScheduled={changePlanTarget?.scheduledClasses ?? 0}
-        onConfirm={(planId, scheduled) =>
+        onConfirm={(planId) =>
           updatePlanMutation.mutate({
             id: changePlanTarget!.id,
-            data: { planId, scheduledClasses: scheduled },
+            data: { planId },
           })
         }
         onClose={() => setChangePlanTarget(null)}

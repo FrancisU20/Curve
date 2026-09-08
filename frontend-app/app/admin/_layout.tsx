@@ -10,7 +10,7 @@ export default function AdminLayout() {
 
   if (!storageLoaded)         return <AppLoading fullScreen />;
   if (!token || !user)        return <Redirect href="/login" />;
-  if (user.role !== 'admin')  return <Redirect href="/unauthorized" />;
+  if (!user.roles.includes('admin'))  return <Redirect href="/unauthorized" />;
 
   return (
     <View style={styles.container}>
