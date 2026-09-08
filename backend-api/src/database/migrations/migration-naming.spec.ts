@@ -1,5 +1,6 @@
 import { CreateAdminStatisticsHistory1788236859982 } from './1788236859982-CreateAdminStatisticsHistory';
 import { UseUsersPlansAsSalesSource1788282500000 } from './1788282500000-UseUsersPlansAsSalesSource';
+import { CreateTenancyFoundation1788400000000 } from './1788400000000-CreateTenancyFoundation';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -7,6 +8,7 @@ describe('database migrations', () => {
     const migrations = [
       new CreateAdminStatisticsHistory1788236859982(),
       new UseUsersPlansAsSalesSource1788282500000(),
+      new CreateTenancyFoundation1788400000000(),
     ];
 
     for (const migration of migrations) {
