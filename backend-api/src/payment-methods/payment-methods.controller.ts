@@ -7,7 +7,10 @@ import {
   Param,
   Delete,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { Roles } from 'src/auth/roles.decorator';
+import { RolesGuard } from 'src/auth/roles.guard';
 import { PaymentMethodsService } from './payment-methods.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { UpdatePaymentMethodDto } from './dto/update-payment-method.dto';
@@ -16,7 +19,11 @@ import { UpdatePaymentMethodDto } from './dto/update-payment-method.dto';
 export class PaymentMethodsController {
   constructor(private readonly paymentMethodsService: PaymentMethodsService) {}
 
+  // Datos de cobro los administra admin; listar/ver detalle sigue abierto
+  // — el checkout de la clienta necesita leerlos.
   @Post()
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   create(@Body() createPaymentMethodDto: CreatePaymentMethodDto) {
     return this.paymentMethodsService.create(createPaymentMethodDto);
   }
@@ -32,6 +39,8 @@ export class PaymentMethodsController {
   }
 
   @Patch(':id')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   update(
     @Param('id') id: string,
     @Body() updatePaymentMethodDto: UpdatePaymentMethodDto,
@@ -40,6 +49,8 @@ export class PaymentMethodsController {
   }
 
   @Delete(':id')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   remove(@Param('id') id: string) {
     return this.paymentMethodsService.remove(id);
   }

@@ -14,12 +14,13 @@ export interface PaginatedUsers {
 export interface UserRepositoryPort {
   create(user: Partial<User>): User;
   save(user: User): Promise<User>;
-  findAll(status?: UserStatus): Promise<User[]>;
+  findAll(status?: UserStatus, tenantId?: string): Promise<User[]>;
   findPaginated(
     page: number,
     limit: number,
     search?: string,
     status?: UserStatus,
+    tenantId?: string,
   ): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;

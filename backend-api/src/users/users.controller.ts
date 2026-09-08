@@ -10,13 +10,23 @@ import {
   HttpCode,
   ParseUUIDPipe,
   Query,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { Public } from 'src/auth/public.decorator';
+import { Roles } from 'src/auth/roles.decorator';
+import { RolesGuard } from 'src/auth/roles.guard';
+import { RequireTenantMember } from 'src/auth/tenant-member.decorator';
+import { assertSelfOrAdmin } from 'src/auth/ownership.helper';
+import { DatabaseAuthorizedRequest } from 'src/auth/authenticated-request';
 import { UserStatus } from 'src/common/constants/status.enum';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { LoginUserDto } from './dto/login-user.dto';
+import { SetUserRolesDto } from './dto/set-user-roles.dto';
 
 @Controller('users')
 export class UsersController {
@@ -161,8 +171,13 @@ export class UsersController {
     );
   }
 
+  // Listado — solo admin, y acotado a las usuarias del tenant desde el que
+  // se llama (antes devolvía usuarios de TODOS los tenants sin filtro).
   @Get()
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   async findAll(
+    @Req() req: DatabaseAuthorizedRequest,
     @Query('status') status?: UserStatus,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
@@ -171,9 +186,15 @@ export class UsersController {
     if (page !== undefined || limit !== undefined) {
       const p = Math.max(1, parseInt(page ?? '1', 10));
       const l = Math.min(100, Math.max(1, parseInt(limit ?? '20', 10)));
-      return await this.usersService.findPaginated(p, l, search, status);
+      return await this.usersService.findPaginated(
+        p,
+        l,
+        search,
+        status,
+        req.tenantId,
+      );
     }
-    return await this.usersService.findAll(status);
+    return await this.usersService.findAll(status, req.tenantId);
   }
 
   @Public()
@@ -185,29 +206,67 @@ export class UsersController {
     return this.usersService.findPublic(id, tenantId);
   }
 
+  // Autoservicio: cualquier miembro del tenant puede pedir SU propio
+  // perfil; admin puede pedir el de cualquiera dentro del tenant.
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  @RequireTenantMember()
+  @UseGuards(RolesGuard)
+  findOne(@Param('id') id: string, @Req() req: DatabaseAuthorizedRequest) {
+    assertSelfOrAdmin(req, id);
     return this.usersService.findOne(id);
   }
 
   @Post(':id/reset-password')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   @HttpCode(200)
   resetPassword(@Param('id') id: string) {
     return this.usersService.resetPassword(id);
   }
 
   @Post(':id/sync-cognito')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   @HttpCode(200)
   syncCognito(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.syncCognito(id);
   }
 
+  // Reemplaza el conjunto de roles de esta usuaria en el tenant activo (no
+  // agrega uno: fija exactamente cuáles quedan). Solo admin.
+  @Patch(':id/roles')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  setRoles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetUserRolesDto,
+    @Req() req: DatabaseAuthorizedRequest,
+  ) {
+    return this.usersService.setRoles(id, req.tenantId!, dto.roles);
+  }
+
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+  @RequireTenantMember()
+  @UseGuards(RolesGuard)
+  update(
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+    @Req() req: DatabaseAuthorizedRequest,
+  ) {
+    assertSelfOrAdmin(req, id);
     return this.usersService.update(id, updateUserDto);
   }
 
   @Delete(':id')
+  @Roles('admin')
+  @UseGuards(RolesGuard)
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
   }

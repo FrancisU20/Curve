@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { Brackets, ILike, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import {
   PaginatedUsers,
@@ -23,12 +23,32 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     return this.userRepository.save(user);
   }
 
-  findAll(status?: UserStatus): Promise<User[]> {
-    if (status) {
-      return this.userRepository.find({ where: { status } });
-    }
+  // tenantId acota a usuarios con una fila activa en user_tenant_roles para
+  // ese tenant — sin esto, un admin veía clientas de TODOS los tenants, no
+  // solo las suyas. User no declara la relación (es identidad global,
+  // user_tenant_roles vive en el módulo auth), así que se resuelve con un
+  // EXISTS en vez de un join declarado en la entidad.
+  private scopeToTenant(
+    qb: ReturnType<Repository<User>['createQueryBuilder']>,
+    tenantId?: string,
+  ) {
+    if (!tenantId) return qb;
+    return qb.andWhere(
+      `EXISTS (
+        SELECT 1 FROM user_tenant_roles utr
+        WHERE utr.user_id = user.id
+          AND utr.tenant_id = :tenantId
+          AND utr.deleted_at IS NULL
+      )`,
+      { tenantId },
+    );
+  }
 
-    return this.userRepository.find();
+  findAll(status?: UserStatus, tenantId?: string): Promise<User[]> {
+    const qb = this.userRepository.createQueryBuilder('user');
+    if (status) qb.andWhere('user.status = :status', { status });
+    this.scopeToTenant(qb, tenantId);
+    return qb.getMany();
   }
 
   async findPaginated(
@@ -36,27 +56,31 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
     limit: number,
     search?: string,
     status?: UserStatus,
+    tenantId?: string,
   ): Promise<PaginatedUsers> {
     const skip = (page - 1) * limit;
 
-    const where: any[] = [];
-    const baseWhere = status ? { status } : {};
-
+    const qb = this.userRepository.createQueryBuilder('user');
+    if (status) qb.andWhere('user.status = :status', { status });
+    this.scopeToTenant(qb, tenantId);
     if (search) {
-      where.push({ ...baseWhere, name: ILike(`%${search}%`) });
-      where.push({ ...baseWhere, lastname: ILike(`%${search}%`) });
-      where.push({ ...baseWhere, dniNumber: ILike(`%${search}%`) });
-      where.push({ ...baseWhere, email: ILike(`%${search}%`) });
-    } else if (status) {
-      where.push(baseWhere);
+      qb.andWhere(
+        new Brackets((sub) => {
+          sub
+            .where('user.name ILIKE :search', { search: `%${search}%` })
+            .orWhere('user.lastname ILIKE :search', { search: `%${search}%` })
+            .orWhere('user.dniNumber ILIKE :search', { search: `%${search}%` })
+            .orWhere('user.email ILIKE :search', { search: `%${search}%` });
+        }),
+      );
     }
 
-    const [users, total] = await this.userRepository.findAndCount({
-      where: where.length > 0 ? where : undefined,
-      skip,
-      take: limit,
-      order: { name: 'ASC', id: 'ASC' },
-    });
+    const [users, total] = await qb
+      .orderBy('user.name', 'ASC')
+      .addOrderBy('user.id', 'ASC')
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
 
     return { users, total, page, limit, pages: Math.ceil(total / limit) };
   }

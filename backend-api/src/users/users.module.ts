@@ -23,6 +23,7 @@ import {
   SyncUserCognitoUseCase,
   FindPublicMemberUseCase,
   RefreshTokenUseCase,
+  SetUserRolesUseCase,
 } from './application/use-cases';
 
 @Module({
@@ -45,6 +46,7 @@ import {
     SyncUserCognitoUseCase,
     FindPublicMemberUseCase,
     RefreshTokenUseCase,
+    SetUserRolesUseCase,
     TenantContextService,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],

@@ -20,6 +20,7 @@ import {
   ResetUserPasswordUseCase,
   SyncUserCognitoUseCase,
   RefreshTokenUseCase,
+  SetUserRolesUseCase,
 } from './application/use-cases';
 
 @Injectable()
@@ -40,14 +41,18 @@ export class UsersService {
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
     private readonly syncUserCognitoUseCase: SyncUserCognitoUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
+    private readonly setUserRolesUseCase: SetUserRolesUseCase,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
     return this.createUserUseCase.execute(createUserDto);
   }
 
-  async findAll(status?: UserStatus): Promise<StandardResponse<User[]>> {
-    return this.findAllUsersUseCase.execute(status);
+  async findAll(
+    status?: UserStatus,
+    tenantId?: string,
+  ): Promise<StandardResponse<User[]>> {
+    return this.findAllUsersUseCase.execute(status, tenantId);
   }
 
   async findPaginated(
@@ -55,12 +60,14 @@ export class UsersService {
     limit: number,
     search?: string,
     status?: UserStatus,
+    tenantId?: string,
   ) {
     return this.findAllUsersUseCase.executePaginated(
       page,
       limit,
       search,
       status,
+      tenantId,
     );
   }
 
@@ -171,5 +178,9 @@ export class UsersService {
 
   async refreshToken(token: string) {
     return this.refreshTokenUseCase.execute(token);
+  }
+
+  async setRoles(userId: string, tenantId: string, roles: string[]) {
+    return this.setUserRolesUseCase.execute(userId, tenantId, roles);
   }
 }

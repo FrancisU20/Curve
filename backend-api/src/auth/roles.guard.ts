@@ -7,10 +7,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { DatabaseAuthorizedRequest } from './authenticated-request';
 import { ROLES_KEY } from './roles.decorator';
+import { REQUIRE_TENANT_MEMBER_KEY } from './tenant-member.decorator';
 import { TenantContextService } from './tenant-context.service';
 
-const FORBIDDEN_MESSAGE =
-  'No tienes permisos para acceder a este recurso administrativo.';
+const FORBIDDEN_MESSAGE = 'No tienes permisos para acceder a este recurso.';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -24,8 +24,12 @@ export class RolesGuard implements CanActivate {
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
+    const requireMembership = this.reflector.getAllAndOverride<boolean>(
+      REQUIRE_TENANT_MEMBER_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!requiredRoles?.length) return true;
+    if (!requiredRoles?.length && !requireMembership) return true;
 
     const request = context
       .switchToHttp()
@@ -38,8 +42,14 @@ export class RolesGuard implements CanActivate {
     }
 
     const resolved = await this.tenantContext.resolve(email, tenantId);
+    if (!resolved) {
+      throw new ForbiddenException(FORBIDDEN_MESSAGE);
+    }
+    // @Roles(...) exige uno de esos roles; @RequireTenantMember() sin
+    // @Roles() acepta cualquier rol resuelto — la propiedad del recurso se
+    // valida aparte (ver ownership.helper.ts).
     if (
-      !resolved ||
+      requiredRoles?.length &&
       !resolved.roles.some((role) => requiredRoles.includes(role))
     ) {
       throw new ForbiddenException(FORBIDDEN_MESSAGE);

@@ -7,13 +7,21 @@ import {
   Param,
   Delete,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { Roles } from 'src/auth/roles.decorator';
+import { RolesGuard } from 'src/auth/roles.guard';
 import { BranchesService } from './branches.service';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { UpdateBranchDto } from './dto/update-branch.dto';
 import { AddBranchExerciseTypeDto } from './dto/add-branch-exercise-type.dto';
 
+// Catálogo de administración pura: hoy ningún flujo de clienta llama estas
+// rutas directamente (el listado de clases ya trae branch/exerciseType
+// embebidos). Se restringe todo el controlador a admin del tenant.
 @Controller('branches')
+@Roles('admin')
+@UseGuards(RolesGuard)
 export class BranchesController {
   constructor(private readonly branchesService: BranchesService) {}
 
