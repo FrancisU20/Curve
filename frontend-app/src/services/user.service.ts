@@ -40,6 +40,13 @@ export const userService = {
     return (res.data.data ?? res.data) as User;
   },
 
+  // Reemplaza el conjunto de roles de esta usuaria en el tenant activo (no
+  // agrega uno: fija exactamente cuáles quedan). Solo admin.
+  setRoles: async (id: string, roles: string[]): Promise<{ roles: string[] }> => {
+    const res = await api.patch(`/users/${id}/roles`, { roles });
+    return res.data.data ?? res.data;
+  },
+
   resetPassword: async (id: string): Promise<{ temporaryPassword: string }> => {
     const res = await api.post(`/users/${id}/reset-password`);
     return res.data.data ?? res.data;

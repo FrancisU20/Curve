@@ -45,12 +45,10 @@ const ROLE_COLOR: Record<string, string> = {
   promoter: colors.green200,
   tester:   colors.grey100,
 };
-// El rol pasó a ser una relación por tenant (user_tenant_roles), sin API de
-// escritura todavía — no hay endpoint que lo cambie. El selector de rol que
-// existía aquí antes enviaba un campo `role` que el backend nunca llegó a
-// persistir (ni siquiera antes de esta migración), así que se retira en vez
-// de dejar una UI que aparenta funcionar sin hacerlo. Gestión de roles queda
-// pendiente para cuando exista esa API.
+// El rol es una relación por tenant (user_tenant_roles): una persona puede
+// tener varios a la vez (ej. client + promoter). Para el badge compacto se
+// muestra solo el primero — el editor completo (abajo) sí maneja el
+// conjunto completo vía PATCH /users/:id/roles.
 function primaryRole(user: User): string {
   return user.roles[0] ?? 'client';
 }
@@ -371,6 +369,8 @@ const dm = StyleSheet.create({
 
 // ─── EditUserModal ────────────────────────────────────────────────────────────
 
+const ASSIGNABLE_ROLES = ['client', 'promoter', 'admin', 'tester'] as const;
+
 function EditUserModal({ user, onClose, onSaved }: {
   user: User; onClose: () => void; onSaved: () => void;
 }) {
@@ -382,9 +382,19 @@ function EditUserModal({ user, onClose, onSaved }: {
     phone:     user.phone,
     dniNumber: user.dniNumber,
   });
+  const [roles, setRoles] = useState<string[]>(user.roles);
+
+  const toggleRole = (r: string) => {
+    setRoles((prev) => prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]);
+  };
 
   const updateMutation = useMutation({
-    mutationFn: () => userService.update(user.id, { ...form } as any),
+    mutationFn: async () => {
+      await userService.update(user.id, { ...form } as any);
+      const rolesChanged =
+        roles.length !== user.roles.length || roles.some((r) => !user.roles.includes(r as any));
+      if (rolesChanged) await userService.setRoles(user.id, roles);
+    },
     onSuccess: () => { show('Usuario actualizado', 'success'); onSaved(); onClose(); },
     onError: (e: Error) => show(e.message, 'error'),
   });
@@ -408,6 +418,38 @@ function EditUserModal({ user, onClose, onSaved }: {
               onChangeText={(v) => setForm((f) => ({ ...f, phone: v }))} />
             <CustomTextField label="Cédula" value={form.dniNumber} type="dni"
               onChangeText={(v) => setForm((f) => ({ ...f, dniNumber: v }))} />
+
+            {/* Roles — puede tener varios a la vez (ej. client + promoter) */}
+            <View style={{ gap: rh(6) }}>
+              <CustomText size="xs" color="grey100">Rol</CustomText>
+              <View style={eu.rolePills}>
+                {ASSIGNABLE_ROLES.map((r) => {
+                  const active = roles.includes(r);
+                  const col    = ROLE_COLOR[r];
+                  return (
+                    <TouchableOpacity
+                      key={r}
+                      style={[eu.rolePill, active && { backgroundColor: col, borderColor: col }]}
+                      onPress={() => toggleRole(r)}
+                      activeOpacity={0.8}
+                    >
+                      <CustomText
+                        size="xs"
+                        weight={active ? 'bold' : 'normal'}
+                        style={{ color: active ? colors.white100 : colors.grey100 }}
+                      >
+                        {ROLE_LABEL[r]}
+                      </CustomText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {roles.length === 0 && (
+                <CustomText size="xs" color="red300">
+                  Sin ningún rol, esta persona pierde acceso a la empresa.
+                </CustomText>
+              )}
+            </View>
           </View>
 
           <View style={eu.actions}>
@@ -445,6 +487,12 @@ const eu = StyleSheet.create({
   btnSave: {
     flex: 1.6, backgroundColor: colors.brown200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
+  },
+  rolePills: { flexDirection: 'row', flexWrap: 'wrap', gap: rw(8) },
+  rolePill: {
+    paddingHorizontal: rw(12), paddingVertical: rh(9),
+    borderRadius: borderRadius.lg, borderWidth: 1.5, borderColor: colors.beige100,
+    backgroundColor: colors.white100,
   },
 });
 
