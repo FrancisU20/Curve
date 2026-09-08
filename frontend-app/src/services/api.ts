@@ -3,8 +3,13 @@ import { Platform } from 'react-native';
 import { TENANT_ID } from '@/config/tenant';
 import { secureStorage } from '@/utils/secureStorage';
 
-export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
-export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
+// || (no ??): Expo/Metro inlinea EXPO_PUBLIC_* en build. Si la variable no
+// se pasó o un build cacheado la inlineó como "", process.env.X es "" (no
+// undefined) — ?? no cae al fallback con "", y BASE_URL="" hace que axios
+// resuelva las rutas contra el propio origen (mismo dominio del frontend),
+// que "responde" 200 con el index.html de la SPA en vez de la API real.
+export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL || 'https://api.curvexperience.com';
+export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL || 'https://curvexperience.com';
 
 export const api = axios.create({
   baseURL: BASE_URL,

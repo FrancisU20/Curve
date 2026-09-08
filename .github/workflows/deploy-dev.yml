@@ -74,13 +74,38 @@ jobs:
         run: npm ci
         working-directory: frontend-app
 
+      # --clear es obligatorio aquí: sin él, Metro puede reutilizar una
+      # transformación cacheada de api.ts con EXPO_PUBLIC_API_URL/
+      # EXPO_PUBLIC_FRONTEND_URL vacíos (de una corrida anterior sin esas
+      # variables), dejando el bundle apuntando al propio dominio de
+      # CloudFront en vez de a la API — login "funciona" (200) pero nunca
+      # persiste sesión porque la respuesta es el index.html de fallback SPA,
+      # no JSON. Producción no lo sufre porque nunca sobreescribe estas
+      # variables (usa el default embebido en el código), pero dev sí.
       - name: Build frontend (Expo web)
-        run: npx expo export --platform web
+        run: npx expo export --platform web --clear
         working-directory: frontend-app
         env:
           EXPO_PUBLIC_API_URL:      ${{ env.DEV_API_ENDPOINT }}
           EXPO_PUBLIC_FRONTEND_URL: ${{ env.DEV_FRONTEND_URL }}
           EXPO_PUBLIC_OTP_ENABLED:  'false'
+
+      # Falla rápido si el bundle no quedó apuntando a la API real — la
+      # misma clase de chequeo que ya existe en el smoke test de producción
+      # (deploy.yml), pero antes del deploy en vez de después.
+      - name: Verify API URL was inlined into the bundle
+        run: |
+          BUNDLE=$(grep -oE '_expo/static/js/web/entry-[a-f0-9]+\.js' dist/index.html | head -1)
+          if [ -z "$BUNDLE" ]; then
+            echo "::error::No se encontró el bundle JS en dist/index.html"
+            exit 1
+          fi
+          if ! grep -q "${DEV_API_ENDPOINT}" "dist/${BUNDLE}"; then
+            echo "::error::El bundle no contiene DEV_API_ENDPOINT (${DEV_API_ENDPOINT}) — el build de Expo quedó con la URL de API vacía o cacheada."
+            exit 1
+          fi
+          echo "OK: el bundle referencia ${DEV_API_ENDPOINT}"
+        working-directory: frontend-app
 
       # ─── Phase 2: deploy frontend (S3 + CloudFront) ───────────────────────────
       # El dev stack detecta que frontend-app/dist existe y lo despliega.
