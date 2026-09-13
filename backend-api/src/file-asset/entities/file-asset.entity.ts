@@ -4,12 +4,13 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
 import { Tenant } from 'src/tenants/entities/tenant.entity';
 
-@Entity('file_asset') // Especifica el nombre de la tabla
+@Entity('file_assets') // Especifica el nombre de la tabla
 export class FileAsset {
   @PrimaryGeneratedColumn('uuid') // ID generado como UUID
   id: string;
@@ -26,4 +27,7 @@ export class FileAsset {
 
   @Column({ type: 'text' }) // Ruta del archivo como URL de longitud variable
   path: string;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 }

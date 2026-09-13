@@ -30,6 +30,6 @@ export class FileAssetTypeOrmRepository implements FileAssetRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.fileAssetRepository.delete({ id });
+    await this.fileAssetRepository.softDelete({ id });
   }
 }

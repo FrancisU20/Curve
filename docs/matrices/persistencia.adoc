@@ -57,7 +57,7 @@ objetos.
 |CRUD
 |`payment-methods/entities/payment-method.entity.ts`, repositorio
 
-|`FileAsset` / `file_asset`
+|`FileAsset` / `file_assets`
 |UUID
 |URI `s3://...`
 |Insert antes de upload; delete compensatorio si falla S3

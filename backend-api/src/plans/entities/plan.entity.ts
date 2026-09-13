@@ -8,11 +8,16 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Tenant } from 'src/tenants/entities/tenant.entity';
 import { PlanStatus } from 'src/common/constants/status.enum';
 import { PlanTypeAllocation } from './plan-type-allocation.entity';
 
+@Index('UQ_plans_tenant_name', ['tenant', 'name'], {
+  unique: true,
+  where: 'deleted_at IS NULL',
+})
 @Entity('plans') // Nombre de la tabla en la base de datos
 export class Plan {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID
@@ -48,6 +53,9 @@ export class Plan {
     nullable: true,
   }) // Precio por clase
   pricePerClass: number;
+
+  @Column({ type: 'char', length: 3, default: 'USD' }) // Moneda de base_price/price_per_class (ISO 4217)
+  currency: string;
 
   @Column({ type: 'int', name: 'classes_validity_period', nullable: true }) // Periodo de validez en días
   classesValidityPeriod: number;

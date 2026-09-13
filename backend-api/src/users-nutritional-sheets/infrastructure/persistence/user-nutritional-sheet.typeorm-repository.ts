@@ -69,6 +69,6 @@ export class UserNutritionalSheetTypeOrmRepository
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.userNutritionalSheetRepository.delete({ id });
+    await this.userNutritionalSheetRepository.softDelete({ id });
   }
 }

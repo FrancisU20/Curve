@@ -9,6 +9,11 @@ import { AddBranchTypeToSchedulesAndPlanToBookings1788405000000 } from './178840
 import { AddSoftDeleteToRemainingEntities1788406000000 } from './1788406000000-AddSoftDeleteToRemainingEntities';
 import { AddTenancyToPaymentsFilesAndNutrition1788407000000 } from './1788407000000-AddTenancyToPaymentsFilesAndNutrition';
 import { SeedCurvePaymentMethod1788408000000 } from './1788408000000-SeedCurvePaymentMethod';
+import { AddDataIntegrityConstraints1789284330750 } from './1789284330750-AddDataIntegrityConstraints';
+import { AddMissingForeignKeyIndexes1789284511180 } from './1789284511180-AddMissingForeignKeyIndexes';
+import { AddSoftDeleteToPaymentsFilesAndNutrition1789284561104 } from './1789284561104-AddSoftDeleteToPaymentsFilesAndNutrition';
+import { RenameFileAssetToFileAssets1789284661451 } from './1789284661451-RenameFileAssetToFileAssets';
+import { AddCurrencyToPlans1789284753623 } from './1789284753623-AddCurrencyToPlans';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -25,6 +30,11 @@ describe('database migrations', () => {
       new AddSoftDeleteToRemainingEntities1788406000000(),
       new AddTenancyToPaymentsFilesAndNutrition1788407000000(),
       new SeedCurvePaymentMethod1788408000000(),
+      new AddDataIntegrityConstraints1789284330750(),
+      new AddMissingForeignKeyIndexes1789284511180(),
+      new AddSoftDeleteToPaymentsFilesAndNutrition1789284561104(),
+      new RenameFileAssetToFileAssets1789284661451(),
+      new AddCurrencyToPlans1789284753623(),
     ];
 
     for (const migration of migrations) {
