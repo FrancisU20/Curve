@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, ScrollView, StyleSheet,
-  TouchableOpacity, Modal, Pressable,
+  TouchableOpacity, Modal, Pressable, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,10 +27,36 @@ function ColorSwatch({ color }: { color: string | null }) {
     </View>
   );
 }
+
+// Swatch editable: en web abre el selector de color nativo del navegador
+// superponiendo un <input type="color"> invisible sobre el cuadro visual.
+function ColorPickerSwatch({ color, onChange }: { color: string | null; onChange: (hex: string) => void }) {
+  return (
+    <View style={cs.swatch}>
+      <View style={[StyleSheet.absoluteFill, cs.swatchFill, { backgroundColor: color ?? colors.beige100 }]}>
+        {!color && <Ionicons name="color-palette-outline" size={rw(12)} color={colors.grey100} />}
+      </View>
+      {Platform.OS === 'web' &&
+        React.createElement('input', {
+          type: 'color',
+          value: color ?? '#A0917D',
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+          style: {
+            position: 'absolute', inset: 0, width: '100%', height: '100%',
+            opacity: 0, cursor: 'pointer', border: 'none', padding: 0, margin: 0,
+          },
+        })}
+    </View>
+  );
+}
 const cs = StyleSheet.create({
   swatch: {
     width: rw(22), height: rw(22), borderRadius: rw(6),
     borderWidth: 1, borderColor: colors.beige200,
+    justifyContent: 'center', alignItems: 'center',
+    overflow: 'hidden',
+  },
+  swatchFill: {
     justifyContent: 'center', alignItems: 'center',
   },
 });
@@ -122,7 +148,7 @@ function BranchFormModal({ branch, onClose }: { branch: Branch | 'new' | null; o
                   />
                 </View>
                 <View style={{ marginBottom: rh(10) }}>
-                  <ColorSwatch color={HEX_RE.test(color) ? color : null} />
+                  <ColorPickerSwatch color={HEX_RE.test(color) ? color : null} onChange={setColor} />
                 </View>
               </View>
               <CustomText size="xs" color="grey100">
@@ -297,7 +323,7 @@ function ExerciseTypeFormModal({ item, onClose }: { item: ExerciseType | 'new' |
                 />
               </View>
               <View style={{ marginBottom: rh(10) }}>
-                <ColorSwatch color={HEX_RE.test(color) ? color : null} />
+                <ColorPickerSwatch color={HEX_RE.test(color) ? color : null} onChange={setColor} />
               </View>
             </View>
             <CustomText size="xs" color="grey100">
