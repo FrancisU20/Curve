@@ -314,6 +314,88 @@ const s = StyleSheet.create({
   },
 });
 
+// ─── BookingPreConfirmModal ────────────────────────────────────────────────────
+// Antes de reservar de verdad — "Agendar" ya no dispara la reserva
+// directo, primero pide confirmar qué se va a agendar.
+
+function BookingPreConfirmModal({
+  cls,
+  onConfirm,
+  onCancel,
+  loading,
+}: {
+  cls: ClassModel | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+  loading: boolean;
+}) {
+  if (!cls) return null;
+
+  const dt       = new Date(cls.classDate + 'T00:00:00');
+  const dayLabel = dt.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateStr  = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+  const startFmt = formatTime(cls.schedule.startHour);
+  const endFmt   = formatTime(cls.schedule.endHour);
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onCancel}>
+      <Pressable style={cm.overlay} onPress={onCancel}>
+        <Pressable style={cm.card} onPress={() => {}}>
+
+          <View style={[cm.iconRing, { backgroundColor: colors.brown200 + '20' }]}>
+            <View style={[cm.iconInner, { backgroundColor: colors.brown200 }]}>
+              <Ionicons name="calendar-outline" size={rw(32)} color={colors.white100} />
+            </View>
+          </View>
+
+          <CustomText size="xl" weight="bold" color="black100" align="center">
+            ¿Confirmar reserva?
+          </CustomText>
+          <CustomText size="sm" color="grey100" align="center">
+            Se descontará una clase de tu plan activo.
+          </CustomText>
+
+          <View style={cm.detail}>
+            <View style={cm.detailRow}>
+              <Ionicons name="body-outline" size={rw(16)} color={colors.brown200} />
+              <CustomText size="sm" weight="semibold" color="black100">
+                {cls.schedule.exerciseType.name}
+              </CustomText>
+            </View>
+            <View style={cm.detailRow}>
+              <Ionicons name="calendar-outline" size={rw(16)} color={colors.brown200} />
+              <CustomText size="sm" weight="semibold" color="black100">{dateStr}</CustomText>
+            </View>
+            <View style={cm.detailRow}>
+              <Ionicons name="time-outline" size={rw(16)} color={colors.brown200} />
+              <CustomText size="sm" weight="semibold" color="black100">
+                {startFmt} a {endFmt}
+              </CustomText>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[cm.btnPrimary, loading && { opacity: 0.7 }]}
+            onPress={onConfirm}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="checkmark" size={rw(16)} color={colors.white100} />
+            <CustomText size="sm" weight="bold" color="white100">
+              {loading ? 'Reservando…' : 'Confirmar reserva'}
+            </CustomText>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={cm.btnSecondary} onPress={onCancel} disabled={loading} activeOpacity={0.8}>
+            <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+          </TouchableOpacity>
+
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 // ─── BookingConfirmModal ──────────────────────────────────────────────────────
 
 function BookingConfirmModal({
@@ -458,6 +540,7 @@ export default function ClassPage() {
   const [selectedDate, setSelectedDate]   = useState(defaultDate);
   const [showCalendar, setShowCalendar]   = useState(false);
   const [confirmedClass, setConfirmedClass] = useState<ClassModel | null>(null);
+  const [pendingClass, setPendingClass]     = useState<ClassModel | null>(null);
 
   useEffect(() => {
     if (user) guardClassAccess(user.id, router).then(setGuardPassed);
@@ -488,13 +571,20 @@ export default function ClassPage() {
       queryClient.invalidateQueries({ queryKey: ['classes'] });
       queryClient.invalidateQueries({ queryKey: ['userClasses'] });
       const cls = classes.find((c) => c.id === classId) ?? null;
+      setPendingClass(null);
       setConfirmedClass(cls);
     },
-    onError: (e: Error) => show(e.message, 'error'),
+    onError: (e: Error) => {
+      setPendingClass(null);
+      show(e.message, 'error');
+    },
   });
 
+  // "Agendar" ya no reserva directo — abre el modal de confirmación; la
+  // reserva solo se dispara si la clienta confirma ahí.
   const handleBook = (classId: string) => {
-    bookMutation.mutate(classId);
+    const cls = bookableClasses.find((c) => c.id === classId) ?? null;
+    setPendingClass(cls);
   };
 
   // Calendar marked dates
@@ -525,6 +615,13 @@ export default function ClassPage() {
 
   return (
     <View style={[root.container, { paddingBottom: insets.bottom }]}>
+
+      <BookingPreConfirmModal
+        cls={pendingClass}
+        onConfirm={() => pendingClass && bookMutation.mutate(pendingClass.id)}
+        onCancel={() => setPendingClass(null)}
+        loading={bookMutation.isPending}
+      />
 
       <BookingConfirmModal
         cls={confirmedClass}
