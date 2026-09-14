@@ -22,6 +22,7 @@ import { ConvertNutritionalDataToJsonb1789349063757 } from './1789349063757-Conv
 import { AddSecondaryForeignKeyIndexes1789350915661 } from './1789350915661-AddSecondaryForeignKeyIndexes';
 import { AddSharedPoolPlanSupport1789360000000 } from './1789360000000-AddSharedPoolPlanSupport';
 import { AddActiveBranchToUsers1789370000000 } from './1789370000000-AddActiveBranchToUsers';
+import { ActivateAquaPilatesAtTriana1789380000000 } from './1789380000000-ActivateAquaPilatesAtTriana';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -51,6 +52,7 @@ describe('database migrations', () => {
       new AddSecondaryForeignKeyIndexes1789350915661(),
       new AddSharedPoolPlanSupport1789360000000(),
       new AddActiveBranchToUsers1789370000000(),
+      new ActivateAquaPilatesAtTriana1789380000000(),
     ];
 
     for (const migration of migrations) {
