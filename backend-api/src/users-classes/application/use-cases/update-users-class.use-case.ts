@@ -46,6 +46,22 @@ export class UpdateUsersClassUseCase {
       const classRepo = queryRunner.manager.getRepository(Class);
       const bookingRepo = queryRunner.manager.getRepository(UserClass);
 
+      // Postgres no permite FOR UPDATE sobre el lado nullable de un outer
+      // join: usersPlan es leftJoinAndSelect (nullable: true — reservas de
+      // antes de esa columna) y .setLock() sobre el queryBuilder bloquea
+      // todas las tablas del join, no solo uc, así que esto reventaba con
+      // "FOR UPDATE cannot be applied to the nullable side of an outer
+      // join" en cualquier reserva CON usersPlan (la mayoría). Se bloquea
+      // uc sola y las relaciones se leen aparte, sin lock.
+      const lockedBooking = await bookingRepo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!lockedBooking) {
+        throw new NotFoundException('Reserva no encontrada.');
+      }
+
       const booking = await bookingRepo
         .createQueryBuilder('uc')
         .innerJoinAndSelect('uc.user', 'user')
@@ -54,7 +70,6 @@ export class UpdateUsersClassUseCase {
         .innerJoinAndSelect('schedule.exerciseType', 'exerciseType')
         .leftJoinAndSelect('uc.usersPlan', 'usersPlan')
         .where('uc.id = :id', { id })
-        .setLock('pessimistic_write')
         .getOne();
 
       if (!booking) {

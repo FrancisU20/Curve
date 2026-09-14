@@ -46,6 +46,25 @@ export class CreateUsersClassUseCase {
       const classRepo = queryRunner.manager.getRepository(Class);
       const bookingRepo = queryRunner.manager.getRepository(UserClass);
 
+      // Postgres no permite FOR UPDATE sobre el lado nullable de un outer
+      // join: relations: [...] siempre genera LEFT JOIN (independientemente
+      // de nullable: false en la relación), así que combinarlo con
+      // lock: pessimistic_write revienta con "FOR UPDATE cannot be applied
+      // to the nullable side of an outer join". Se bloquea la fila de Class
+      // sola (sin joins) y las relaciones se leen aparte, sin lock — son
+      // datos inmutables (a qué horario/sucursal/tenant pertenece la clase),
+      // no hace falta protegerlos con el mismo candado que availableClasses.
+      const lockedClass = await classRepo.findOne({
+        where: { id: dto.classId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!lockedClass || lockedClass.availableClasses <= 0) {
+        throw new BadRequestException(
+          '¡No hay cupos disponibles para esta clase! 😓',
+        );
+      }
+
       const classToBook = await classRepo.findOne({
         where: { id: dto.classId },
         relations: [
@@ -54,14 +73,7 @@ export class CreateUsersClassUseCase {
           'schedule.branch.tenant',
           'schedule.exerciseType',
         ],
-        lock: { mode: 'pessimistic_write' },
       });
-
-      if (!classToBook || classToBook.availableClasses <= 0) {
-        throw new BadRequestException(
-          '¡No hay cupos disponibles para esta clase! 😓',
-        );
-      }
 
       const tenantId = classToBook.schedule.branch.tenant.id;
       const exerciseTypeId = classToBook.schedule.exerciseType.id;
@@ -128,8 +140,8 @@ export class CreateUsersClassUseCase {
 
       const saved = await bookingRepo.save(newBooking);
 
-      await classRepo.update(classToBook.id, {
-        availableClasses: classToBook.availableClasses - 1,
+      await classRepo.update(lockedClass.id, {
+        availableClasses: lockedClass.availableClasses - 1,
       });
 
       const newScheduledCount = matchedRow.scheduledClasses + 1;
