@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Animated, Easing } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CustomButton } from '@/components/common/CustomButton';
 import { CustomText } from '@/components/common/CustomText';
 import { assets } from '@/constants/assets';
 import { colors, borderRadius, rw, rh, useResponsive } from '@/theme';
@@ -162,15 +163,12 @@ export default function OnboardingPage() {
       <View style={{ height: gap }} />
 
       <View style={styles.buttons}>
-        <TouchableOpacity
-          style={[styles.mainBtn, isWeb ? styles.mainBtnWeb : styles.mainBtnMobile]}
+        <CustomButton
+          label="Siguiente"
           onPress={goNext}
-          activeOpacity={0.85}
-        >
-          <CustomText size="md" weight="semibold" color="white100" align="center">
-            Siguiente
-          </CustomText>
-        </TouchableOpacity>
+          fullWidth={!isWeb}
+          style={{ ...styles.mainBtn, ...(isWeb ? styles.mainBtnWeb : styles.mainBtnMobile) }}
+        />
 
         <TouchableOpacity
           onPress={step === 0 ? () => router.replace('/login') : goBack}
@@ -223,14 +221,14 @@ const styles = StyleSheet.create({
   stepSegment: {
     height: rh(3),
     borderRadius: SEGMENT_RADIUS,
-    backgroundColor: colors.brand200,
+    backgroundColor: colors.grey200,
   },
   buttons: {
     gap: rw(6),
     alignItems: 'center',
   },
   mainBtn: {
-    backgroundColor: colors.brand200,
+    backgroundColor: colors.grey200,
     paddingVertical: rh(14),
     paddingHorizontal: rw(32),
     borderRadius: borderRadius.xl,

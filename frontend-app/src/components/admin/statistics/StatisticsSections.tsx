@@ -1,6 +1,5 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { CustomText } from "@/components/common/CustomText";
 import { borderRadius, colors, rh, rw } from "@/theme";
 import type {
@@ -12,155 +11,200 @@ import type {
 } from "@/types";
 import {
   StatisticsCard as Card,
+  StatisticsDonutChart,
   StatisticsEmpty as Empty,
   StatisticsMiniBars as MiniBars,
   StatisticsPanel as Panel,
   StatisticsProgressRow as ProgressRow,
+  StatisticsRankTable,
+  StatisticsRevenueChart,
+  type StatisticsRankRow,
 } from "./StatisticsPrimitives";
-import { money, shortDate } from "./statistics.utils";
+import { densifySalesSeries, money, shortDate } from "./statistics.utils";
+
+interface DateBounds {
+  from: string;
+  to: string;
+}
 
 interface SectionProps {
   data: AdminStatisticsOverview;
   detail?: AdminStatisticsDetail | null;
+  bounds?: DateBounds;
 }
+
+const DONUT_COLORS = [colors.green200, colors.gold100, colors.beige200, colors.grey150];
 
 export function StatisticsOverviewSection({
   data,
-}: Pick<SectionProps, "data">) {
+  bounds,
+  onViewAll,
+}: Pick<SectionProps, "data" | "bounds"> & { onViewAll?: (target: "plans" | "clients") => void }) {
   const totalRevenueChange = data.sales.comparison?.revenue.percentage;
   const confirmedRevenueChange =
     data.sales.comparison?.confirmedRevenue.percentage;
   const confirmedSalesChange =
     data.sales.comparison?.confirmedSales.percentage;
+  const pendingSalesChange = data.sales.comparison?.sales.percentage;
+
+  // Se usa el rango efectivamente pedido por la UI (bounds), no data.period
+  // (el backend puede devolver un period.to acotado a la última actividad
+  // en vez del mes calendario completo que se seleccionó).
+  const rangeFrom = bounds?.from ?? data.period.from;
+  const rangeTo = bounds?.to ?? data.period.to;
+  const denseSeries = data.salesSeries.length
+    ? densifySalesSeries(data.salesSeries, rangeFrom, rangeTo)
+    : data.salesSeries;
+  const series = (key: keyof AdminStatisticsOverview["salesSeries"][number]) =>
+    denseSeries.map((p) => Number(p[key] ?? 0));
+
+  // Top 3 planes + resto agrupado en "Otros planes", para la dona.
+  const sortedPlans = [...data.topPlans].sort((a, b) => b.confirmedSales - a.confirmedSales);
+  const topThree = sortedPlans.slice(0, 3);
+  const others = sortedPlans.slice(3);
+  const othersTotal = others.reduce((sum, p) => sum + p.confirmedSales, 0);
+  const donutSegments = [
+    ...topThree.map((p, i) => ({ label: p.planName, value: p.confirmedSales, color: DONUT_COLORS[i] })),
+    ...(othersTotal > 0 ? [{ label: "Otros planes", value: othersTotal, color: DONUT_COLORS[3] }] : []),
+  ];
+
+  const plansMaxSales = sortedPlans[0]?.confirmedSales || 1;
+  const planRows: StatisticsRankRow[] = sortedPlans.slice(0, 5).map((plan) => ({
+    key: plan.planId,
+    primary: plan.planName,
+    cells: [
+      money(plan.confirmedRevenue),
+      String(plan.confirmedSales),
+      `${data.sales.confirmedSales ? ((plan.confirmedSales / data.sales.confirmedSales) * 100).toFixed(1) : "0.0"}%`,
+    ],
+    progress: (plan.confirmedSales / plansMaxSales) * 100,
+  }));
+
+  const clientsMaxBookings = data.loyalClients[0]?.bookings || 1;
+  const clientRows: StatisticsRankRow[] = data.loyalClients.slice(0, 5).map((client) => ({
+    key: client.userId,
+    primary: `${client.name} ${client.lastname}`,
+    cells: [String(client.bookings), String(client.attended)],
+    progress: (client.bookings / clientsMaxBookings) * 100,
+  }));
 
   return (
     <>
       <View style={styles.kpiGrid}>
         <Card
+          style={styles.kpiQuarter}
           label="Ingresos totales"
           value={money(data.sales.totalRevenue)}
           icon="cash-outline"
           color={colors.green200}
           comparison={totalRevenueChange}
+          sparkline={series("totalRevenue")}
         />
         <Card
+          style={styles.kpiQuarter}
           label="Ingresos confirmados"
           value={money(data.sales.confirmedRevenue)}
           icon="checkmark-circle-outline"
           color={colors.green200}
           comparison={confirmedRevenueChange}
+          sparkline={series("confirmedRevenue")}
         />
         <Card
+          style={styles.kpiQuarter}
           label="Ingresos por confirmar"
           value={money(data.sales.pendingRevenue)}
           icon="hourglass-outline"
           color={colors.orange300}
+          sparkline={series("pendingRevenue")}
         />
         <Card
-          label="Ventas pendientes de confirmación"
+          style={styles.kpiQuarter}
+          label="Ventas pendientes"
           value={data.sales.pendingSales}
           icon="time-outline"
-          color={colors.orange300}
+          color={colors.grey100}
+          comparison={pendingSalesChange}
+          sparkline={series("pendingSales")}
         />
         <Card
+          style={styles.kpiQuarter}
           label="Ventas confirmadas"
           value={data.sales.confirmedSales}
-          icon="checkmark-done-outline"
-          color={colors.gold100}
+          icon="cart-outline"
+          color={colors.green200}
           comparison={confirmedSalesChange}
+          sparkline={series("confirmedSales")}
         />
         <Card
-          label="Ocupación: cupos reservados sobre capacidad"
+          style={styles.kpiQuarter}
+          label="Ocupación de clases"
           value={`${data.classes.occupancy}%`}
           icon="people-outline"
           color={colors.purple200}
         />
-        <Card
-          label="Nuevas clientas"
-          value={data.clients.newClients}
-          icon="person-add-outline"
-          color={colors.brand200}
-        />
-        <Card
-          label="Tasa de confirmación"
-          value={`${data.sales.confirmationRate}%`}
-          icon="analytics-outline"
-          color={colors.orange300}
-        />
       </View>
 
-      <View style={styles.definitionBox}>
-        <Ionicons
-          name="information-circle-outline"
-          size={rw(18)}
-          color={colors.purple200}
-        />
-        <CustomText size="xs" color="grey100" style={styles.grow}>
-          La ocupación compara las reservas vigentes con la capacidad total
-          ofrecida en todas las clases del periodo seleccionado.
-        </CustomText>
-      </View>
-
-      <Panel
-        title="Evolución acumulada de ingresos totales"
-        icon="analytics-outline"
-      >
-        <MiniBars
-          series={data.salesSeries}
-          revenueKey="cumulativeTotalRevenue"
-        />
-      </Panel>
-
-      <View style={styles.columns}>
-        <View style={styles.column}>
-          <Panel title="Planes vendidos confirmados" icon="trophy-outline">
-            {data.topPlans.length ? (
-              data.topPlans.map((plan) => (
-                <ProgressRow
-                  key={`${plan.planId}-${plan.planName}`}
-                  title={plan.planName}
-                  subtitle={`${money(plan.confirmedRevenue)} en ingresos confirmados`}
-                  value={plan.confirmedSales}
-                  maximum={data.topPlans[0]?.confirmedSales || 1}
-                  trailing={`${plan.confirmedSales} ventas`}
-                />
-              ))
+      <View style={styles.chartsRow}>
+        <View style={styles.chartColWide}>
+          <Panel
+            title="Evolución acumulada de ingresos"
+            subtitle="Ingresos confirmados vs. por confirmar"
+            icon="analytics-outline"
+          >
+            <StatisticsRevenueChart series={denseSeries} />
+          </Panel>
+        </View>
+        <View style={styles.chartColNarrow}>
+          <Panel title="Ventas por tipo de plan" icon="time-outline">
+            {donutSegments.length ? (
+              <StatisticsDonutChart
+                segments={donutSegments}
+                centerValue={data.sales.confirmedSales}
+                centerLabel="ventas"
+              />
             ) : (
               <Empty />
             )}
           </Panel>
         </View>
+      </View>
+
+      <View style={styles.columns}>
         <View style={styles.column}>
-          <Panel title="Clientas más fieles" icon="heart-outline">
-            {data.loyalClients.length ? (
-              data.loyalClients.map((client) => (
-                <ProgressRow
-                  key={client.userId}
-                  title={`${client.name} ${client.lastname}`}
-                  subtitle={`${client.bookings} reservas en el periodo`}
-                  value={client.attended}
-                  maximum={data.loyalClients[0]?.attended || 1}
-                  trailing={`${client.attended} asistencias`}
-                  color={colors.purple200}
-                />
-              ))
-            ) : (
-              <Empty />
-            )}
-          </Panel>
+          <StatisticsRankTable
+            title="Planes más vendidos"
+            icon="trophy-outline"
+            columns={["#", "Plan", "Ingresos", "Ventas", "% del total"]}
+            rows={planRows}
+            onViewAll={onViewAll ? () => onViewAll("plans") : undefined}
+          />
+        </View>
+        <View style={styles.column}>
+          <StatisticsRankTable
+            title="Clientas más fieles"
+            icon="heart-outline"
+            columns={["#", "Cliente", "Reservas", "Asistencias"]}
+            rows={clientRows}
+            onViewAll={onViewAll ? () => onViewAll("clients") : undefined}
+          />
         </View>
       </View>
     </>
   );
 }
 
-export function StatisticsSalesSection({ data, detail }: SectionProps) {
+export function StatisticsSalesSection({ data, detail, bounds }: SectionProps) {
   const plans = detail?.byPlan?.plans ?? [];
   const confirmedPlans = plans.filter((plan) => plan.confirmedSales > 0);
   const pendingPlans = plans
     .filter((plan) => plan.pendingSales > 0)
     .sort((left, right) => right.pendingSales - left.pendingSales);
-  const series = detail?.timeseries?.series ?? [];
+  const rawSeries = detail?.timeseries?.series ?? [];
+  const rangeFrom = bounds?.from ?? detail?.timeseries?.period?.from ?? data.period.from;
+  const rangeTo = bounds?.to ?? detail?.timeseries?.period?.to ?? data.period.to;
+  const series = rawSeries.length
+    ? densifySalesSeries(rawSeries, rangeFrom, rangeTo)
+    : rawSeries;
 
   return (
     <>
@@ -412,7 +456,7 @@ export function StatisticsClassesSection({ data, detail }: SectionProps) {
   return (
     <>
       <View style={styles.kpiGrid}>
-        <Card label="Clases" value={data.classes.classes} icon="calendar-outline" color={colors.brand200} />
+        <Card label="Clases" value={data.classes.classes} icon="calendar-outline" color={colors.grey200} />
         <Card label="Reservas" value={data.classes.bookings} icon="people-outline" color={colors.blue200} />
         <Card label="Asistencias" value={data.classes.attended} icon="checkmark-circle-outline" color={colors.green200} />
         <Card label="No-show" value={data.classes.noShow} icon="close-circle-outline" color={colors.red300} />
@@ -470,7 +514,7 @@ export function StatisticsClientsSection({ data, detail }: SectionProps) {
   return (
     <>
       <View style={styles.kpiGrid}>
-        <Card label="Clientas acumuladas al cierre" value={data.clients.totalClients} icon="people-outline" color={colors.brand200} />
+        <Card label="Clientas acumuladas al cierre" value={data.clients.totalClients} icon="people-outline" color={colors.grey200} />
         <Card label="Compradoras" value={data.clients.buyingClients} icon="bag-check-outline" color={colors.gold100} />
         <Card label="Ventas registradas" value={data.sales.totalSales} icon="receipt-outline" color={colors.green200} />
         <Card label="Nuevas clientas" value={data.clients.newClients} icon="person-add-outline" color={colors.blue200} />
@@ -504,7 +548,7 @@ export function StatisticsClientsSection({ data, detail }: SectionProps) {
                 {segment.segment}
               </CustomText>
               <View style={styles.rightAligned}>
-                <CustomText size="sm" weight="bold" color="brand200">
+                <CustomText size="sm" weight="bold" color="grey200">
                   {segment.clients} clientas
                 </CustomText>
                 <CustomText size="xs" color="grey100">
@@ -524,16 +568,12 @@ export function StatisticsClientsSection({ data, detail }: SectionProps) {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: rw(9) },
-  definitionBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rw(8),
-    padding: rw(12),
-    borderRadius: borderRadius.lg,
-    backgroundColor: `${colors.purple200}10`,
-  },
-  columns: { gap: rh(14) },
-  column: { flex: 1 },
+  kpiQuarter: { width: "22.5%", minWidth: rw(150) },
+  columns: { flexDirection: "row", flexWrap: "wrap", gap: rw(14) },
+  column: { flex: 1, minWidth: rw(280) },
+  chartsRow: { flexDirection: "row", flexWrap: "wrap", gap: rw(14) },
+  chartColWide: { flex: 2, minWidth: rw(380) },
+  chartColNarrow: { flex: 1, minWidth: rw(300) },
   simpleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -541,7 +581,7 @@ const styles = StyleSheet.create({
     gap: rw(12),
     paddingVertical: rh(7),
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
+    borderBottomColor: colors.grey50,
   },
   rightAligned: { alignItems: "flex-end" },
 });

@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { CustomAppBar } from '@/components/common/CustomAppBar';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomButton } from '@/components/common/CustomButton';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -96,7 +96,7 @@ function fmtDate(d: string): string {
 function StepBar({ current }: { current: number }) {
   const theme = useTheme();
   return (
-    <View style={[stepbar.row, { borderBottomColor: theme.beige100 }]}>
+    <View style={[stepbar.row, { borderBottomColor: colors.grey50 }]}>
       {STEPS.map((s, i) => {
         const done   = i + 1 < current;
         const active = i + 1 === current;
@@ -105,7 +105,7 @@ function StepBar({ current }: { current: number }) {
             <View style={stepbar.item}>
               <View style={[
                 stepbar.circle,
-                { backgroundColor: theme.beige100 },
+                { backgroundColor: colors.grey50 },
                 done && stepbar.done,
                 active && [stepbar.active, { backgroundColor: theme.brand200 }],
               ]}>
@@ -124,7 +124,7 @@ function StepBar({ current }: { current: number }) {
               </CustomText>
             </View>
             {i < STEPS.length - 1 && (
-              <View style={[stepbar.line, { backgroundColor: theme.beige100 }, done && stepbar.lineDone]} />
+              <View style={[stepbar.line, { backgroundColor: colors.grey50 }, done && stepbar.lineDone]} />
             )}
           </React.Fragment>
         );
@@ -157,7 +157,7 @@ function SectionHeader({ title, icon, subtitle }: { title: string; icon: string;
   const theme = useTheme();
   return (
     <View style={sh.row}>
-      <View style={[sh.iconBg, { backgroundColor: theme.beige100 }]}>
+      <View style={[sh.iconBg, { backgroundColor: colors.grey50 }]}>
         <Ionicons name={icon as any} size={rw(20)} color={theme.brand200} />
       </View>
       <View style={{ flex: 1 }}>
@@ -197,7 +197,7 @@ function InfoChip({ label, value, icon }: { label: string; value: string; icon: 
   const theme = useTheme();
   return (
     <View style={chip.container}>
-      <View style={[chip.iconBg, { backgroundColor: theme.beige100 }]}>
+      <View style={[chip.iconBg, { backgroundColor: colors.grey50 }]}>
         <Ionicons name={icon as any} size={rw(13)} color={theme.brand200} />
       </View>
       <View style={{ flex: 1 }}>
@@ -213,7 +213,7 @@ function InfoChip({ label, value, icon }: { label: string; value: string; icon: 
 const chip = StyleSheet.create({
   container: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
     borderRadius: borderRadius.lg,
     padding: rw(12),
   },
@@ -234,7 +234,7 @@ function SelectPicker({ label, value, options, onSelect }: {
 
   return (
     <>
-      <TouchableOpacity style={[pick.field, { borderColor: theme.beige100 }]} onPress={() => setOpen(true)} activeOpacity={0.8}>
+      <TouchableOpacity style={[pick.field, { borderColor: colors.grey50 }]} onPress={() => setOpen(true)} activeOpacity={0.8}>
         <CustomText size="xs" color="grey100">{label}</CustomText>
         <View style={pick.valueRow}>
           <CustomText size="sm" color={value ? 'black100' : 'grey100'} style={{ flex: 1 }}>
@@ -247,12 +247,12 @@ function SelectPicker({ label, value, options, onSelect }: {
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <TouchableOpacity style={pick.overlay} activeOpacity={1} onPress={() => setOpen(false)}>
           <View style={[pick.sheet, { paddingBottom: insets.bottom + rh(16) }]}>
-            <View style={[pick.handle, { backgroundColor: theme.beige200 }]} />
+            <View style={[pick.handle, { backgroundColor: colors.grey50 }]} />
             <CustomText size="md" weight="semibold" color="black100" style={pick.title}>{label}</CustomText>
             {options.map((opt) => (
               <TouchableOpacity
                 key={opt}
-                style={[pick.option, { borderBottomColor: theme.beige100 }]}
+                style={[pick.option, { borderBottomColor: colors.grey50 }]}
                 onPress={() => { onSelect(opt); setOpen(false); }}
               >
                 <CustomText
@@ -308,9 +308,9 @@ const pick = StyleSheet.create({
 function YesNoToggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const theme = useTheme();
   return (
-    <View style={[tog.row, { borderColor: theme.beige200 }]}>
+    <View style={[tog.row, { borderColor: colors.grey50 }]}>
       <TouchableOpacity
-        style={[tog.btn, tog.left, { borderRightColor: theme.beige200 }, value && [tog.active, { backgroundColor: theme.brand200 }]]}
+        style={[tog.btn, tog.left, { borderRightColor: colors.grey50 }, value && [tog.active, { backgroundColor: theme.brand200 }]]}
         onPress={() => onChange(true)}
         activeOpacity={0.85}
       >
@@ -319,7 +319,7 @@ function YesNoToggle({ value, onChange }: { value: boolean; onChange: (v: boolea
         </CustomText>
       </TouchableOpacity>
       <TouchableOpacity
-        style={[tog.btn, tog.right, { borderLeftColor: theme.beige200 }, !value && [tog.active, { backgroundColor: theme.brand200 }]]}
+        style={[tog.btn, tog.right, { borderLeftColor: colors.grey50 }, !value && [tog.active, { backgroundColor: theme.brand200 }]]}
         onPress={() => onChange(false)}
         activeOpacity={0.85}
       >
@@ -347,9 +347,9 @@ function HabitRow({ label, icon, value, onChange, children }: {
 }) {
   const theme = useTheme();
   return (
-    <View style={[hab.wrapper, { borderColor: theme.beige100 }]}>
+    <View style={[hab.wrapper, { borderColor: colors.grey50 }]}>
       <View style={hab.row}>
-        <View style={[hab.iconBg, { backgroundColor: theme.beige100 }]}>
+        <View style={[hab.iconBg, { backgroundColor: colors.grey50 }]}>
           <Ionicons name={icon as any} size={rw(15)} color={theme.brand200} />
         </View>
         <CustomText size="sm" color="black100" style={{ flex: 1 }}>{label}</CustomText>
@@ -385,16 +385,16 @@ const hab = StyleSheet.create({
 function MealStepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const theme = useTheme();
   return (
-    <View style={[meal.container, { borderColor: theme.beige100 }]}>
+    <View style={[meal.container, { borderColor: colors.grey50 }]}>
       <View style={meal.labelRow}>
-        <View style={[meal.iconBg, { backgroundColor: theme.beige100 }]}>
+        <View style={[meal.iconBg, { backgroundColor: colors.grey50 }]}>
           <Ionicons name="restaurant-outline" size={rw(16)} color={theme.brand200} />
         </View>
         <CustomText size="sm" color="black100" style={{ flex: 1 }}>Número de comidas al día</CustomText>
       </View>
       <View style={meal.counter}>
         <TouchableOpacity
-          style={[meal.btn, { borderColor: theme.beige200 }, value <= 1 && meal.btnDis]}
+          style={[meal.btn, { borderColor: colors.grey50 }, value <= 1 && meal.btnDis]}
           onPress={() => onChange(Math.max(1, value - 1))}
           disabled={value <= 1}
           activeOpacity={0.8}
@@ -406,7 +406,7 @@ function MealStepper({ value, onChange }: { value: number; onChange: (v: number)
           <CustomText size="xs" color="grey100">comidas</CustomText>
         </View>
         <TouchableOpacity
-          style={[meal.btn, { borderColor: theme.beige200 }, value >= 10 && meal.btnDis]}
+          style={[meal.btn, { borderColor: colors.grey50 }, value >= 10 && meal.btnDis]}
           onPress={() => onChange(Math.min(10, value + 1))}
           disabled={value >= 10}
           activeOpacity={0.8}
@@ -456,13 +456,13 @@ function DiseaseCard({ label, icon, active, onToggle, cardWidth }: {
     <TouchableOpacity
       style={[
         dis.card,
-        { width: cardWidth, borderColor: theme.beige100 },
+        { width: cardWidth, borderColor: colors.grey50 },
         active && [dis.cardActive, { borderColor: withAlpha(theme.brand200, '80'), backgroundColor: withAlpha(theme.brand200, '0A') }],
       ]}
       onPress={onToggle}
       activeOpacity={0.8}
     >
-      <View style={[dis.iconBg, { backgroundColor: theme.beige100 }, active && [dis.iconBgActive, { backgroundColor: theme.brand200 }]]}>
+      <View style={[dis.iconBg, { backgroundColor: colors.grey50 }, active && [dis.iconBgActive, { backgroundColor: theme.brand200 }]]}>
         <Ionicons name={icon as any} size={rw(22)} color={active ? theme.onBrand : colors.grey100} />
       </View>
       <CustomText
@@ -507,8 +507,8 @@ function MeasureInput({ label, icon, value, unit, onChange }: {
   const { fs } = useResponsive();
   const theme = useTheme();
   return (
-    <View style={[meas.card, { borderColor: theme.beige100 }]}>
-      <View style={[meas.iconBg, { backgroundColor: theme.beige100 }]}>
+    <View style={[meas.card, { borderColor: colors.grey50 }]}>
+      <View style={[meas.iconBg, { backgroundColor: colors.grey50 }]}>
         <Ionicons name={icon as any} size={rw(18)} color={theme.brand200} />
       </View>
       {/* Text + input — flex:1 so it never pushes the badge out */}
@@ -524,7 +524,7 @@ function MeasureInput({ label, icon, value, unit, onChange }: {
         />
       </View>
       {/* Badge at card-row level — always inside card padding */}
-      <View style={[meas.unitBadge, { backgroundColor: theme.beige100 }]}>
+      <View style={[meas.unitBadge, { backgroundColor: colors.grey50 }]}>
         <CustomText size="xs" weight="semibold" color="brand300">{unit}</CustomText>
       </View>
     </View>
@@ -568,7 +568,7 @@ function NoPlanBanner() {
   const theme = useTheme();
   return (
     <View style={npl.wrap}>
-      <View style={[npl.iconWrap, { backgroundColor: theme.beige100 }]}>
+      <View style={[npl.iconWrap, { backgroundColor: colors.grey50 }]}>
         <Ionicons name="lock-closed-outline" size={rw(36)} color={theme.brand200} />
       </View>
       <CustomText size="xl" weight="bold" color="brand400" align="center">Necesitas un plan</CustomText>
@@ -703,8 +703,9 @@ export default function NutritionalInfoPage() {
   if (!hasPlan) {
     return (
       <View style={[styles.root, { paddingBottom: insets.bottom }]}>
-        <CustomAppBar title="Ficha Nutricional" />
-        <NoPlanBanner />
+        <ScreenHeader title="Ficha Nutricional" subtitle="Disponible con tu membresía activa">
+          <NoPlanBanner />
+        </ScreenHeader>
       </View>
     );
   }
@@ -720,16 +721,17 @@ export default function NutritionalInfoPage() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.root, { paddingBottom: insets.bottom }]}>
 
-        <CustomAppBar
+        <ScreenHeader
           title="Ficha Nutricional"
+          subtitle="Tu perfil nutricional personalizado"
           rightAction={
             existing ? (
               <TouchableOpacity onPress={() => router.push('/(client)/nutritional-info/pdf')}>
-                <Ionicons name="document-text-outline" size={22} color={theme.beige200} />
+                <Ionicons name="document-text-outline" size={22} color={colors.white100} />
               </TouchableOpacity>
             ) : undefined
           }
-        />
+        >
 
         <StepBar current={step} />
 
@@ -763,9 +765,9 @@ export default function NutritionalInfoPage() {
               </View>
 
               <View style={styles.divider}>
-                <View style={[styles.divLine, { backgroundColor: theme.beige100 }]} />
+                <View style={[styles.divLine, { backgroundColor: colors.grey50 }]} />
                 <CustomText size="xs" color="grey100">Completa tu información</CustomText>
-                <View style={[styles.divLine, { backgroundColor: theme.beige100 }]} />
+                <View style={[styles.divLine, { backgroundColor: colors.grey50 }]} />
               </View>
 
               <SelectPicker
@@ -953,9 +955,9 @@ export default function NutritionalInfoPage() {
         </ScrollView>
 
         {/* ── Navigation bar ──────────────────────────────────────────────── */}
-        <View style={[styles.navRow, { borderTopColor: theme.beige100 }]}>
+        <View style={[styles.navRow, { borderTopColor: colors.grey50 }]}>
           {step > 1 ? (
-            <TouchableOpacity style={[styles.backBtn, { borderColor: theme.beige200 }]} onPress={() => setStep((s) => s - 1)} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.backBtn, { borderColor: colors.grey50 }]} onPress={() => setStep((s) => s - 1)} activeOpacity={0.8}>
               <Ionicons name="chevron-back" size={rw(20)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="brand200">Atrás</CustomText>
             </TouchableOpacity>
@@ -989,6 +991,7 @@ export default function NutritionalInfoPage() {
           )}
         </View>
 
+        </ScreenHeader>
       </View>
     </KeyboardAvoidingView>
   );

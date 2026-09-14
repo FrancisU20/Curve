@@ -435,7 +435,7 @@ const s = StyleSheet.create({
   uploadPlaceholder: {
     paddingVertical: rh(32), paddingHorizontal: rw(20),
     justifyContent: 'center', alignItems: 'center', gap: rh(10),
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
   },
   uploadIconBg: {
     width: rw(56), height: rw(56), borderRadius: rw(28),
@@ -481,7 +481,7 @@ const s = StyleSheet.create({
     shadowRadius: 4,
   },
   disclaimerCard: {
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
     borderRadius: borderRadius.lg,
     padding: rw(18),
     borderLeftWidth: 4,

@@ -125,6 +125,11 @@ const pill = StyleSheet.create({
 function HomeBar({ onMenu, onRefresh, isRefreshing }: { onMenu: () => void; onRefresh: () => void; isRefreshing: boolean }) {
   const insets   = useSafeAreaInsets();
   const theme    = useTheme();
+  // rw()/rh() estáticos se calculan una sola vez al cargar la página y no
+  // reaccionan a un resize en vivo del navegador — el logo se desbordaba
+  // (o dejaba un hueco enorme con % + aspectRatio) después de redimensionar
+  // sin recargar. useResponsive() sí reacciona en vivo.
+  const { rw: liveRw } = useResponsive();
   const rotation = useRef(new Animated.Value(0)).current;
   const animRef  = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -152,7 +157,11 @@ function HomeBar({ onMenu, onRefresh, isRefreshing }: { onMenu: () => void; onRe
         </View>
       </TouchableOpacity>
 
-      <Image source={assets.logoRectangle} style={bar.logo} resizeMode="contain" />
+      <Image
+        source={assets.logoRectangle}
+        style={[bar.logo, { width: liveRw(270), height: liveRw(70) }]}
+        resizeMode="contain"
+      />
 
       <TouchableOpacity onPress={onRefresh} style={bar.btn} activeOpacity={0.7} disabled={isRefreshing}>
         <Animated.View style={{ transform: [{ rotate: spin }] }}>
@@ -173,7 +182,8 @@ const bar = StyleSheet.create({
     paddingBottom: rh(10),
   },
   btn:  { padding: rw(6), minWidth: rw(40), alignItems: 'center' },
-  logo: { width: rw(130), height: rh(34) },
+  // Tamaño real vía useResponsive() (live) en el componente — ver comentario ahí.
+  logo: {},
   hamburger: { gap: rh(4), alignItems: 'flex-start' },
   line: {
     width: rw(20), height: rh(2),
@@ -465,7 +475,7 @@ const plan = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   pendingCard: {
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
     borderRadius: borderRadius.lg,
     paddingVertical: rh(14),
     paddingHorizontal: rw(20),

@@ -84,7 +84,8 @@ export class BranchTypeOrmRepository implements BranchRepositoryPort {
        FROM classes cl
        JOIN schedules s ON s.id = cl.schedule_id
        WHERE cl.deleted_at IS NULL AND s.deleted_at IS NULL
-         AND cl.class_date >= CURRENT_DATE AND cl.available_classes > 0
+         AND (cl.class_date + s.start_hour) AT TIME ZONE 'America/Guayaquil' > now() + INTERVAL '2 hours'
+         AND cl.available_classes > 0
          AND s.branch_id = ANY($1)`,
       [branchIds],
     );

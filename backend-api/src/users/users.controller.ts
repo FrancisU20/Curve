@@ -34,8 +34,11 @@ export class UsersController {
 
   @Public()
   @Post()
-  async create(@Body() createUserDto: CreateUserDto) {
-    return await this.usersService.create(createUserDto);
+  async create(
+    @Body() createUserDto: CreateUserDto,
+    @Headers('x-tenant-id') tenantId?: string,
+  ) {
+    return await this.usersService.create(createUserDto, tenantId);
   }
 
   @Public()

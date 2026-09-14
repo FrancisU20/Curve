@@ -33,7 +33,7 @@ export const useSnackBar = create<SnackBarState>((set) => ({
 const TYPE_CONFIG = {
   success: { bg: colors.green200,  icon: 'checkmark-circle' as const },
   error:   { bg: colors.red300,    icon: 'close-circle'      as const },
-  info:    { bg: colors.blue200,   icon: 'information-circle' as const },
+  info:    { bg: colors.black200,  icon: 'information-circle' as const },
 };
 
 export function SnackBarProvider() {

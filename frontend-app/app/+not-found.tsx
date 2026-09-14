@@ -7,7 +7,7 @@ import { CustomText } from '@/components/common/CustomText';
 import { assets } from '@/constants/assets';
 import { colors, borderRadius, rw, rh } from '@/theme';
 
-const GRADIENT_COLORS = [colors.brand400, colors.brand300, colors.brand200, colors.beige200] as const;
+const GRADIENT_COLORS = [colors.black, colors.black200, colors.grey200, colors.grey150] as const;
 
 export default function NotFoundScreen() {
   const router  = useRouter();
@@ -20,7 +20,7 @@ export default function NotFoundScreen() {
         <Image source={assets.logoRectangle} style={styles.logo} resizeMode="contain" />
 
         <View style={styles.card}>
-          <Ionicons name="map-outline" size={56} color={colors.beige200} />
+          <Ionicons name="map-outline" size={56} color={colors.grey150} />
 
           <View style={styles.textGroup}>
             <CustomText size="4xl" weight="bold" color="brand400" align="center">
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rw(8),
-    backgroundColor: colors.brand200,
+    backgroundColor: colors.grey200,
     paddingVertical: rh(13),
     paddingHorizontal: rw(24),
     borderRadius: borderRadius.lg,

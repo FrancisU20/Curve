@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { CustomText } from './CustomText';
 import { colors, rw, rh } from '@/theme';
-import { useTheme } from '@/theme/ThemeContext';
+import { useHeaderTheme } from '@/theme/ThemeContext';
 
 interface Props {
   title: string;
@@ -17,7 +17,7 @@ interface Props {
 export function CustomAppBar({ title, showBack = true, onBack, rightAction }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
+  const theme = useHeaderTheme();
 
   const handleBack = onBack ?? (() => router.replace('/(client)/dashboard'));
 

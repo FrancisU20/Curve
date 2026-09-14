@@ -16,7 +16,6 @@ export const ROUTES = {
   CLIENT_MY_ACCOUNT:  '/(client)/my-account',
 
   // Admin
-  ADMIN_DASHBOARD:    '/admin/dashboard',
   ADMIN_STATISTICS:   '/admin/statistics',
 
   // Error screens

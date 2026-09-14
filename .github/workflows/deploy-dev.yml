@@ -5,42 +5,103 @@ on:
     branches: [dev]
   workflow_dispatch: # permite lanzar manualmente desde GitHub Actions
 
+# Un push nuevo a dev cancela el deploy anterior en curso — ambos apuntan al
+# mismo stack (CurvePilatesDevStack); correrlos en paralelo genera carreras
+# en CloudFormation (updates en conflicto) en vez de encolarse.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
+
 env:
   AWS_REGION: us-east-2
   NODE_VERSION: '22'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  deploy-dev:
-    name: Build & Deploy dev stack
+  # ── Stage 1: Backend — lint, test, build ─────────────────────────────────────
+  validate-backend:
+    name: "1. Backend: lint & test"
     runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-
     steps:
-      # ─── Checkout ─────────────────────────────────────────────────────────────
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      # ─── Node.js ──────────────────────────────────────────────────────────────
-      - name: Setup Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend-api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: backend-api
+
+      - name: Lint
+        run: npx eslint "{src,apps,libs,test}/**/*.ts"
+        working-directory: backend-api
+
+      - name: Test
+        run: npm test -- --passWithNoTests
+        working-directory: backend-api
+
+      - name: Build
+        run: npm run build
+        working-directory: backend-api
+
+  # ── Stage 1: Frontend — typecheck ─────────────────────────────────────────────
+  validate-frontend:
+    name: "1. Frontend: typecheck"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend-app
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+        working-directory: frontend-app
+
+  # ── Stage 2: Deploy backend (Lambda + API GW + Cognito) ──────────────────────
+  # Corre primero y sola porque el build del frontend necesita el endpoint de
+  # API real horneado en el bundle (EXPO_PUBLIC_API_URL) — no existe hasta que
+  # este stack está desplegado. Sus outputs pasan a los jobs siguientes vía
+  # `outputs:`, no por variables de entorno compartidas entre jobs.
+  deploy-backend:
+    name: "2. Deploy backend (CDK)"
+    needs: [validate-backend, validate-frontend]
+    runs-on: ubuntu-latest
+    outputs:
+      api-endpoint: ${{ steps.endpoints.outputs.api-endpoint }}
+      frontend-url: ${{ steps.endpoints.outputs.frontend-url }}
+      user-pool-id: ${{ steps.endpoints.outputs.user-pool-id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      # ─── AWS credentials (OIDC — no long-lived keys needed) ──────────────────
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::588738589669:role/github-actions-curve-deploy
           aws-region:     ${{ env.AWS_REGION }}
 
-      # ─── CDK + root deps ──────────────────────────────────────────────────────
       - name: Install CDK / root dependencies
         run: npm ci
 
-      # ─── Backend ──────────────────────────────────────────────────────────────
       - name: Install backend dependencies
         run: npm ci
         working-directory: backend-api
@@ -49,9 +110,10 @@ jobs:
         run: npm run build
         working-directory: backend-api
 
-      # ─── Phase 1: deploy backend stack (Lambda + API GW + Cognito) ────────────
-      # Usamos --outputs-file para capturar el endpoint del API GW dev.
-      - name: CDK deploy — backend (Phase 1)
+      # --exclusively no cambia el resultado (el app de dev solo declara este
+      # stack) pero documenta la intención: acá solo nos importa el Lambda de
+      # API + infraestructura, no el contenido del frontend todavía.
+      - name: CDK deploy — backend
         run: |
           npx cdk deploy CurvePilatesDevStack \
             --app "npx ts-node bin/curve-pilates-dev.ts" \
@@ -59,18 +121,35 @@ jobs:
             --outputs-file cdk-outputs.json \
             --exclusively
 
-      # Extraer el endpoint para pasarlo al build del frontend
       - name: Extract dev endpoints
-        id: api
+        id: endpoints
         run: |
-          ENDPOINT=$(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json)
+          API=$(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json)
           FRONTEND=$(jq -r '.CurvePilatesDevStack.DevFrontendUrl' cdk-outputs.json)
-          echo "DEV_API_ENDPOINT=${ENDPOINT}" >> "$GITHUB_ENV"
-          echo "DEV_FRONTEND_URL=${FRONTEND}" >> "$GITHUB_ENV"
-          echo "url=${ENDPOINT}" >> "$GITHUB_OUTPUT"
+          POOL=$(jq -r '.CurvePilatesDevStack.DevUserPoolId' cdk-outputs.json)
+          echo "api-endpoint=${API}" >> "$GITHUB_OUTPUT"
+          echo "frontend-url=${FRONTEND}" >> "$GITHUB_OUTPUT"
+          echo "user-pool-id=${POOL}" >> "$GITHUB_OUTPUT"
 
-      # ─── Frontend ─────────────────────────────────────────────────────────────
-      - name: Install frontend dependencies
+  # ── Stage 3: Build frontend (Expo web) ────────────────────────────────────────
+  build-frontend:
+    name: "3. Build frontend (Expo web)"
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_API_URL:      ${{ needs.deploy-backend.outputs.api-endpoint }}
+      EXPO_PUBLIC_FRONTEND_URL: ${{ needs.deploy-backend.outputs.frontend-url }}
+      EXPO_PUBLIC_OTP_ENABLED:  'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend-app/package-lock.json
+
+      - name: Install dependencies
         run: npm ci
         working-directory: frontend-app
 
@@ -82,17 +161,26 @@ jobs:
       # persiste sesión porque la respuesta es el index.html de fallback SPA,
       # no JSON. Producción no lo sufre porque nunca sobreescribe estas
       # variables (usa el default embebido en el código), pero dev sí.
-      - name: Build frontend (Expo web)
+      - name: Build (expo export)
         run: npx expo export --platform web --clear
         working-directory: frontend-app
-        env:
-          EXPO_PUBLIC_API_URL:      ${{ env.DEV_API_ENDPOINT }}
-          EXPO_PUBLIC_FRONTEND_URL: ${{ env.DEV_FRONTEND_URL }}
-          EXPO_PUBLIC_OTP_ENABLED:  'false'
 
-      # Falla rápido si el bundle no quedó apuntando a la API real — la
-      # misma clase de chequeo que ya existe en el smoke test de producción
-      # (deploy.yml), pero antes del deploy en vez de después.
+      - name: Inject SW deregistration into index.html
+        run: |
+          node -e "
+            var fs=require('fs');
+            var p='frontend-app/dist/index.html';
+            var html=fs.readFileSync(p,'utf8');
+            var sw='<script>if(\"serviceWorker\"in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(s){s.unregister()})});if(\"caches\"in window){caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}}</script>';
+            if(!html.includes('serviceWorker')){fs.writeFileSync(p,html.replace('<body>','<body>'+sw));console.log('SW deregistration injected');}
+            else{console.log('SW deregistration already present');}
+          "
+
+      - name: Copy Flutter SW kill-switch
+        run: cp frontend-app/flutter_service_worker.js frontend-app/dist/flutter_service_worker.js
+
+      # Falla rápido si el bundle no quedó apuntando a la API real, antes de
+      # gastar un deploy en un build roto.
       - name: Verify API URL was inlined into the bundle
         run: |
           BUNDLE=$(grep -oE '_expo/static/js/web/entry-[a-f0-9]+\.js' dist/index.html | head -1)
@@ -100,29 +188,131 @@ jobs:
             echo "::error::No se encontró el bundle JS en dist/index.html"
             exit 1
           fi
-          if ! grep -q "${DEV_API_ENDPOINT}" "dist/${BUNDLE}"; then
-            echo "::error::El bundle no contiene DEV_API_ENDPOINT (${DEV_API_ENDPOINT}) — el build de Expo quedó con la URL de API vacía o cacheada."
+          if ! grep -q "${EXPO_PUBLIC_API_URL}" "dist/${BUNDLE}"; then
+            echo "::error::El bundle no contiene EXPO_PUBLIC_API_URL (${EXPO_PUBLIC_API_URL}) — el build de Expo quedó con la URL de API vacía o cacheada."
             exit 1
           fi
-          echo "OK: el bundle referencia ${DEV_API_ENDPOINT}"
+          echo "OK: el bundle referencia ${EXPO_PUBLIC_API_URL}"
         working-directory: frontend-app
 
-      # ─── Phase 2: deploy frontend (S3 + CloudFront) ───────────────────────────
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-frontend-dist
+          path: frontend-app/dist
+          retention-days: 7
+
+  # ── Stage 4: Deploy frontend (S3 + CloudFront) ────────────────────────────────
+  deploy-frontend:
+    name: "4. Deploy frontend (CDK)"
+    needs: [deploy-backend, build-frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::588738589669:role/github-actions-curve-deploy
+          aws-region:     ${{ env.AWS_REGION }}
+
+      - name: Install CDK / root dependencies
+        run: npm ci
+
+      # El bundling del Lambda de API vuelve a correr en este deploy también
+      # (CDK compara el hash del asset) — necesita dist/node_modules locales
+      # otra vez, aunque el código en sí no cambió desde el stage 2.
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend-api
+
+      - name: Build backend (NestJS)
+        run: npm run build
+        working-directory: backend-api
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: dev-frontend-dist
+          path: frontend-app/dist
+
       # El dev stack detecta que frontend-app/dist existe y lo despliega.
-      - name: CDK deploy — frontend (Phase 2)
+      - name: CDK deploy — frontend
         run: |
           npx cdk deploy CurvePilatesDevStack \
             --app "npx ts-node bin/curve-pilates-dev.ts" \
             --require-approval never \
             --outputs-file cdk-outputs.json
 
-      # ─── Summary ──────────────────────────────────────────────────────────────
-      - name: Print dev URLs
+  # ── Stage 5: Smoke test against dev ───────────────────────────────────────────
+  smoke-test:
+    name: "5. Smoke test"
+    needs: [deploy-backend, deploy-frontend]
+    runs-on: ubuntu-latest
+    env:
+      API_ENDPOINT: ${{ needs.deploy-backend.outputs.api-endpoint }}
+      FRONTEND_URL: ${{ needs.deploy-backend.outputs.frontend-url }}
+    steps:
+      - name: API is up and healthy
         run: |
-          echo "## Dev deploy completado 🚀" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Recurso | URL |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---------|-----|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| API Gateway | $(jq -r '.CurvePilatesDevStack.DevApiEndpoint' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Frontend (CloudFront) | $(jq -r '.CurvePilatesDevStack.DevFrontendUrl' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Cognito Pool ID | $(jq -r '.CurvePilatesDevStack.DevUserPoolId' cdk-outputs.json) |" >> "$GITHUB_STEP_SUMMARY"
+          curl -sf "${API_ENDPOINT}/health-check/health" | tee /tmp/health.json
+          grep -q '"success":true' /tmp/health.json
+
+      - name: Frontend serves a bundle with the API URL
+        run: |
+          html=$(curl -sf "${FRONTEND_URL}/")
+          bundle=$(echo "$html" | grep -oE '_expo/static/js/web/entry-[a-f0-9]+\.js' | head -1)
+          if [ -z "$bundle" ]; then
+            echo "::error::JS bundle not found in index.html"
+            exit 1
+          fi
+          echo "Bundle: $bundle"
+          curl -sf "${FRONTEND_URL}/$bundle" -o /tmp/entry.js
+          if ! grep -q "$(echo "$API_ENDPOINT" | sed -E 's#^https?://##')" /tmp/entry.js; then
+            echo "::error::Bundle does not contain the API URL — frontend build is broken"
+            exit 1
+          fi
+
+      - name: API login returns valid JSON
+        run: |
+          status=$(curl -s -o /tmp/login.json -w "%{http_code}" -X POST "${API_ENDPOINT}/users/login" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"smoke-test@curvexperience.com","password":"invalid"}')
+          echo "HTTP $status"
+          cat /tmp/login.json
+          python3 -c "import json; json.load(open('/tmp/login.json'))"
+
+  # ── Stage 6: Summary ──────────────────────────────────────────────────────────
+  summary:
+    name: "6. Summary"
+    needs: [validate-backend, validate-frontend, deploy-backend, build-frontend, deploy-frontend, smoke-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy summary
+        run: |
+          {
+            echo "## Dev deploy summary 🚀"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| 1. Backend: lint & test | ${{ needs.validate-backend.result }} |"
+            echo "| 1. Frontend: typecheck | ${{ needs.validate-frontend.result }} |"
+            echo "| 2. Deploy backend (CDK) | ${{ needs.deploy-backend.result }} |"
+            echo "| 3. Build frontend | ${{ needs.build-frontend.result }} |"
+            echo "| 4. Deploy frontend (CDK) | ${{ needs.deploy-frontend.result }} |"
+            echo "| 5. Smoke test | ${{ needs.smoke-test.result }} |"
+            echo ""
+            echo "| Resource | URL |"
+            echo "|---|---|"
+            echo "| API Gateway | ${{ needs.deploy-backend.outputs.api-endpoint }} |"
+            echo "| Frontend (CloudFront) | ${{ needs.deploy-backend.outputs.frontend-url }} |"
+            echo "| Cognito Pool ID | ${{ needs.deploy-backend.outputs.user-pool-id }} |"
+            echo ""
+            echo "**Commit:** \`${GITHUB_SHA:0:7}\`  **By:** ${GITHUB_ACTOR}"
+          } >> "$GITHUB_STEP_SUMMARY"

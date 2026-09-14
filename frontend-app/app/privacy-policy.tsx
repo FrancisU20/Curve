@@ -105,7 +105,7 @@ export default function PrivacyPolicyPage() {
       {/* ── Badge strip ────────────────────────────────────────────── */}
       <View style={styles.badgeStrip}>
         <View style={styles.badge}>
-          <Ionicons name="shield-checkmark-outline" size={rw(12)} color={colors.brand400} />
+          <Ionicons name="shield-checkmark-outline" size={rw(12)} color={colors.black} />
           <CustomText size="xs" weight="semibold" color="brand400"> LOPDP · Ecuador</CustomText>
         </View>
         <CustomText size="xs" color="grey100">Última actualización: mayo 2025</CustomText>
@@ -236,7 +236,7 @@ export default function PrivacyPolicyPage() {
             ].map(([icon, right, desc]) => (
               <View key={right} style={styles.rightRow}>
                 <View style={styles.rightIcon}>
-                  <Ionicons name={icon as any} size={rw(18)} color={colors.brand400} />
+                  <Ionicons name={icon as any} size={rw(18)} color={colors.black} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <CustomText size="sm" weight="semibold" color="black100">{right}</CustomText>
@@ -334,14 +334,14 @@ export default function PrivacyPolicyPage() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.brand200 },
+  root: { flex: 1, backgroundColor: colors.grey200 },
 
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: rw(12),
     paddingBottom: rh(16),
-    backgroundColor: colors.brand200,
+    backgroundColor: colors.grey200,
   },
   backBtn:      { width: rw(36) },
   headerCenter: { flex: 1, gap: rh(2) },
@@ -352,12 +352,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: rw(16),
     paddingVertical: rh(8),
-    backgroundColor: colors.brand400,
+    backgroundColor: colors.black,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.beige100,
+    backgroundColor: colors.grey50,
     paddingHorizontal: rw(10),
     paddingVertical: rh(3),
     borderRadius: borderRadius.full ?? 999,
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   sectionAccent: {
     width: rw(4),
     height: rh(18),
-    backgroundColor: colors.brand400,
+    backgroundColor: colors.black,
     borderRadius: 2,
   },
   sectionTitle: { flex: 1 },
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     width: rw(5),
     height: rw(5),
     borderRadius: rw(3),
-    backgroundColor: colors.beige200,
+    backgroundColor: colors.grey150,
     marginTop: rh(5),
   },
   bulletText: { flex: 1, lineHeight: rh(18) },
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     padding: rw(12),
     marginBottom: rh(10),
     borderLeftWidth: 3,
-    borderLeftColor: colors.beige200,
+    borderLeftColor: colors.grey150,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     gap: rw(8),
     borderRadius: 4,
   },
-  tableRowEven: { backgroundColor: colors.beige100 + '55' },
+  tableRowEven: { backgroundColor: colors.grey50 + '55' },
   tableLabel: {
     flex: 1,
     lineHeight: rh(16),
@@ -456,13 +456,13 @@ const styles = StyleSheet.create({
     marginBottom: rh(10),
     paddingBottom: rh(10),
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
+    borderBottomColor: colors.grey50,
   },
   rightIcon: {
     width: rw(32),
     height: rw(32),
     borderRadius: rw(16),
-    backgroundColor: colors.beige100,
+    backgroundColor: colors.grey50,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginTop: rh(8),
     padding: rw(12),
-    backgroundColor: colors.beige100 + '66',
+    backgroundColor: colors.grey50 + '66',
     borderRadius: borderRadius.md ?? 8,
   },
 });

@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -24,6 +25,7 @@ import {
   ecuadorToday,
   isoToPickerDate,
   monthBounds,
+  shortDate,
   weekBounds,
   yearBounds,
 } from "@/components/admin/statistics/statistics.utils";
@@ -31,6 +33,7 @@ import { CustomText } from "@/components/common/CustomText";
 import { DatePickerField } from "@/components/common/DatePickerField";
 import { useSnackBar } from "@/components/common/CustomSnackBar";
 import { adminStatisticsService } from "@/services/adminStatistics.service";
+import { performLogout } from "@/utils/logout";
 import { borderRadius, colors, rh, rw, useResponsive } from "@/theme";
 import type {
   AdminStatisticsDetail,
@@ -72,8 +75,13 @@ function exportDomain(section: Section): AdminStatisticsDomain {
 
 export default function AdminStatisticsPage() {
   const insets = useSafeAreaInsets();
-  const { width } = useResponsive();
-  const maxWidth = Math.min(width, 980);
+  const router = useRouter();
+  const { width, isTablet } = useResponsive();
+  const maxWidth = Math.min(width, 1600);
+  const isMobile = !isTablet;
+  // Solo en móvil el selector de período + fecha necesita ir en una fila
+  // scrolleable; en web/tablet entra sin scroll con el wrap normal.
+  const ControlsWrapper = isMobile ? ScrollView : View;
   const [granularity, setGranularity] =
     useState<AdminStatisticsGranularity>("month");
   const [selectedDay, setSelectedDay] = useState(INITIAL_DAY);
@@ -89,6 +97,11 @@ export default function AdminStatisticsPage() {
   const [exporting, setExporting] = useState(false);
   const { show } = useSnackBar();
 
+  const handleLogout = async () => {
+    const handled = await performLogout();
+    if (!handled) router.replace('/login');
+  };
+
   const selectedBounds = useMemo(() => {
     if (granularity === "day") {
       return { from: selectedDay, to: selectedDay };
@@ -99,6 +112,25 @@ export default function AdminStatisticsPage() {
     if (granularity === "year") return yearBounds(selectedYear);
     return monthBounds(selectedMonth);
   }, [granularity, selectedDay, selectedMonth, selectedYear, weekFrom, weekTo]);
+
+  // Etiqueta legible del período activo — sirve de referencia visual fija
+  // bajo las pestañas, ya que en móvil ya no se ve el rango de fechas.
+  const periodLabel = useMemo(() => {
+    if (granularity === "day") {
+      const label = new Date(`${selectedDay}T00:00:00`).toLocaleDateString("es-EC", {
+        day: "numeric", month: "long", year: "numeric",
+      });
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+    if (granularity === "week") {
+      return `Semana del ${shortDate(weekFrom)} al ${shortDate(weekTo)}`;
+    }
+    if (granularity === "year") return selectedYear.slice(0, 4);
+    const label = new Date(`${selectedMonth}T00:00:00`).toLocaleDateString("es-EC", {
+      month: "long", year: "numeric",
+    });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }, [granularity, selectedDay, weekFrom, weekTo, selectedMonth, selectedYear]);
 
   const query: StatisticsQuery = useMemo(
     () => ({ granularity, ...selectedBounds, compare: true }),
@@ -215,7 +247,7 @@ export default function AdminStatisticsPage() {
   const renderContent = () => {
     if (!data) return null;
     if (section === "sales") {
-      return <StatisticsSalesSection data={data} detail={detail} />;
+      return <StatisticsSalesSection data={data} detail={detail} bounds={selectedBounds} />;
     }
     if (section === "plans") {
       return <StatisticsPlansSection data={data} detail={detail} />;
@@ -226,7 +258,7 @@ export default function AdminStatisticsPage() {
     if (section === "clients") {
       return <StatisticsClientsSection data={data} detail={detail} />;
     }
-    return <StatisticsOverviewSection data={data} />;
+    return <StatisticsOverviewSection data={data} onViewAll={setSection} bounds={selectedBounds} />;
   };
 
   return (
@@ -237,143 +269,132 @@ export default function AdminStatisticsPage() {
             <CustomText size="xs" style={styles.headerEyebrow}>
               Panel de administración
             </CustomText>
-            <CustomText size="xl" weight="bold" color="white100">
+            <CustomText size="xl" weight="bold" color="black100">
               Estadísticas
             </CustomText>
-          </View>
-          {data && (
-            <View style={styles.qualityBadge}>
-              <Ionicons
-                name="analytics-outline"
-                size={rw(13)}
-                color={colors.white100}
-              />
-              <CustomText size="xs" weight="semibold" color="white100">
-                Ventas por fecha de contratación
-              </CustomText>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.periods}>
-          {PERIODS.map((item) => (
-            <TouchableOpacity
-              key={item.value}
-              style={[
-                styles.periodButton,
-                granularity === item.value && styles.periodButtonActive,
-              ]}
-              onPress={() => setGranularity(item.value)}
-              activeOpacity={0.8}
-            >
-              <CustomText
-                size="xs"
-                weight="semibold"
-                style={{
-                  color:
-                    granularity === item.value
-                      ? colors.brand400
-                      : colors.white100,
-                }}
-              >
-                {item.label}
-              </CustomText>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={styles.periodSelectorCard}>
-          {granularity === "day" && (
-            <DatePickerField
-              label="Día"
-              value={selectedDay}
-              onChange={setSelectedDay}
-            />
-          )}
-          {granularity === "week" && (
-            <View style={styles.rangeFields}>
-              <View style={styles.dateField}>
-                <DatePickerField
-                  label="Desde"
-                  value={weekFrom}
-                  onChange={(value) => {
-                    setWeekFrom(value);
-                    if (value > weekTo) setWeekTo(addIsoDays(value, 6));
-                  }}
-                />
-              </View>
-              <View style={styles.dateField}>
-                <DatePickerField
-                  label="Hasta"
-                  value={weekTo}
-                  minDate={isoToPickerDate(weekFrom)}
-                  maxDate={isoToPickerDate(addIsoDays(weekFrom, 3659))}
-                  onChange={setWeekTo}
-                />
-              </View>
-            </View>
-          )}
-          {granularity === "month" && (
-            <DatePickerField
-              label="Mes"
-              value={selectedMonth}
-              precision="month"
-              onChange={setSelectedMonth}
-            />
-          )}
-          {granularity === "year" && (
-            <DatePickerField
-              label="Año"
-              value={selectedYear}
-              precision="year"
-              onChange={setSelectedYear}
-            />
-          )}
-        </View>
-
-        {data && (
-          <View style={styles.periodFooter}>
-            <CustomText size="xs" style={styles.periodLabel}>
-              {data.period.from} — {data.period.to} · Ecuador
+            <CustomText size="xs" color="grey100">
+              Analiza el desempeño de tu negocio en tiempo real
             </CustomText>
-            <TouchableOpacity
-              style={styles.exportButton}
-              onPress={exportCsv}
-              disabled={exporting}
-              activeOpacity={0.8}
-            >
-              {exporting ? (
-                <ActivityIndicator size="small" color={colors.brand400} />
-              ) : (
-                <Ionicons
-                  name="download-outline"
-                  size={rw(14)}
-                  color={colors.brand400}
+          </View>
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={styles.logoutBtn}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="log-out-outline" size={rw(18)} color={colors.grey100} />
+          </TouchableOpacity>
+        </View>
+
+        <ControlsWrapper
+          {...(isMobile
+            ? {
+                horizontal: true,
+                showsHorizontalScrollIndicator: true,
+                style: styles.controlsScroll,
+                contentContainerStyle: styles.controlsRow,
+              }
+            : { style: [styles.controlsRow, styles.controlsRowWrap] })}
+        >
+          <View style={styles.periods}>
+            {PERIODS.map((item) => (
+              <TouchableOpacity
+                key={item.value}
+                style={[
+                  styles.periodButton,
+                  granularity === item.value && styles.periodButtonActive,
+                ]}
+                onPress={() => setGranularity(item.value)}
+                activeOpacity={0.8}
+              >
+                <CustomText
+                  size="xs"
+                  weight="semibold"
+                  style={{
+                    color:
+                      granularity === item.value ? colors.white100 : colors.grey100,
+                  }}
+                >
+                  {item.label}
+                </CustomText>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {granularity === "week" ? (
+            <View style={styles.dateFieldWrap}>
+              <View style={styles.rangeFields}>
+                <View style={styles.dateField}>
+                  <DatePickerField
+                    label="Desde"
+                    value={weekFrom}
+                    onChange={(value) => {
+                      setWeekFrom(value);
+                      if (value > weekTo) setWeekTo(addIsoDays(value, 6));
+                    }}
+                  />
+                </View>
+                <View style={styles.dateField}>
+                  <DatePickerField
+                    label="Hasta"
+                    value={weekTo}
+                    minDate={isoToPickerDate(weekFrom)}
+                    maxDate={isoToPickerDate(addIsoDays(weekFrom, 3659))}
+                    onChange={setWeekTo}
+                  />
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View style={isMobile ? styles.dateFieldWrapCompact : styles.dateFieldWrap}>
+              {granularity === "day" && (
+                <DatePickerField value={selectedDay} onChange={setSelectedDay} compact={isMobile} />
+              )}
+              {granularity === "month" && (
+                <DatePickerField
+                  value={selectedMonth}
+                  precision="month"
+                  onChange={setSelectedMonth}
+                  compact={isMobile}
                 />
               )}
-              <CustomText size="xs" weight="bold" color="brand400">
-                CSV
-              </CustomText>
-            </TouchableOpacity>
-          </View>
-        )}
+              {granularity === "year" && (
+                <DatePickerField
+                  value={selectedYear}
+                  precision="year"
+                  onChange={setSelectedYear}
+                  compact={isMobile}
+                />
+              )}
+            </View>
+          )}
+
+          {!isMobile && <View style={styles.grow} />}
+
+          {!isMobile && data && (
+            <CustomText size="xs" color="grey100">
+              {data.period.from} — {data.period.to} · Ecuador
+            </CustomText>
+          )}
+        </ControlsWrapper>
       </View>
 
       <View style={styles.sectionWrapper}>
         <ScrollView
           horizontal
-          showsHorizontalScrollIndicator={false}
+          showsHorizontalScrollIndicator
           contentContainerStyle={styles.sections}
+          style={styles.sectionsScroll}
         >
           {SECTIONS.map((item) => (
             <TouchableOpacity
               key={item.value}
               style={[
-                styles.sectionButton,
+                isMobile ? styles.sectionButtonIcon : styles.sectionButton,
                 section === item.value && styles.sectionButtonActive,
               ]}
               onPress={() => setSection(item.value)}
               activeOpacity={0.8}
+              accessibilityLabel={item.label}
             >
               <Ionicons
                 name={item.icon}
@@ -382,26 +403,44 @@ export default function AdminStatisticsPage() {
                   section === item.value ? colors.white100 : colors.grey100
                 }
               />
-              <CustomText
-                size="xs"
-                weight="semibold"
-                style={{
-                  color:
-                    section === item.value
-                      ? colors.white100
-                      : colors.grey100,
-                }}
-              >
-                {item.label}
-              </CustomText>
+              {!isMobile && (
+                <CustomText
+                  size="xs"
+                  weight="semibold"
+                  style={{
+                    color:
+                      section === item.value
+                        ? colors.white100
+                        : colors.grey100,
+                  }}
+                >
+                  {item.label}
+                </CustomText>
+              )}
             </TouchableOpacity>
           ))}
         </ScrollView>
+
+        {data && (
+          <TouchableOpacity
+            style={styles.exportBtn}
+            onPress={exportCsv}
+            disabled={exporting}
+            activeOpacity={0.8}
+            accessibilityLabel="Exportar"
+          >
+            {exporting ? (
+              <ActivityIndicator size="small" color={colors.white100} />
+            ) : (
+              <Ionicons name="download-outline" size={rw(18)} color={colors.white100} />
+            )}
+          </TouchableOpacity>
+        )}
       </View>
 
       {loading ? (
         <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color={colors.brand200} />
+          <ActivityIndicator size="large" color={colors.grey200} />
           <CustomText size="sm" color="grey100">
             Calculando estadísticas...
           </CustomText>
@@ -430,6 +469,12 @@ export default function AdminStatisticsPage() {
             { maxWidth, alignSelf: "center", width: "100%" },
           ]}
         >
+          <View style={styles.periodBanner}>
+            <Ionicons name="calendar-outline" size={rw(13)} color={colors.grey200} />
+            <CustomText size="xs" weight="semibold" color="grey200">
+              Estadísticas de {periodLabel}
+            </CustomText>
+          </View>
           {renderContent()}
           <View style={styles.bottomSpacer} />
         </ScrollView>
@@ -440,68 +485,94 @@ export default function AdminStatisticsPage() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
+  grow: { flex: 1 },
   header: {
-    backgroundColor: colors.brand400,
+    backgroundColor: colors.white100,
     paddingHorizontal: rw(18),
     paddingBottom: rh(18),
     gap: rh(14),
+    borderBottomWidth: 1,
+    borderBottomColor: colors.grey50,
   },
   headerTitleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
     gap: rw(10),
+    flexWrap: "wrap",
   },
-  headerEyebrow: { color: colors.beige200, letterSpacing: 0.5 },
-  qualityBadge: {
+  headerEyebrow: { color: colors.grey100, letterSpacing: 0.5 },
+  logoutBtn: {
+    width: rw(32),
+    height: rw(32),
+    borderRadius: rw(16),
+    backgroundColor: colors.grey50,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  controlsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: rw(5),
-    paddingHorizontal: rw(9),
-    paddingVertical: rh(5),
-    borderRadius: borderRadius.full,
-    backgroundColor: `${colors.green200}35`,
+    gap: rw(8),
+    // flexGrow para que el content container del ScrollView ocupe todo el
+    // ancho visible cuando el contenido entra sin scroll — si no, el
+    // marginLeft:'auto' del calendario no tiene espacio libre al cual
+    // empujarse y queda pegado al segmentado.
+    flexGrow: 1,
+    minWidth: "100%",
   },
-  periods: { flexDirection: "row", gap: rw(7) },
+  controlsRowWrap: { flexWrap: "wrap" },
+  controlsScroll: { width: "100%" },
+  periods: {
+    flexDirection: "row",
+    gap: rw(2),
+    backgroundColor: colors.grey50,
+    borderRadius: borderRadius.full,
+    padding: rw(3),
+  },
   periodButton: {
-    flex: 1,
     alignItems: "center",
-    paddingVertical: rh(8),
+    paddingHorizontal: rw(10),
+    paddingVertical: rh(7),
     borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.12)",
   },
-  periodButtonActive: { backgroundColor: colors.white100 },
-  periodSelectorCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: rw(12),
-    paddingVertical: rh(10),
-  },
+  periodButtonActive: { backgroundColor: colors.grey200 },
+  dateFieldWrap: { flexShrink: 1, minWidth: rw(150), maxWidth: rw(220) },
+  dateFieldWrapCompact: { marginLeft: "auto" },
   rangeFields: { flexDirection: "row", gap: rw(10) },
   dateField: { flex: 1 },
-  periodFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rw(10),
-  },
-  periodLabel: { color: colors.beige200, flex: 1 },
-  exportButton: {
-    minWidth: rw(66),
-    minHeight: rh(30),
-    paddingHorizontal: rw(10),
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.beige100,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: rw(5),
-  },
   sectionWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(8),
     backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
+    borderRadius: borderRadius.xl,
+    marginHorizontal: rw(18),
+    marginTop: rh(14),
+    paddingHorizontal: rw(10),
+    paddingVertical: rh(8),
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
   },
-  sections: { paddingHorizontal: rw(12), paddingVertical: rh(9), gap: rw(7) },
+  periodBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: rw(6),
+    alignSelf: "center",
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(6),
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.grey50,
+  },
+  // minWidth: 0 es necesario para que el ScrollView de verdad se achique
+  // dentro del row en vez de empujar/superponerse con exportBtn — un
+  // flex item en web no se encoge más allá de su contenido a menos que
+  // se le fuerce min-width:0 (default de flexbox es min-width:auto).
+  sectionsScroll: { flexShrink: 1, minWidth: 0 },
+  sections: { gap: rw(7) },
   sectionButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -509,9 +580,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(12),
     paddingVertical: rh(8),
     borderRadius: borderRadius.full,
-    backgroundColor: colors.beige100,
+    backgroundColor: colors.grey50,
   },
-  sectionButtonActive: { backgroundColor: colors.brand200 },
+  // Solo íconos en móvil — mismo tamaño que exportBtn para que todas las
+  // pestañas + exportar quepan en una fila sin scroll.
+  sectionButtonIcon: {
+    width: rw(36),
+    height: rw(36),
+    borderRadius: rw(18),
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.grey50,
+  },
+  sectionButtonActive: { backgroundColor: colors.grey200 },
+  exportBtn: {
+    flexShrink: 0,
+    marginLeft: "auto",
+    width: rw(36),
+    height: rw(36),
+    borderRadius: rw(18),
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.grey200,
+  },
   content: { padding: rw(15), gap: rh(14) },
   stateContainer: {
     flex: 1,
@@ -521,7 +612,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(30),
   },
   retryButton: {
-    backgroundColor: colors.brand200,
+    backgroundColor: colors.grey200,
     paddingHorizontal: rw(28),
     paddingVertical: rh(11),
     borderRadius: borderRadius.lg,

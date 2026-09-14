@@ -15,7 +15,6 @@ export default function AdminLayout() {
   return (
     <View style={styles.container}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="dashboard/index" />
         <Stack.Screen name="user-class/index" />
         <Stack.Screen name="users/index" />
         <Stack.Screen name="clients/index" />

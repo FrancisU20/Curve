@@ -1,38 +1,31 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  View, StyleSheet, ScrollView, KeyboardAvoidingView,
-  Platform, TouchableOpacity, Image, ActivityIndicator,
+  View, StyleSheet, Platform, TouchableOpacity,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { AuthScreen, authControlStyles } from '@/components/auth/AuthScreen';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { CustomButton } from '@/components/common/CustomButton';
 import { CustomText } from '@/components/common/CustomText';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { authService } from '@/services/auth.service';
-import { assets } from '@/constants/assets';
 import { OTP_ENABLED } from '@/config/auth';
 import { isNewPasswordChallenge, type NewPasswordChallenge } from '@/types';
 import { colors, borderRadius, rw, rh, useResponsive } from '@/theme';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const CARD_W_PCT          = 0.90;  // card width as % of screen width
-const CARD_MAX_W          = 420;   // max card width on wide screens
-const CARD_PADDING        = rw(25);
-const LOGO_H_PCT          = 0.15;  // logo height as % of safe screen height
 const BIOMETRIC_BTN_W_PCT = 0.27;  // biometric button width as % of screen width
 const BIOMETRIC_BTN_H_PCT = 0.12;  // biometric button height as % of safe height
 const BIOMETRIC_ICON_SZ   = rw(40);
 const BIOMETRIC_BORDER_W  = 1.5;
-const SHADOW_OPACITY      = 0.20;
 
-const GRADIENT_COLORS = [colors.brand400, colors.brand300, colors.brand200, colors.beige200] as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -70,7 +63,7 @@ function BiometricView({ type, onAuthenticate, onUseEmail }: BiometricViewProps)
         <Ionicons
           name={type === 'face' ? 'scan-outline' : 'finger-print-outline'}
           size={BIOMETRIC_ICON_SZ}
-          color={colors.brand200}
+          color={colors.grey200}
         />
         <CustomText size="sm" weight="medium" color="brand200" align="center">
           {type === 'face' ? 'Face ID' : 'Huella'}
@@ -113,43 +106,44 @@ function EmailForm({ isLoading, onSubmit, onForgotPassword, onRegister }: EmailF
   return (
     <View style={styles.form}>
       <CustomTextField
-        label="Correo Electrónico"
+        label="Correo electrónico"
+        leadingIcon="mail-outline"
+        inputContainerStyle={authControlStyles.field}
         type="email"
         value={email}
         onChangeText={setEmail}
-        placeholder="Ingrese su correo electrónico"
+        placeholder="Ingresa tu correo electrónico"
         error={emailError}
       />
       <CustomTextField
         label="Contraseña"
+        leadingIcon="lock-closed-outline"
+        inputContainerStyle={authControlStyles.field}
         type="password"
         value={password}
         onChangeText={setPassword}
-        placeholder="Ingrese su contraseña"
+        placeholder="Ingresa tu contraseña"
         error={passwordError}
       />
 
-      <TouchableOpacity
-        style={[styles.loginBtn, isLoading && styles.loginBtnDisabled]}
-        onPress={handlePress}
-        disabled={isLoading}
-        activeOpacity={0.85}
-      >
-        {isLoading
-          ? <ActivityIndicator color={colors.white100} />
-          : <CustomText size="md" weight="semibold" color="white100" align="center">Iniciar Sesión</CustomText>
-        }
-      </TouchableOpacity>
-
       {OTP_ENABLED && (
-        <TouchableOpacity onPress={onForgotPassword} style={styles.textLink}>
-          <CustomText size="sm" color="brand200" align="center">¿Olvidaste tu contraseña?</CustomText>
+        <TouchableOpacity onPress={onForgotPassword} style={styles.forgotLink} accessibilityRole="link">
+          <CustomText size="sm" style={styles.linkText}>¿Olvidaste tu contraseña?</CustomText>
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity onPress={onRegister} style={styles.textLink}>
-        <CustomText size="sm" color="brand200" align="center">¿Aún no tienes cuenta? Regístrate</CustomText>
-      </TouchableOpacity>
+      <CustomButton label="Iniciar sesión" onPress={handlePress} loading={isLoading} style={authControlStyles.button} />
+
+      <View style={styles.registerRow}>
+        <View style={styles.divider} />
+        <View style={styles.registerCopy}>
+          <CustomText size="sm" style={styles.registerText}>¿Aún no tienes cuenta?</CustomText>
+          <TouchableOpacity onPress={onRegister} accessibilityRole="link" style={styles.registerLink}>
+            <CustomText size="sm" weight="semibold" style={styles.linkText}>Regístrate</CustomText>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.divider} />
+      </View>
     </View>
   );
 }
@@ -189,15 +183,7 @@ function NewPasswordForm({ challenge, onDone }: {
 
       <CustomTextField label="Nueva contraseña" type="password" value={password} onChangeText={setPassword} />
       <CustomTextField label="Confirmar contraseña" type="password" value={confirm} onChangeText={setConfirm} />
-      <TouchableOpacity
-        style={[styles.loginBtn, loading && styles.loginBtnDisabled]}
-        onPress={handleSubmit} disabled={loading} activeOpacity={0.85}
-      >
-        {loading
-          ? <ActivityIndicator color={colors.white100} />
-          : <CustomText size="md" weight="semibold" color="white100" align="center">Guardar contraseña</CustomText>
-        }
-      </TouchableOpacity>
+      <CustomButton label="Guardar contraseña" onPress={handleSubmit} loading={loading} style={authControlStyles.button} />
     </View>
   );
 }
@@ -206,8 +192,6 @@ function NewPasswordForm({ challenge, onDone }: {
 
 export default function LoginPage() {
   const router   = useRouter();
-  const insets   = useSafeAreaInsets();
-  const { width, height } = useResponsive();
   const { expired } = useLocalSearchParams<{ expired?: string }>();
   const { login, isLoading, user, token, error, clearError } = useAuthStore();
   const { show } = useSnackBar();
@@ -223,17 +207,13 @@ export default function LoginPage() {
   const [showBiometric,   setShowBiometric]   = useState(false);
   const [pendingChallenge, setPendingChallenge] = useState<NewPasswordChallenge | null>(null);
 
-  const safeH = height - insets.top - insets.bottom;
-  const cardW = Math.min(width * CARD_W_PCT, CARD_MAX_W);
-  const logoH = safeH * LOGO_H_PCT;
-
   useEffect(() => {
     return () => { isMounted.current = false; };
   }, []);
 
   useEffect(() => {
     if (!user || !token) return;
-    const route = user.roles.includes('admin') ? '/admin/dashboard' : '/(client)/dashboard';
+    const route = user.roles.includes('admin') ? '/admin/statistics' : '/(client)/dashboard';
     router.replace(route as any);
   }, [user, token]);
 
@@ -281,7 +261,7 @@ export default function LoginPage() {
   const handleChallengeComplete = () => {
     const u = useAuthStore.getState().user;
     if (u) {
-      const route = u.roles.includes('admin') ? '/admin/dashboard' : '/(client)/dashboard';
+      const route = u.roles.includes('admin') ? '/admin/statistics' : '/(client)/dashboard';
       router.replace(route as any);
     }
   };
@@ -310,29 +290,9 @@ export default function LoginPage() {
   };
 
   return (
-    <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scroll,
-            { paddingTop: insets.top + rh(24), paddingBottom: insets.bottom + rh(24) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={[styles.card, { width: cardW, padding: CARD_PADDING }]}>
-
-            <Image
-              source={assets.logoRectangle}
-              style={[styles.logo, { height: logoH }]}
-              resizeMode="contain"
-            />
-
+    <AuthScreen>
             <CustomText size="xl" weight="medium" color="black100">Bienvenido,</CustomText>
-            <CustomText size="sm" weight="medium" color="grey100">
+            <CustomText size="sm" weight="medium" color="grey100" style={styles.subtitle}>
               Es un gusto volver a verte
             </CustomText>
 
@@ -360,86 +320,23 @@ export default function LoginPage() {
                 onRegister={() => router.push('/(auth)/onboarding')}
               />
             )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </LinearGradient>
+    </AuthScreen>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
-  flex:     { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: rw(16),
-  },
-  card: {
-    backgroundColor: colors.white100,
-    borderRadius: borderRadius.lg,
-    gap: rh(12),
-    shadowColor: colors.black100,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: SHADOW_OPACITY,
-    shadowRadius: rw(7),
-    elevation: 8,
-  },
-  logo: {
-    width: '100%',
-  },
+  subtitle: { marginBottom: rh(12) },
+  forgotLink: { alignSelf: 'flex-end', paddingVertical: 4 },
+  linkText: { color: colors.brand400, textDecorationLine: 'underline' },
+  registerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  registerCopy: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 5, flexShrink: 1 },
+  registerText: { color: colors.grey100 },
+  registerLink: { paddingVertical: 10 },
+  divider: { flex: 1, height: 1, backgroundColor: colors.grey150 },
   form: {
     gap: rh(14),
-  },
-  loginBtn: {
-    backgroundColor: colors.brand200,
-    paddingVertical: rh(13),
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: rh(50),
-  },
-  loginBtnDisabled: {
-    opacity: 0.6,
-  },
-  textLink: {
-    alignItems: 'center',
-    paddingVertical: rh(4),
-  },
-  notifyBox: {
-    gap: rh(8),
-    padding: rw(12),
-    backgroundColor: colors.beige100,
-    borderRadius: borderRadius.md,
-  },
-  channelRow: {
-    flexDirection: 'row',
-    gap: rw(8),
-  },
-  channelBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rw(5),
-    paddingVertical: rh(8),
-    borderWidth: 1.5,
-    borderColor: colors.beige200,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.white100,
-  },
-  channelBtnActive: {
-    borderColor: colors.brand200,
-    backgroundColor: colors.brand200 + '10',
-  },
-  notifyBtn: {
-    backgroundColor: colors.brand200,
-    paddingVertical: rh(10),
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
   },
   biometricSection: {
     gap: rh(14),
@@ -448,7 +345,7 @@ const styles = StyleSheet.create({
   },
   biometricBtn: {
     borderWidth: BIOMETRIC_BORDER_W,
-    borderColor: colors.brand200,
+    borderColor: colors.grey200,
     borderRadius: borderRadius.lg,
     justifyContent: 'center',
     alignItems: 'center',

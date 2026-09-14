@@ -3,7 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { addDays } from 'date-fns';
+import { ecuadorDate, shiftDate } from 'src/common/time/booking-time';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { Class } from '../../entities/class.entity';
 import {
@@ -20,11 +20,11 @@ export class FindAllClassesUseCase {
 
   async execute(tenantId?: string): Promise<StandardResponse<Class[]>> {
     try {
-      const today = new Date(new Date().setDate(new Date().getDate() - 1));
-      const thirtyDaysFromNow = addDays(today, 30);
+      const today = shiftDate(ecuadorDate(), -1);
+      const thirtyDaysFromNow = shiftDate(today, 30);
       const classes = await this.classRepository.findUpcoming(
-        today.toISOString().split('T')[0],
-        thirtyDaysFromNow.toISOString().split('T')[0],
+        today,
+        thirtyDaysFromNow,
         tenantId,
       );
 

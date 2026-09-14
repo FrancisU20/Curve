@@ -114,7 +114,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
       >
         {branches.map((branch: ClientBranchSummary) => {
           const active = branch.id === selectedBranchId;
-          const accent = branch.color ?? theme.brand200;
+          const accent = branch.color ?? colors.brand200;
           const reservable = branch.exerciseTypes.some((t) => t.hasUpcomingClasses);
 
           return (
@@ -126,6 +126,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
                 compact ? cardStyles.compact : cardStyles.card,
                 { borderColor: active ? accent : theme.beige100 },
                 active && { backgroundColor: withAlpha(accent, '14', theme.beige100) },
+                active && !compact && cardStyles.cardActivePadding,
               ]}
             >
               {active && compact && (
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
 
   skeleton: {
     height: rh(72), marginHorizontal: rw(20), marginBottom: rh(4),
-    backgroundColor: colors.beige100, borderRadius: borderRadius.xl, opacity: 0.5,
+    backgroundColor: colors.grey50, borderRadius: borderRadius.xl, opacity: 0.5,
   },
   skeletonCompact: { height: rh(56), marginHorizontal: rw(16), marginVertical: rh(12) },
 });
@@ -302,6 +303,9 @@ const cardStyles = StyleSheet.create({
     position: 'absolute', top: rh(8), right: rw(8),
     width: rw(16), height: rw(16), borderRadius: rw(8),
     justifyContent: 'center', alignItems: 'center',
+  },
+  cardActivePadding: {
+    paddingRight: rw(30),
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: rw(5) },
   statusDot: { width: rw(6), height: rw(6), borderRadius: rw(3) },

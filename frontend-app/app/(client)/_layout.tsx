@@ -3,6 +3,7 @@ import { Redirect, Stack } from 'expo-router';
 import { ClientNavBar } from '@/components/client/ClientNavBar';
 import { AppLoading } from '@/components/common/AppLoading';
 import { useAuthStore } from '@/stores/auth.store';
+import { ClientThemeProvider } from '@/theme/ThemeContext';
 import { colors } from '@/theme';
 
 const ALLOWED_ROLES = ['client', 'promoter', 'tester'];
@@ -15,6 +16,7 @@ export default function ClientLayout() {
   if (!user.roles.some((r) => ALLOWED_ROLES.includes(r)))        return <Redirect href="/unauthorized" />;
 
   return (
+    <ClientThemeProvider>
     <View style={styles.container}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="dashboard/index" />
@@ -30,6 +32,7 @@ export default function ClientLayout() {
       </Stack>
       <ClientNavBar />
     </View>
+    </ClientThemeProvider>
   );
 }
 

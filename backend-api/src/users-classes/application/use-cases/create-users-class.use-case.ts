@@ -10,6 +10,7 @@ import { Class } from 'src/classes/entities/class.entity';
 import { User } from 'src/users/entities/user.entity';
 import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
 import { UsersPlanTypeConsumption } from 'src/users-plans/entities/users-plan-type-consumption.entity';
+import { bookingAllowed } from 'src/common/time/booking-time';
 import { AppLogger } from 'src/common/logging/app-logger';
 import {
   UserClassStatus,
@@ -74,6 +75,15 @@ export class CreateUsersClassUseCase {
           'schedule.exerciseType',
         ],
       });
+
+      if (!bookingAllowed(
+        classToBook.classDate,
+        classToBook.schedule.startHour,
+        new Date(),
+        classToBook.schedule.branch.tenant.timezone,
+      )) {
+        throw new BadRequestException('Debes reservar con más de 2 horas de anticipación.');
+      }
 
       const tenantId = classToBook.schedule.branch.tenant.id;
       const exerciseTypeId = classToBook.schedule.exerciseType.id;

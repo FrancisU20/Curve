@@ -15,6 +15,8 @@ interface Props {
   maxDate?: Date;
   minDate?: Date;
   precision?: Mode;
+  /** Solo el ícono de calendario, sin campo de texto ni label — para barras compactas. */
+  compact?: boolean;
 }
 
 type Mode = 'day' | 'month' | 'year';
@@ -175,7 +177,7 @@ function MonthGrid({
             return (
               <TouchableOpacity
                 key={m}
-                style={[mth.cell, isSelected && [mth.selectedCell, { backgroundColor: theme.brand200 }], disabled && mth.disabledCell]}
+                style={[mth.cell, { backgroundColor: theme.beige100 }, isSelected && [mth.selectedCell, { backgroundColor: theme.brand200 }], disabled && mth.disabledCell]}
                 onPress={() => !disabled && onSelect(m)}
                 activeOpacity={0.7}
                 disabled={disabled}
@@ -201,7 +203,6 @@ const mth = StyleSheet.create({
   cell: {
     flex: 1, paddingVertical: rh(12),
     borderRadius: borderRadius.md,
-    backgroundColor: colors.white200,
     alignItems: 'center',
   },
   selectedCell:  {},
@@ -231,7 +232,7 @@ function YearGrid({
             return (
               <TouchableOpacity
                 key={y}
-                style={[yr.cell, isSelected && [yr.selectedCell, { backgroundColor: theme.brand200 }], disabled && yr.disabledCell]}
+                style={[yr.cell, { backgroundColor: theme.beige100 }, isSelected && [yr.selectedCell, { backgroundColor: theme.brand200 }], disabled && yr.disabledCell]}
                 onPress={() => !disabled && onSelect(y)}
                 activeOpacity={0.7}
                 disabled={disabled}
@@ -257,7 +258,6 @@ const yr = StyleSheet.create({
   cell: {
     flex: 1, paddingVertical: rh(12),
     borderRadius: borderRadius.md,
-    backgroundColor: colors.white200,
     alignItems: 'center',
   },
   selectedCell: {},
@@ -266,7 +266,7 @@ const yr = StyleSheet.create({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function DatePickerField({ label, value, onChange, error, maxDate, minDate, precision = 'day' }: Props) {
+export function DatePickerField({ label, value, onChange, error, maxDate, minDate, precision = 'day', compact = false }: Props) {
   const theme    = useTheme();
   const parsed   = fromISO(value);
   const initDate = parsed ?? maxDate ?? new Date();
@@ -420,6 +420,22 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
+  if (compact) {
+    return (
+      <>
+        <TouchableOpacity
+          style={[s.compactField, { borderColor: theme.beige100 }]}
+          onPress={openModal}
+          activeOpacity={0.8}
+          accessibilityLabel={label ?? 'Seleccionar fecha'}
+        >
+          <Ionicons name="calendar-outline" size={rw(20)} color={theme.brand200} />
+        </TouchableOpacity>
+        {renderModal()}
+      </>
+    );
+  }
+
   return (
     <View style={s.container}>
       {!!label && (
@@ -446,6 +462,12 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
       {!!error && (
         <CustomText size="xs" color="red300" style={s.errorText}>{error}</CustomText>
       )}
+      {renderModal()}
+    </View>
+  );
+
+  function renderModal() {
+    return (
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.overlay} onPress={() => setOpen(false)}>
@@ -471,8 +493,8 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
-  );
+    );
+  }
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
@@ -489,6 +511,12 @@ const s = StyleSheet.create({
   fieldError:   { borderColor: colors.red300 },
   fieldText:    { flex: 1, paddingVertical: rh(10) },
   errorText:    { marginTop: rh(2) },
+  compactField: {
+    width: rh(50), height: rh(50),
+    borderWidth: 1.5, borderRadius: borderRadius.md,
+    backgroundColor: colors.white,
+    justifyContent: 'center', alignItems: 'center',
+  },
 
   overlay: {
     flex: 1,

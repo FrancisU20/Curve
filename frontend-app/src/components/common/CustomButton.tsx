@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React from 'react';
 import {
   TouchableOpacity,
@@ -33,14 +34,15 @@ export function CustomButton({
   icon,
   fullWidth = true,
 }: Props) {
+  const theme = useTheme();
   const isDisabled = disabled || loading;
 
   const bgColor =
-    variant === 'primary' ? colors.beige200 : colors.transparent;
+    variant === 'primary' ? theme.brand200 : colors.transparent;
   const borderColor =
-    variant === 'outline' ? colors.beige200 : colors.transparent;
+    variant === 'outline' ? theme.brand200 : colors.transparent;
   const textColor =
-    variant === 'primary' ? 'white100' : 'beige200';
+    variant === 'primary' ? 'white100' : 'brand200';
 
   return (
     <TouchableOpacity
@@ -56,7 +58,7 @@ export function CustomButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.white : colors.beige200} size="small" />
+        <ActivityIndicator color={variant === 'primary' ? colors.white : theme.brand200} size="small" />
       ) : (
         <View style={styles.row}>
           {!!icon && <View style={styles.iconWrap}>{icon}</View>}

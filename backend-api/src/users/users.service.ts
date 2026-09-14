@@ -44,8 +44,11 @@ export class UsersService {
     private readonly setUserRolesUseCase: SetUserRolesUseCase,
   ) {}
 
-  async create(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
-    return this.createUserUseCase.execute(createUserDto);
+  async create(
+    createUserDto: CreateUserDto,
+    tenantId?: string,
+  ): Promise<StandardResponse<any>> {
+    return this.createUserUseCase.execute(createUserDto, tenantId);
   }
 
   async findAll(

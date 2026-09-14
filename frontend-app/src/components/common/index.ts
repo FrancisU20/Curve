@@ -11,7 +11,6 @@ export { S3Image } from './S3Image';
 export type { SnackBarType } from './CustomSnackBar';
 export {
   SkeletonBlock,
-  DashboardSkeleton,
   ClientsListSkeleton,
   PlansListSkeleton,
   ClassesListSkeleton,
