@@ -11,7 +11,7 @@ import {
   Index,
 } from 'typeorm';
 import { Tenant } from 'src/tenants/entities/tenant.entity';
-import { PlanStatus } from 'src/common/constants/status.enum';
+import { ActiveStatus } from 'src/common/constants/status.enum';
 import { PlanTypeAllocation } from './plan-type-allocation.entity';
 
 @Index('UQ_plans_tenant_name', ['tenant', 'name'], {
@@ -64,9 +64,9 @@ export class Plan {
     type: 'char',
     length: 1,
     comment: 'A (Active), I (Inactive)',
-    default: PlanStatus.ACTIVE,
+    default: ActiveStatus.ACTIVE,
   })
-  status: PlanStatus;
+  status: ActiveStatus;
 
   // Cupos por tipo de ejercicio; reemplaza el classesCount único de antes.
   // 1 fila = plan de un solo tipo, 2+ filas = plan mix.

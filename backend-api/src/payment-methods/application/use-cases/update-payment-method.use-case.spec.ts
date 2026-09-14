@@ -2,14 +2,14 @@ import { UpdatePaymentMethodUseCase } from './update-payment-method.use-case';
 import { PaymentMethodRepositoryPort } from '../../domain/ports/payment-method.repository.port';
 import { PaymentMethod } from '../../entities/payment-method.entity';
 import {
-  PaymentMethodStatus,
+  ActiveStatus,
   PaymentMethodType,
 } from 'src/common/constants/status.enum';
 
 const EXISTING: PaymentMethod = {
   id: 'pm-1',
   typeCode: PaymentMethodType.TRANSFER,
-  status: PaymentMethodStatus.ACTIVE,
+  status: ActiveStatus.ACTIVE,
   bankDetails: {
     id: 'bd-1',
     bankName: 'Produbanco',
@@ -60,7 +60,7 @@ describe('UpdatePaymentMethodUseCase — merge de bankDetails', () => {
     const { useCase, repository } = buildUseCase();
 
     await useCase.execute('pm-1', {
-      status: PaymentMethodStatus.INACTIVE,
+      status: ActiveStatus.INACTIVE,
     } as any);
 
     const [, changes] = (repository.update as jest.Mock).mock.calls[0];

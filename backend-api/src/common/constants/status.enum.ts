@@ -15,7 +15,10 @@ export enum UserStatus {
   INACTIVE = 'I',
 }
 
-export enum PaymentMethodStatus {
+// Compartido entre plans y payment_methods: ambos son catálogos simples
+// con el mismo ciclo de vida (activo/inactivo, sin estados intermedios) —
+// antes eran dos enums de TypeScript idénticos.
+export enum ActiveStatus {
   ACTIVE = 'A',
   INACTIVE = 'I',
 }
@@ -24,11 +27,6 @@ export enum PaymentMethodType {
   TRANSFER = 'TRANSFER',
   CARD = 'CARD',
   CASH = 'CASH',
-}
-
-export enum PlanStatus {
-  ACTIVE = 'A',
-  INACTIVE = 'I',
 }
 
 export enum UserPlanOrigin {

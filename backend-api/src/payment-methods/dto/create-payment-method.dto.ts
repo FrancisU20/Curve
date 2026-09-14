@@ -8,7 +8,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
-  PaymentMethodStatus,
+  ActiveStatus,
   PaymentMethodType,
 } from 'src/common/constants/status.enum';
 
@@ -51,8 +51,8 @@ export class CreatePaymentMethodDto {
   bankDetails?: BankDetailsDto;
 
   @IsNotEmpty()
-  @IsEnum(PaymentMethodStatus, {
+  @IsEnum(ActiveStatus, {
     message: 'El estado debe ser: A o I.',
   })
-  status: PaymentMethodStatus;
+  status: ActiveStatus;
 }

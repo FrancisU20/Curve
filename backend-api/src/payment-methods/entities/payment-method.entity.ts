@@ -10,7 +10,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import {
-  PaymentMethodStatus,
+  ActiveStatus,
   PaymentMethodType,
 } from 'src/common/constants/status.enum';
 import { Tenant } from 'src/tenants/entities/tenant.entity';
@@ -54,10 +54,10 @@ export class PaymentMethod {
 
   @Column({
     type: 'enum',
-    enum: PaymentMethodStatus,
+    enum: ActiveStatus,
     name: 'status',
   })
-  status: PaymentMethodStatus;
+  status: ActiveStatus;
 
   @DeleteDateColumn({ name: 'deleted_at' })
   deletedAt: Date | null;
