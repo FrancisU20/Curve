@@ -13,3 +13,4 @@ export { ResetUserPasswordUseCase } from './reset-user-password.use-case';
 export { SyncUserCognitoUseCase } from './sync-user-cognito.use-case';
 export { FindPublicMemberUseCase } from './find-public-member.use-case';
 export { RefreshTokenUseCase } from './refresh-token.use-case';
+export { SetUserRolesUseCase } from './set-user-roles.use-case';

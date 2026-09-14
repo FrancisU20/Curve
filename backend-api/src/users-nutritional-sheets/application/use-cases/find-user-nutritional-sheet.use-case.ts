@@ -22,10 +22,11 @@ export class FindUserNutritionalSheetUseCase {
 
   async execute(
     userId: string,
+    tenantId: string,
   ): Promise<StandardResponse<UserNutritionalSheet>> {
     try {
       const userNutritionalSheet =
-        await this.repository.findLatestByUserId(userId);
+        await this.repository.findLatestByUserAndTenant(userId, tenantId);
       if (!userNutritionalSheet) {
         throw new NotFoundException(
           '¡No se encontró la ficha nutricional del cliente! 😱',

@@ -7,8 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { HttpStatus } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { AppLogger } from 'src/common/logging/app-logger';
-import { toLocalEcuador } from 'src/common/helpers/phone.helper';
+import { toLocalPhone } from 'src/common/helpers/phone.helper';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { handleUniqueConstraintError } from 'src/common/helpers/error-handler/error-handler';
 import { CognitoService } from 'src/cognito/cognito.service';
@@ -32,12 +34,62 @@ export class CreateUserUseCase {
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
-  async execute(createUserDto: CreateUserDto): Promise<StandardResponse<any>> {
+  // El registro público nunca deja elegir rol — el catálogo `roles` fija
+  // 'client' como el único posible acá. Sin esta fila en user_tenant_roles
+  // (fuente real de autorización, ver TenantContextService) el login deja
+  // roles=[] y el guard de rutas del cliente manda a /unauthorized aunque
+  // Cognito haya autenticado bien — bug real detectado 2026-09-14: el alta
+  // nunca escribía esta tabla tras la migración a roles por tenant.
+  private async assignClientRole(
+    userId: string,
+    tenantId?: string,
+  ): Promise<void> {
+    if (!tenantId) return;
+    try {
+      const existing = await this.dataSource.query(
+        `SELECT 1 FROM user_tenant_roles
+         WHERE user_id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+        [userId, tenantId],
+      );
+      if (existing.length) return;
+
+      const role: { id: string }[] = await this.dataSource.query(
+        `SELECT id FROM roles WHERE code = 'client' AND deleted_at IS NULL LIMIT 1`,
+      );
+      if (!role.length) {
+        AppLogger.error(
+          'No se encontró el rol "client" en el catálogo de roles',
+          undefined,
+          { userId, tenantId },
+        );
+        return;
+      }
+
+      await this.dataSource.query(
+        `INSERT INTO user_tenant_roles (user_id, tenant_id, role_id) VALUES ($1, $2, $3)`,
+        [userId, tenantId, role[0].id],
+      );
+    } catch (error) {
+      // No se aborta el registro por esto — Cognito y el usuario en BD ya
+      // quedaron creados; un admin puede asignar el rol manualmente
+      // (admin/clientes) como respaldo si esto llegara a fallar.
+      AppLogger.error('Error asignando rol "client" al registrar', error, {
+        userId,
+        tenantId,
+      });
+    }
+  }
+
+  async execute(
+    createUserDto: CreateUserDto,
+    tenantId?: string,
+  ): Promise<StandardResponse<any>> {
     const plainPassword = createUserDto.password;
     const otpEnabled = isOtpEnabled();
-    createUserDto.phone = toLocalEcuador(createUserDto.phone);
+    createUserDto.phone = toLocalPhone(createUserDto.phone);
     createUserDto.email = createUserDto.email.trim().toLowerCase();
 
     // ── Check if user already exists but is unconfirmed in Cognito ─────────
@@ -73,9 +125,8 @@ export class CreateUserUseCase {
         existingUser.birthdate = createUserDto.birthdate;
         existingUser.gender = createUserDto.gender;
         existingUser.photo = createUserDto.photo ?? existingUser.photo;
-        existingUser.smsOtp = null;
-        existingUser.smsOtpExpiresAt = null;
         const savedUser = await this.userRepository.save(existingUser);
+        await this.userRepository.clearOtpChallenge(savedUser.id);
 
         try {
           await this.cognito.adminDeleteUser(savedUser.email);
@@ -83,7 +134,7 @@ export class CreateUserUseCase {
             await this.cognito.signUp(
               savedUser.email,
               plainPassword,
-              savedUser.role,
+              'client',
               savedUser.dniNumber,
               savedUser.phone,
             );
@@ -91,7 +142,7 @@ export class CreateUserUseCase {
             await this.cognito.adminCreateConfirmedUser(
               savedUser.email,
               plainPassword,
-              savedUser.role,
+              'client',
               savedUser.dniNumber,
               savedUser.phone,
             );
@@ -104,6 +155,8 @@ export class CreateUserUseCase {
               : 'No se pudo activar la cuenta en el sistema de autenticación. Por favor, intenta de nuevo.',
           );
         }
+
+        await this.assignClientRole(savedUser.id, tenantId);
 
         return new StandardResponse(
           true,
@@ -140,12 +193,15 @@ export class CreateUserUseCase {
     }
 
     // ── Register in Cognito — failure rolls back the DB user ─────────────────
+    // El registro público nunca permite elegir rol (CreateUserDto no lo
+    // expone); el rol real de la clienta vive en user_tenant_roles, no en
+    // Cognito, así que este atributo siempre es 'client' en este flujo.
     try {
       if (otpEnabled) {
         await this.cognito.signUp(
           savedUser.email,
           plainPassword,
-          savedUser.role,
+          'client',
           savedUser.dniNumber,
           savedUser.phone,
         );
@@ -153,7 +209,7 @@ export class CreateUserUseCase {
         await this.cognito.adminCreateConfirmedUser(
           savedUser.email,
           plainPassword,
-          savedUser.role,
+          'client',
           savedUser.dniNumber,
           savedUser.phone,
         );
@@ -171,6 +227,8 @@ export class CreateUserUseCase {
           : 'No se pudo activar la cuenta en el sistema de autenticación. Por favor, intenta de nuevo.',
       );
     }
+
+    await this.assignClientRole(savedUser.id, tenantId);
 
     return new StandardResponse(
       true,

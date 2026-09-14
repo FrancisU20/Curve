@@ -1,0 +1,152 @@
+= Flujo de cliente: sucursales, agendamiento y reservas
+:toc:
+
+== Alcance y evidencia
+
+Revisión del 2026-09-14 sobre el frontend local y el código backend del repositorio.
+La navegación web se contrastó con la API de desarrollo. No se ejecutaron reservas,
+cancelaciones ni compras. Los cambios de sucursal se probaron en la interfaz con la
+escritura del perfil interceptada; su persistencia se verificó por código, no mediante
+una modificación real de la cuenta. No se verificó ejecución nativa ni concurrencia
+contra la base de datos. No se afirma paridad con producción.
+
+Fuentes principales: `frontend-app/src/stores/branch.store.ts`,
+`src/components/common/BranchTypeSwitcher.tsx`, `src/theme/ThemeContext.tsx`,
+`app/(client)/dashboard/index.tsx`, `app/(client)/class/index.tsx`,
+`app/(client)/user-class/index.tsx`, `src/services/middleware.ts` y los casos de uso de
+`backend-api/src/users-classes/`.
+
+== Selección de sucursal y chips
+
+Dashboard y agendamiento comparten `BranchTypeSwitcher`, en variantes expandida y
+compacta. El catálogo viene de `GET /branches/for-client`. La selección global vive en
+Zustand: sucursal, color de sucursal, tipo y color de tipo.
+
+La inicialización prefiere `user.activeBranchId` si sigue en el catálogo; de lo contrario,
+la primera sucursal con disponibilidad, o la primera del catálogo. Cambiar sucursal
+reinicia el tipo. Con un único tipo, el identificador seleccionado queda en `null`, se
+muestra un chip fijo y se conserva su color para el tema. Con varios tipos, elige uno
+con disponibilidad o el primero. El tipo elegido solo vive en memoria; la sucursal se
+intenta guardar en el perfil con PATCH, sin mostrar errores de persistencia.
+
+Los tipos no cubiertos por un plan activo específico muestran bloqueo; tocarlos informa
+que se requiere otro plan. Un consumo con `exerciseType=null` es un cupo compartido y
+permite cualquier tipo. La elección automática de tipo no considera cobertura ni
+créditos restantes. El chip fijo de una sucursal con un solo tipo no muestra el mismo
+bloqueo visual, aunque el filtro de clases y el backend siguen validando cobertura.
+
+En desarrollo se observaron Galo Plaza/Tradicional y Triana/Aqua Pilates, ambas con un
+único tipo. Galo Plaza tiene color de sucursal nulo; su tipo sí tiene color café. Triana
+y Aqua tienen colores azules distintos. Esto explica que no todos los acentos coincidan.
+
+== Colores
+
+`ThemeProvider` deriva una paleta HSL; no copia literalmente el color configurado.
+Dashboard utiliza la sucursal; agendamiento y reservas prefieren el tipo. Los encabezados
+usan `useHeaderTheme`, basado en sucursal. `ScreenHeader.accentOverride` permite que el
+encabezado de reservas siga su filtro local.
+
+El filtro local no cambia el contexto de tema del resto de componentes: se comprobó
+que, con Aqua global y Galo Plaza filtrada en reservas, el encabezado es café y las
+pestañas permanecen azules. El chip de Galo Plaza también toma el azul del tema por tener
+color nulo, mientras el encabezado usa el fallback estático café.
+
+== Entrada y agendamiento
+
+El layout exige sesión y rol `client`, `promoter` o `tester`. `guardClassAccess` consulta
+un plan `A` y la existencia de ficha nutricional; no valida que todos sus campos estén
+completos. Sin plan redirige al dashboard; sin ficha redirige al formulario.
+
+Las clases se consultan por tenant y se filtran en cliente por cobertura, sucursal y
+tipo. La fecha seleccionada se conserva al cambiar sucursal. La tira semanal muestra
+lunes a sábado; el calendario permite otras fechas. Solo se presentan horarios cuyo
+inicio esté a más de dos horas del reloj local del dispositivo. La API limita la
+consulta de clases aproximadamente a los siguientes 30 días.
+
+El indicador del día cuenta horarios con cupo, no plazas totales. Un horario lleno no
+ofrece Agendar. Los horarios no se cruzan con las reservas del usuario para marcar
+«ya reservado»; el backend rechaza la duplicidad al confirmar.
+
+Agendar abre un modal con tipo, fecha y hora; confirmar envía `POST /users-classes`.
+El modal no identifica la sucursal. El éxito invalida clases y reservas y ofrece ir a
+Clases Agendadas. La transacción backend bloquea clase y plan, comprueba cupo y consumo,
+rechaza duplicados activos y registra el plan financiador. Consume una fila específica
+o la fila compartida. El plan pasa a `C` cuando todos sus créditos se agotan.
+
+== Próximas, historial y cancelación
+
+Reservas consulta por usuario y vuelve a consultar al enfocar la pantalla. Próximas
+incluye estado `A` con inicio mayor o igual al momento actual. Historial incluye los
+otros estados y las reservas `A` cuyo inicio pasó. No equivale a asistencia comprobada.
+
+El filtro inicial es Todas. Sus opciones se derivan del conjunto de reservas recibido,
+no del catálogo ni exclusivamente de la pestaña actual. Solo aparece con más de una
+sucursal. El filtro se conserva entre pestañas y no cambia la sucursal global de
+agendamiento. Por ello puede existir una opción válida que muestre un historial vacío.
+
+La API aplica por defecto un límite inferior de 30 días, sin paginación de historial
+anterior en esta pantalla. Ambas pestañas mantienen el orden ascendente por fecha/hora
+del backend. Cada cancelación es una reserva independiente: volver a reservar y cancelar
+el mismo horario puede producir varias tarjetas parecidas sin ser una duplicación de UI.
+
+Cancelar abre confirmación; solo al aceptarla envía PATCH con estado `X`. El botón se
+ofrece a cualquier reserva `A`, incluso si ya está en Historial. Backend libera la plaza
+y devuelve crédito al plan financiador cuando puede identificarlo; puede reabrir `C`
+a `A`. Invalida reservas, clases y planes. El proceso de expiración completa reservas
+al terminar el horario, utilizando la zona horaria del tenant.
+
+== Hallazgos y riesgos pendientes
+
+[cols="1,3,3",options="header"]
+|===
+|Prioridad |Hallazgo |Evidencia e impacto
+|Alta |Ventana de dos horas solo en frontend
+|`CreateUsersClassUseCase` no comprueba inicio de clase ni la ventana. Tampoco compara
+la fecha de la clase con `plan_end`. La restricción visual no es un contrato del servidor.
+|Alta |Cancelación concurrente sin bloqueo de la clase antes de leer el cupo
+|`UpdateUsersClassUseCase` calcula `availableClasses + 1` desde una lectura sin lock de
+clase. Cancelaciones diferentes pueden sobrescribir el incremento. Riesgo identificado
+por código, no reproducido mediante escrituras.
+|Alta |Estado global de sucursal no se reinicia al salir
+|`auth.store.logout` no reinicia `branch.store`; `initFromUser` retorna si ya está
+inicializado y no distingue usuario. Otra sesión en la misma app puede heredar selección.
+|Media |Colores mezclados al filtrar reservas
+|Comprobado en navegador; el filtro solo sobreescribe el encabezado, y los colores nulos
+usan fallbacks distintos en encabezado y chips.
+|Media |Reserva no invalida planes
+|El éxito invalida `classes` y `userClasses`, pero no `userPlans` ni `branchSummary`.
+Dashboard vuelve a consultar al enfocar, lo que mitiga el saldo allí; el resto puede
+conservar cobertura y disponibilidad anteriores.
+|Media |Historial parcial presentado sin límite visible
+|`FindAllUsersClassesUseCase` aplica 30 días por defecto; el servicio frontend no envía
+`startAt`. No es un historial completo.
+|Media |Reservas empezadas siguen siendo cancelables mientras estén en A
+|Historial se calcula con inicio; expiración usa fin. UI y backend no aplican corte
+horario para cancelar. Requiere decisión externa sobre la política deseada; el
+comportamiento actual está verificado por código.
+|Media |Errores de carga indistinguibles de vacío o espera
+|Clases/reservas no presentan una rama `isError`; `guardClassAccess` devuelve false
+sin redirección en ciertos fallos y deja el skeleton. La consulta nutricional convierte
+errores en ausencia de ficha.
+|Media |Calendario y disponibilidad no usan un criterio único
+|El resumen de sucursales compara fecha y cupo sin hora ni horizonte de 30 días. El
+frontend exige dos horas. Los puntos del calendario se sobrescriben por cada clase del
+día, de modo que el último horario puede determinar el color aunque otros tengan cupo.
+|Media |Fechas dependientes del dispositivo
+|`TODAY` y `WEEK_DAYS` se fijan al cargar el módulo; no hay reloj que renueve clasificación
+al pasar medianoche o comenzar una clase. La UI usa zona local, el job usa la del tenant.
+|Baja |Chips similares con implementación independiente
+|`FilterChip` en reservas no reutiliza `BranchTypeSwitcher`; difieren tamaño y peso de
+texto. Comparten estilo conceptual, pero no un componente de chip único.
+|===
+
+La política de cancelación, reserva fuera de vigencia y necesidad de historial completo
+requieren decisión externa. No se modificaron reglas funcionales durante esta revisión.
+
+== Límites documentales
+
+Esta revisión focalizada no homologa el repositorio completo. El router aún declara
+estándar 1.0 y utiliza `context/`; existen descripciones anteriores de autorización,
+persistencia y consumo en otros módulos que no representan las ampliaciones actuales.
+Este módulo registra la evidencia del flujo cliente revisado; la homologación integral
+al estándar 1.1 sigue pendiente y no debe inferirse de la existencia de este documento.

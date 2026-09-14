@@ -10,27 +10,81 @@ objetos.
 |Entidad/tabla |Clave y relaciones |Campos de negocio |Operaciones/transaction |Fuente
 
 |`User` / `users`
-|UUID; cédula, teléfono y email únicos
-|Identidad, rol, estado, foto, OTP/expiración
-|CRUD hard delete; registro compensa BD si falla Cognito nuevo
+|UUID; cédula, teléfono y email únicos (parciales, `WHERE deleted_at IS NULL`)
+|Identidad, rol, estado, foto
+|CRUD con borrado lógico; registro compensa BD si falla Cognito nuevo
 |`users/entities/user.entity.ts`, `users/infrastructure/persistence/`
 
+|`UserOtpChallenge` / `user_otp_challenges`
+|UUID; FK User CASCADE; `user_id` único (a lo sumo un desafío vigente)
+|Código OTP hasheado (argon2) y su vencimiento
+|Upsert al enviar código; delete al confirmar o expirar
+|`users/entities/user-otp-challenge.entity.ts`, `users/infrastructure/persistence/user.typeorm-repository.ts`
+
+|`Tenant` / `tenants`
+|UUID; `code` único
+|Negocio/marca: nombre, color, país, timezone
+|CRUD con borrado lógico; borrar cascadea a branches/exercise_types (y lo que cuelga de ellos), no a plans/payment_methods/users_plans
+|`tenants/entities/tenant.entity.ts`, `tenants/infrastructure/persistence/`
+
+|`Role` / `roles`
+|UUID; `code` único, catálogo (no enum)
+|Nombre del rol
+|CRUD con borrado lógico
+|`auth/entities/role.entity.ts`
+
+|`UserTenantRole` / `user_tenant_roles`
+|UUID; FK User/Tenant/Role CASCADE; único (user, tenant, role) parcial
+|Sin campos propios — la relación misma es el dato
+|Insert = otorgar rol; soft-delete = revocar (permite reasignar el mismo rol después)
+|`auth/entities/user-tenant-role.entity.ts`
+
+|`Branch` / `branches`
+|UUID; FK Tenant CASCADE; único (tenant, name) parcial
+|Nombre, color
+|CRUD con borrado lógico; borrar cascadea a branch_exercise_types/schedules/classes
+|`branches/entities/branch.entity.ts`, `branches/infrastructure/persistence/`
+
+|`ExerciseType` / `exercise_types`
+|UUID; FK Tenant CASCADE; único (tenant, code) parcial
+|Código, nombre, color
+|CRUD con borrado lógico; borrar cascadea a branch_exercise_types/schedules/classes
+|`exercise-types/entities/exercise-type.entity.ts`, `exercise-types/infrastructure/persistence/`
+
+|`BranchExerciseType` / `branch_exercise_types`
+|UUID; FK Branch/ExerciseType CASCADE; único (branch, exerciseType) incondicional
+|`isActive` — toggle independiente del borrado lógico
+|CRUD; deshabilitar en sucursal = `isActive=false`, no borra la fila
+|`branches/entities/branch-exercise-type.entity.ts`
+
 |`Plan` / `plans`
-|UUID
-|Nombre, descripción, precios, clases, vigencia
+|UUID; FK Tenant CASCADE; único (tenant, name) parcial
+|Nombre, descripción, precios, moneda, vigencia, estado
 |CRUD
 |`plans/entities/plan.entity.ts`, `plans/infrastructure/persistence/`
 
+|`PlanTypeAllocation` / `plan_type_allocations`
+|UUID; FK Plan/ExerciseType CASCADE; único (plan, exerciseType)
+|Cupo de clases de ese tipo — 1 fila = plan de un solo tipo, 2+ = mix
+|CRUD en cascada con Plan
+|`plans/entities/plan-type-allocation.entity.ts`
+
 |`UsersPlan` / `users_plans`
-|UUID; FK User/Plan CASCADE; índice único parcial para status `A`
-|Inicio/fin, consumo, estado, comprobante
+|UUID; FK User/Plan/Tenant CASCADE; índice único parcial para status `A` por (user, tenant)
+|Inicio/fin, estado, origen (pagado/regalado), comprobante
 |CRUD; cada fila es venta total en `created_at`; `A+C` confirmada, `I` por confirmar; locks dentro de reserva/cancelación; expiración SQL
 |`users-plans/entities/users-plan.entity.ts`, `users-plans/infrastructure/persistence/`
 
+|`UsersPlanTypeConsumption` / `users_plan_type_consumption`
+|UUID; FK UsersPlan/ExerciseType CASCADE; único (usersPlan, exerciseType)
+|Cupo asignado (foto fija al comprar) y clases consumidas por tipo
+|Creado junto con UsersPlan; incrementado/decrementado en reserva/cancelación
+|`users-plans/entities/users-plan-type-consumption.entity.ts`
+
 |`Schedule` / `schedules`
-|UUID
+|UUID; FK compuesta (branch, exerciseType) → branch_exercise_types
 |Categoría de día, inicio, fin
-|CRUD
+|CRUD con borrado lógico; borrar cascadea a classes
 |`schedules/entities/schedule.entity.ts`, `schedules/infrastructure/persistence/`
 
 |`Class` / `classes`
@@ -40,45 +94,50 @@ objetos.
 |`classes/entities/class.entity.ts`, `classes/infrastructure/persistence/`
 
 |`UserClass` / `users_classes`
-|UUID; FK User/Class CASCADE
-|Estado de reserva; asistencia exacta, fecha/actor de marcado y fecha de cancelación
-|CRUD; create/update transaccional; expiración SQL; marcado admin de asistencia
+|UUID; FK User/Class CASCADE; FK UsersPlan SET NULL
+|Estado de reserva y fecha de cancelación
+|CRUD; create/update transaccional; expiración SQL
 |`users-classes/entities/users-class.entity.ts`, `users-classes/infrastructure/persistence/`
 
+|`ClassAttendance` / `class_attendances`
+|UUID; FK UserClass CASCADE único (a lo sumo una fila = asistencia marcada); FK User (marcador) SET NULL
+|Estado (ATTENDED/NO_SHOW), fecha y quién marcó
+|Insert/update (upsert) al marcar; delete al desmarcar — ausencia de fila = sin marcar
+|`users-classes/entities/class-attendance.entity.ts`, `admin-statistics/attendance.service.ts`
+
 |`UserNutritionalSheet` / `users_nutritional_sheets`
-|UUID; FK User CASCADE
-|JSON serializado como `text`
+|UUID; FK User/Tenant CASCADE
+|`jsonb` de forma libre (personalInformation/eatingHabits/diseasesInformation/anthropometricData) — ficha punto-en-el-tiempo
 |CRUD; lectura latest por userId
 |`users-nutritional-sheets/entities/users-nutritional-sheet.entity.ts`, repositorio
 
 |`PaymentMethod` / `payment_methods`
-|UUID
-|Tipo enum y estado
+|UUID; FK Tenant CASCADE
+|Código de tipo (`TRANSFER`/`CARD`/`CASH`) y estado
 |CRUD
 |`payment-methods/entities/payment-method.entity.ts`, repositorio
 
-|`FileAsset` / `file_asset`
-|UUID
+|`PaymentMethodBankDetails` / `payment_method_bank_details`
+|UUID; FK PaymentMethod CASCADE único (1:1, solo aplica a `TRANSFER`)
+|Banco, cuenta, titular, RUC, instrucciones
+|CRUD en cascada con PaymentMethod
+|`payment-methods/entities/payment-method-bank-details.entity.ts`
+
+|`FileAsset` / `file_assets`
+|UUID; FK Tenant CASCADE
 |URI `s3://...`
 |Insert antes de upload; delete compensatorio si falla S3
 |`file-asset/entities/file-asset.entity.ts`, repositorio
 
-|Historial de venta / `membership_sales`
-|`bigserial`; `user_plan_id` único; ids de negocio sin FK deliberadamente
-|Snapshots auxiliares de plan/precio, importes, moneda, estado y fechas
-|Backfill idempotente y captura por trigger de `users_plans`; no alimenta las métricas comerciales vigentes
-|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`, `1788282500000-UseUsersPlansAsSalesSource.ts`
-
-|Evento de plan / `users_plan_events`
-|`bigserial`; ids de plan de usuario, usuario y plan sin FK deliberadamente
-|Tipo, transición de estado, fecha, actor y metadata JSONB
-|Append por backfill/trigger; lectura analítica
-|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`
 |===
 
-Las dos tablas analíticas omiten FK para que una eliminación hard delete de las tablas
-operativas no borre el historial. Los identificadores siguen permitiendo correlación,
-pero ya no garantizan integridad referencial hacia filas vigentes.
+`membership_sales` y `users_plan_events` (histórico de ventas y eventos de plan,
+creadas por `1788236859982-CreateAdminStatisticsHistory.ts`) dejaron de recibir
+escritura al retirarse su trigger (`1788401000000-RetireUsersPlanAnalyticsTrigger.ts`)
+y las estadísticas comerciales ya leen directo de `users_plans`. Confirmado que ningún
+código las consulta más. Se exportó su contenido completo a
+`docs/archive/legacy-analytics-2026-09/` y se eliminaron las tablas en
+`1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps.ts`.
 
 == Almacenamiento de objetos
 
@@ -95,6 +154,10 @@ producción y solo puede activarse fuera de producción con `DB_SYNCHRONIZE=true
 historial/trigger/índices y amplía `users_classes`;
 `UseUsersPlansAsSalesSource1788282500000` elimina `is_historical_estimate`, alinea el
 trigger y agrega el índice comercial sobre `users_plans.created_at`. Estas migraciones
-asumen que las nueve tablas operativas ya existen; al no haber una migración baseline
-anterior, el repositorio todavía no puede reconstruir desde cero el esquema productivo
-completo.
+asumen que las tablas operativas originales (`users`, `plans`, `users_plans`,
+`schedules`, `classes`, `users_classes`, `file_assets`, `payment_methods`,
+`users_nutritional_sheets`) ya existen; nacieron por `synchronize` antes de que hubiera
+migraciones versionadas, así que ninguna migración las crea desde cero. Como referencia
+de ese estado (no como sustituto de las migraciones) existe
+`docs/matrices/baseline-esquema-pre-migraciones.adoc`, generado por introspección
+directa de dev.

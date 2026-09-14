@@ -34,7 +34,7 @@ export class AdminStatisticsService {
     return resolveStatisticsPeriod(query);
   }
 
-  async overview(query: StatisticsQueryDto) {
+  async overview(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const [
       sales,
@@ -46,14 +46,14 @@ export class AdminStatisticsService {
       clientRanking,
       series,
     ] = await Promise.all([
-      this.sales.buildSalesSummary(period),
-      this.memberships.buildMembershipsSummary(period),
-      this.classes.buildClassesSummary(period),
-      this.clients.buildClientsSummary(period),
-      this.sales.buildSalesByPlan(period),
-      this.classes.buildClassesRanking(period, 5),
-      this.clients.buildClientsRanking(period, 5),
-      this.sales.buildSalesTimeseries(period),
+      this.sales.buildSalesSummary(period, tenantId),
+      this.memberships.buildMembershipsSummary(period, tenantId),
+      this.classes.buildClassesSummary(period, tenantId),
+      this.clients.buildClientsSummary(period, tenantId),
+      this.sales.buildSalesByPlan(period, tenantId),
+      this.classes.buildClassesRanking(period, tenantId, undefined, 5),
+      this.clients.buildClientsRanking(period, tenantId, 5),
+      this.sales.buildSalesTimeseries(period, tenantId),
     ]);
 
     return this.response('Resumen estadístico administrativo.', {
@@ -69,95 +69,100 @@ export class AdminStatisticsService {
       dataQuality: {
         level: 'exact',
         definition:
-          'Los totales incluyen todas las contrataciones del periodo. Las confirmadas incluyen estados A y C; I permanece por confirmar. El ingreso usa el precio del plan asociado.',
+          'Los totales incluyen todas las contrataciones del periodo, excluyendo planes regalados (origin distinto de PAID). Las confirmadas incluyen estados A y C; I permanece por confirmar. El ingreso usa el precio del plan asociado.',
       },
     });
   }
 
-  salesSummary(query: StatisticsQueryDto) {
-    return this.sales.salesSummary(query);
+  salesSummary(query: StatisticsQueryDto, tenantId: string) {
+    return this.sales.salesSummary(query, tenantId);
   }
 
-  salesTimeseries(query: StatisticsQueryDto) {
-    return this.sales.salesTimeseries(query);
+  salesTimeseries(query: StatisticsQueryDto, tenantId: string) {
+    return this.sales.salesTimeseries(query, tenantId);
   }
 
-  salesByPlan(query: StatisticsQueryDto) {
-    return this.sales.salesByPlan(query);
+  salesByPlan(query: StatisticsQueryDto, tenantId: string) {
+    return this.sales.salesByPlan(query, tenantId);
   }
 
-  membershipsSummary(query: StatisticsQueryDto) {
-    return this.memberships.membershipsSummary(query);
+  membershipsSummary(query: StatisticsQueryDto, tenantId: string) {
+    return this.memberships.membershipsSummary(query, tenantId);
   }
 
-  membershipsUtilization(query: StatisticsQueryDto) {
-    return this.memberships.membershipsUtilization(query);
+  membershipsUtilization(query: StatisticsQueryDto, tenantId: string) {
+    return this.memberships.membershipsUtilization(query, tenantId);
   }
 
-  membershipsRenewals(query: StatisticsQueryDto) {
-    return this.memberships.membershipsRenewals(query);
+  membershipsRenewals(query: StatisticsQueryDto, tenantId: string) {
+    return this.memberships.membershipsRenewals(query, tenantId);
   }
 
-  classesSummary(query: StatisticsQueryDto) {
-    return this.classes.classesSummary(query);
+  classesSummary(query: StatisticsQueryDto, tenantId: string) {
+    return this.classes.classesSummary(query, tenantId);
   }
 
-  classesTimeseries(query: StatisticsQueryDto) {
-    return this.classes.classesTimeseries(query);
+  classesTimeseries(query: StatisticsQueryDto, tenantId: string) {
+    return this.classes.classesTimeseries(query, tenantId);
   }
 
-  classesRanking(query: StatisticsQueryDto) {
-    return this.classes.classesRanking(query);
+  classesRanking(query: StatisticsQueryDto, tenantId: string) {
+    return this.classes.classesRanking(query, tenantId);
   }
 
-  classesOccupancy(query: StatisticsQueryDto) {
-    return this.classes.classesOccupancy(query);
+  classesOccupancy(query: StatisticsQueryDto, tenantId: string) {
+    return this.classes.classesOccupancy(query, tenantId);
   }
 
-  clientsSummary(query: StatisticsQueryDto) {
-    return this.clients.clientsSummary(query);
+  clientsSummary(query: StatisticsQueryDto, tenantId: string) {
+    return this.clients.clientsSummary(query, tenantId);
   }
 
-  clientsRanking(query: StatisticsQueryDto) {
-    return this.clients.clientsRanking(query);
+  clientsRanking(query: StatisticsQueryDto, tenantId: string) {
+    return this.clients.clientsRanking(query, tenantId);
   }
 
-  clientsRetention(query: StatisticsQueryDto) {
-    return this.clients.clientsRetention(query);
+  clientsRetention(query: StatisticsQueryDto, tenantId: string) {
+    return this.clients.clientsRetention(query, tenantId);
   }
 
-  clientsCohorts(query: StatisticsQueryDto) {
-    return this.clients.clientsCohorts(query);
+  clientsCohorts(query: StatisticsQueryDto, tenantId: string) {
+    return this.clients.clientsCohorts(query, tenantId);
   }
 
-  clientsSegments(query: StatisticsQueryDto) {
-    return this.clients.clientsSegments(query);
+  clientsSegments(query: StatisticsQueryDto, tenantId: string) {
+    return this.clients.clientsSegments(query, tenantId);
   }
 
-  operationsAlerts(query: StatisticsQueryDto) {
-    return this.operations.operationsAlerts(query);
+  operationsAlerts(query: StatisticsQueryDto, tenantId: string) {
+    return this.operations.operationsAlerts(query, tenantId);
   }
 
-  dataQuality(query: StatisticsQueryDto) {
-    return this.operations.dataQuality(query);
+  dataQuality(query: StatisticsQueryDto, tenantId: string) {
+    return this.operations.dataQuality(query, tenantId);
   }
 
-  options() {
-    return this.operations.options();
+  options(tenantId: string) {
+    return this.operations.options(tenantId);
   }
 
-  async export(query: StatisticsExportQueryDto) {
+  async export(query: StatisticsExportQueryDto, tenantId: string) {
     const period = this.period(query);
     let rows: StatisticsRow[] = [];
     if (
       query.domain === StatisticsExportDomain.SALES ||
       query.domain === StatisticsExportDomain.PLANS
     ) {
-      rows = await this.sales.buildSalesByPlan(period);
+      rows = await this.sales.buildSalesByPlan(period, tenantId);
     } else if (query.domain === StatisticsExportDomain.CLASSES) {
-      rows = await this.classes.buildClassesRanking(period, 1000);
+      rows = await this.classes.buildClassesRanking(
+        period,
+        tenantId,
+        query.branchId,
+        1000,
+      );
     } else if (query.domain === StatisticsExportDomain.CLIENTS) {
-      rows = await this.clients.buildClientsRanking(period, 1000);
+      rows = await this.clients.buildClientsRanking(period, tenantId, 1000);
     }
 
     return this.response('Datos preparados para exportación.', {

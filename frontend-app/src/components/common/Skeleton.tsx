@@ -27,42 +27,8 @@ export function SkeletonBlock({ width = '100%', height = rh(16), radius = border
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius: radius, backgroundColor: colors.beige100 }, { opacity }, style]}
+      style={[{ width, height, borderRadius: radius, backgroundColor: colors.grey50 }, { opacity }, style]}
     />
-  );
-}
-
-// ─── Admin: Dashboard ─────────────────────────────────────────────────────────
-
-export function DashboardSkeleton() {
-  return (
-    <View style={sk.root}>
-      <View style={sk.metricsGrid}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={sk.metricCard}>
-            <SkeletonBlock width={rw(36)} height={rw(36)} radius={rw(18)} />
-            <SkeletonBlock width="60%" height={rh(28)} />
-            <SkeletonBlock width="80%" height={rh(12)} />
-          </View>
-        ))}
-      </View>
-      {[0, 1].map((w) => (
-        <View key={w} style={sk.widget}>
-          <SkeletonBlock width="50%" height={rh(18)} />
-          <View style={sk.divider} />
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={sk.row}>
-              <SkeletonBlock width={rw(38)} height={rw(38)} radius={rw(19)} />
-              <View style={{ flex: 1, gap: rh(6) }}>
-                <SkeletonBlock width="70%" height={rh(13)} />
-                <SkeletonBlock width="50%" height={rh(11)} />
-              </View>
-              <SkeletonBlock width={rw(48)} height={rh(26)} radius={borderRadius.full} />
-            </View>
-          ))}
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -236,7 +202,7 @@ export function UserClassListSkeleton() {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={sk.listRoot}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <View key={i} style={[sk.card, { borderLeftWidth: 4, borderLeftColor: colors.beige100 }]}>
+        <View key={i} style={[sk.card, { borderLeftWidth: 4, borderLeftColor: colors.grey50 }]}>
           <View style={sk.row}>
             <SkeletonBlock width={rw(48)} height={rw(48)} radius={rw(24)} />
             <View style={{ flex: 1, gap: rh(5) }}>
@@ -381,7 +347,7 @@ export function AttendeeListSkeleton() {
             style={[
               sk.row,
               { paddingVertical: rh(12), paddingHorizontal: rw(16) },
-              i < 5 && { borderBottomWidth: 1, borderBottomColor: colors.beige100 },
+              i < 5 && { borderBottomWidth: 1, borderBottomColor: colors.grey50 },
             ]}
           >
             <SkeletonBlock width={rw(40)} height={rw(40)} radius={rw(20)} />
@@ -435,7 +401,7 @@ const sk = StyleSheet.create({
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: rw(14), paddingRight: rw(14), padding: 0, overflow: 'hidden' },
 
   row:     { flexDirection: 'row', alignItems: 'center', gap: rw(12) },
-  divider: { height: 1, backgroundColor: colors.beige100 },
+  divider: { height: 1, backgroundColor: colors.grey50 },
 
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rw(10) },
   metricCard: {
@@ -443,7 +409,7 @@ const sk = StyleSheet.create({
     backgroundColor: colors.white,
     borderRadius: borderRadius.xl,
     padding: rw(16), gap: rh(8),
-    borderTopWidth: 3, borderTopColor: colors.beige100,
+    borderTopWidth: 3, borderTopColor: colors.grey50,
     elevation: 2, shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6,
   },
@@ -467,7 +433,7 @@ const sk = StyleSheet.create({
     paddingHorizontal: rw(16), paddingVertical: rh(18),
     alignItems: 'center', justifyContent: 'center',
     gap: rh(6), minWidth: rw(96),
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
   },
 
   planGridCard: {
@@ -491,7 +457,7 @@ const sk = StyleSheet.create({
 
   weekRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    borderBottomWidth: 1, borderBottomColor: colors.grey50,
     backgroundColor: colors.white,
   },
   weekItem: {
@@ -502,12 +468,12 @@ const sk = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
     paddingHorizontal: rw(20), paddingVertical: rh(16),
     backgroundColor: colors.white,
-    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    borderBottomWidth: 1, borderBottomColor: colors.grey50,
   },
   stepsRow: {
     flexDirection: 'row', justifyContent: 'space-around',
     paddingVertical: rh(16), paddingHorizontal: rw(16),
-    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    borderBottomWidth: 1, borderBottomColor: colors.grey50,
     backgroundColor: colors.white,
   },
   stepItem: { alignItems: 'center', gap: rh(6) },

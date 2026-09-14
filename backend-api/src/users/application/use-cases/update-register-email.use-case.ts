@@ -51,7 +51,7 @@ export class UpdateRegisterEmailUseCase {
         await this.cognito.signUp(
           newEmail,
           password,
-          user.role,
+          'client',
           user.dniNumber,
           user.phone,
         );

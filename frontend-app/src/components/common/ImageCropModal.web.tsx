@@ -168,8 +168,8 @@ export function ImageCropModal({
             disabled={confirming || !completedCrop?.width}
           >
             {confirming
-              ? <ActivityIndicator color={colors.beige200} size="small" />
-              : <CustomText color="beige200" weight="semibold">Listo</CustomText>}
+              ? <ActivityIndicator color={colors.white100} size="small" />
+              : <CustomText color="white100" weight="semibold">Listo</CustomText>}
           </TouchableOpacity>
         </View>
 

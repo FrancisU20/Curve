@@ -142,7 +142,7 @@ export default function RecoverPasswordPage() {
                 <Ionicons
                   name={selectedChannel === 'sms' ? 'phone-portrait-outline' : 'mail-outline'}
                   size={rw(32)}
-                  color={colors.brown200}
+                  color={colors.grey200}
                 />
               </View>
 
@@ -160,12 +160,12 @@ export default function RecoverPasswordPage() {
                     <Ionicons
                       name="mail-outline"
                       size={rw(18)}
-                      color={selectedChannel === 'email' ? colors.brown200 : colors.grey100}
+                      color={selectedChannel === 'email' ? colors.grey200 : colors.grey100}
                     />
                     <CustomText
                       size="sm"
                       weight={selectedChannel === 'email' ? 'semibold' : 'normal'}
-                      color={selectedChannel === 'email' ? 'brown200' : 'grey100'}
+                      color={selectedChannel === 'email' ? 'brand200' : 'grey100'}
                     >
                       Correo
                     </CustomText>
@@ -179,12 +179,12 @@ export default function RecoverPasswordPage() {
                     <Ionicons
                       name="phone-portrait-outline"
                       size={rw(18)}
-                      color={selectedChannel === 'sms' ? colors.brown200 : colors.grey100}
+                      color={selectedChannel === 'sms' ? colors.grey200 : colors.grey100}
                     />
                     <CustomText
                       size="sm"
                       weight={selectedChannel === 'sms' ? 'semibold' : 'normal'}
-                      color={selectedChannel === 'sms' ? 'brown200' : 'grey100'}
+                      color={selectedChannel === 'sms' ? 'brand200' : 'grey100'}
                     >
                       Celular
                     </CustomText>
@@ -226,7 +226,7 @@ export default function RecoverPasswordPage() {
                 <Ionicons
                   name={sentChannel === 'sms' ? 'phone-portrait-outline' : 'key-outline'}
                   size={rw(32)}
-                  color={colors.brown200}
+                  color={colors.grey200}
                 />
               </View>
 
@@ -236,15 +236,15 @@ export default function RecoverPasswordPage() {
 
               {sentChannel === 'sms' ? (
                 <View style={styles.notice}>
-                  <Ionicons name="phone-portrait-outline" size={rw(16)} color={colors.brown200} />
-                  <CustomText size="sm" color="brown200" style={styles.noticeText}>
+                  <Ionicons name="phone-portrait-outline" size={rw(16)} color={colors.grey200} />
+                  <CustomText size="sm" color="brand200" style={styles.noticeText}>
                     Código enviado al celular {maskedPhone}.
                   </CustomText>
                 </View>
               ) : (
                 <CustomText size="sm" color="grey100" align="center">
                   Ingresa el código enviado a{' '}
-                  <CustomText size="sm" weight="bold" color="brown200">{email}</CustomText>
+                  <CustomText size="sm" weight="bold" color="brand200">{email}</CustomText>
                   {' '}y crea tu nueva contraseña.
                 </CustomText>
               )}
@@ -282,7 +282,7 @@ export default function RecoverPasswordPage() {
               >
                 <CustomText size="sm" color="grey100" align="center">
                   ¿No recibiste el código?{' '}
-                  <CustomText size="sm" color="brown200" weight="semibold">
+                  <CustomText size="sm" color="brand200" weight="semibold">
                     {resending ? 'Enviando...' : 'Reenviar'}
                   </CustomText>
                 </CustomText>
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   center:  { flex: 1, gap: rh(16), alignItems: 'center', justifyContent: 'center', paddingTop: rh(32) },
   iconBadge: {
     width: rw(72), height: rw(72), borderRadius: rw(36),
-    backgroundColor: colors.brown200 + '12',
+    backgroundColor: colors.grey200 + '12',
     justifyContent: 'center', alignItems: 'center', alignSelf: 'center',
   },
   channelRow: {
@@ -322,17 +322,17 @@ const styles = StyleSheet.create({
     gap: rw(6),
     paddingVertical: rh(12),
     borderWidth: 1.5,
-    borderColor: colors.beige100,
+    borderColor: colors.grey50,
     borderRadius: borderRadius.md,
   },
   channelBtnActive: {
-    borderColor: colors.brown200,
-    backgroundColor: colors.brown200 + '10',
+    borderColor: colors.grey200,
+    backgroundColor: colors.grey200 + '10',
   },
-  btn:        { backgroundColor: colors.brown200, paddingVertical: rh(14), borderRadius: borderRadius.lg, alignItems: 'center' },
+  btn:        { backgroundColor: colors.grey200, paddingVertical: rh(14), borderRadius: borderRadius.lg, alignItems: 'center' },
   doneBtn:    { paddingHorizontal: rw(28), minWidth: rw(250) },
   btnDisabled:{ opacity: 0.6 },
   link:       { alignItems: 'center', paddingVertical: rh(4) },
-  notice:     { flexDirection: 'row', alignItems: 'center', gap: rw(6), backgroundColor: colors.brown200 + '12', borderRadius: 8, padding: rw(10) },
+  notice:     { flexDirection: 'row', alignItems: 'center', gap: rw(6), backgroundColor: colors.grey200 + '12', borderRadius: 8, padding: rw(10) },
   noticeText: { flex: 1, fontSize: 13 },
 });

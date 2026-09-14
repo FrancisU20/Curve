@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React, { useState } from 'react';
 import {
   View,
@@ -27,6 +28,8 @@ interface Props extends Omit<TextInputProps, 'style'> {
   error?: string;
   type?: FieldType;
   containerStyle?: ViewStyle;
+  inputContainerStyle?: ViewStyle;
+  leadingIcon?: React.ComponentProps<typeof Ionicons>['name'];
 }
 
 // Strip and format based on field type before bubbling up
@@ -50,11 +53,14 @@ export function CustomTextField({
   error,
   type = 'text',
   containerStyle,
+  inputContainerStyle,
+  leadingIcon,
   onChangeText,
   autoCapitalize,
   ...props
 }: Props) {
   const { fs } = useResponsive();
+  const theme = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const isPassword  = type === 'password';
   const isMultiline = type === 'multiline';
@@ -82,13 +88,15 @@ export function CustomTextField({
   return (
     <View style={[styles.container, containerStyle]}>
       {!!label && (
-        <CustomText size="sm" weight="medium" color="brown300" style={styles.label}>
+        <CustomText size="sm" weight="medium" color="brand300" style={styles.label}>
           {label}
         </CustomText>
       )}
-      <View style={[styles.inputRow, !!error ? styles.inputError : styles.inputNormal]}>
+      <View style={[styles.inputRow, { borderColor: theme.beige100 }, inputContainerStyle, !!error && styles.inputError]}>
+        {leadingIcon && <Ionicons name={leadingIcon} size={22} color={colors.grey100} style={styles.leadingIcon} />}
         <TextInput
           {...props}
+          accessibilityLabel={props.accessibilityLabel ?? label}
           onChangeText={handleChange}
           secureTextEntry={isPassword && !showPassword}
           keyboardType={keyboardType}
@@ -99,7 +107,7 @@ export function CustomTextField({
           placeholderTextColor={colors.grey100}
         />
         {isPassword && (
-          <TouchableOpacity onPress={() => setShowPassword((v) => !v)} style={styles.icon}>
+          <TouchableOpacity onPress={() => setShowPassword((v) => !v)} style={styles.icon} accessibilityRole="button" accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}>
             <Ionicons
               name={showPassword ? 'eye-off-outline' : 'eye-outline'}
               size={rw(20)}
@@ -129,7 +137,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     minHeight: rh(50),
   },
-  inputNormal: { borderColor: colors.beige100 },
   inputError:  { borderColor: colors.red300 },
   input: {
     flex: 1,
@@ -141,6 +148,7 @@ const styles = StyleSheet.create({
     height: rh(100),
     textAlignVertical: 'top',
   },
+  leadingIcon: { marginRight: rw(12) },
   icon: { padding: rw(4) },
   errorText: { marginTop: rh(2) },
 });

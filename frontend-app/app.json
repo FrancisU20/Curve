@@ -2,7 +2,7 @@
   "expo": {
     "name": "Curve Pilates Studio",
     "slug": "curve-pilates",
-    "version": "3.0.3",
+    "version": "4.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,10 +16,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.codelabs.app.curve",
-      "buildNumber": "18"
+      "buildNumber": "20"
     },
     "android": {
-      "versionCode": 18,
+      "versionCode": 20,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F7F7F1"
@@ -35,7 +35,16 @@
     "plugins": [
       "expo-router",
       "@react-native-community/datetimepicker",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 37,
+            "targetSdkVersion": 37
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

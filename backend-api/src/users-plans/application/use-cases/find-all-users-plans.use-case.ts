@@ -26,6 +26,7 @@ export class FindAllUsersPlansUseCase {
     startDate?: string,
     endDate?: string,
     userId?: string,
+    tenantId?: string,
   ): Promise<StandardResponse<UsersPlan[]>> {
     try {
       const filters: UsersPlanFilters = {};
@@ -40,6 +41,10 @@ export class FindAllUsersPlansUseCase {
 
       if (userId) {
         filters.userId = userId;
+      }
+
+      if (tenantId) {
+        filters.tenantId = tenantId;
       }
 
       if (startDate && isNaN(new Date(startDate).getTime())) {

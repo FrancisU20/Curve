@@ -33,12 +33,14 @@ export class UsersPlansService {
     startDate?: string,
     endDate?: string,
     userId?: string,
+    tenantId?: string,
   ): Promise<StandardResponse<UsersPlan[]>> {
     return this.findAllUsersPlansUseCase.execute(
       status,
       startDate,
       endDate,
       userId,
+      tenantId,
     );
   }
 

@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
 import {
-  View, ScrollView, StyleSheet, KeyboardAvoidingView,
-  Platform, TouchableOpacity, Image, ActivityIndicator,
+  View, StyleSheet, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { AuthScreen, authControlStyles } from '@/components/auth/AuthScreen';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
@@ -19,7 +17,7 @@ import { useRegisterStore } from '@/stores/register.store';
 import type { Gender } from '@/stores/register.store';
 import { userService } from '@/services/user.service';
 import { authService } from '@/services/auth.service';
-import { colors, borderRadius, rw, rh, useResponsive } from '@/theme';
+import { colors, borderRadius, rw, rh } from '@/theme';
 import { validatePassword } from '@/utils/validators';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -34,12 +32,8 @@ function toTitleCase(str: string): string {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TOTAL_STEPS      = 4;
-const CARD_W_PCT       = 0.90;
-const CARD_MAX_W       = 440;
-const CARD_PADDING     = rw(24);
 const SEGMENT_RADIUS   = 2;
 const AVATAR_SIZE      = rw(90);
-const GRADIENT_COLORS  = [colors.brown400, colors.brown300, colors.brown200, colors.beige200] as const;
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: 'M', label: 'Hombre'  },
@@ -59,7 +53,7 @@ function StepBar({ current }: { current: number }) {
           key={i}
           style={[
             styles.stepSegment,
-            { backgroundColor: i < current ? colors.brown200 : colors.beige100 },
+            { backgroundColor: i < current ? colors.grey200 : colors.grey50 },
           ]}
         />
       ))}
@@ -73,7 +67,7 @@ function StepTitle({ step }: { step: number }) {
       <CustomText size="xs" color="grey100">
         Paso {step} de {TOTAL_STEPS}
       </CustomText>
-      <CustomText size="sm" weight="semibold" color="brown300">
+      <CustomText size="sm" weight="semibold" color="brand300">
         {STEP_LABELS[step - 1]}
       </CustomText>
     </View>
@@ -109,7 +103,9 @@ function Step1({ onNext }: Step1Props) {
   return (
     <View style={styles.stepContent}>
       <CustomTextField
+        inputContainerStyle={authControlStyles.field}
         label="Correo electrónico"
+        leadingIcon="mail-outline"
         type="email"
         value={data.email ?? ''}
         onChangeText={(v) => updateData({ email: v })}
@@ -117,7 +113,9 @@ function Step1({ onNext }: Step1Props) {
         error={errors.email}
       />
       <CustomTextField
+        inputContainerStyle={authControlStyles.field}
         label="Contraseña"
+        leadingIcon="lock-closed-outline"
         type="password"
         value={data.password ?? ''}
         onChangeText={(v) => updateData({ password: v })}
@@ -125,14 +123,16 @@ function Step1({ onNext }: Step1Props) {
         error={errors.password}
       />
       <CustomTextField
+        inputContainerStyle={authControlStyles.field}
         label="Repite tu contraseña"
+        leadingIcon="lock-closed-outline"
         type="password"
         value={data.repeatPassword ?? ''}
         onChangeText={(v) => updateData({ repeatPassword: v })}
         placeholder="Igual que arriba"
         error={errors.repeat}
       />
-      <CustomButton label="Siguiente" onPress={() => { if (validate()) onNext(); }} />
+      <CustomButton style={authControlStyles.button} label="Siguiente" onPress={() => { if (validate()) onNext(); }} />
     </View>
   );
 }
@@ -167,6 +167,7 @@ function Step2({ onNext, onBack }: Step2Props) {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <CustomTextField
+            inputContainerStyle={authControlStyles.field}
             label="Nombre"
             value={data.name ?? ''}
             onChangeText={(v) => updateData({ name: toTitleCase(v) })}
@@ -177,6 +178,7 @@ function Step2({ onNext, onBack }: Step2Props) {
         </View>
         <View style={{ flex: 1 }}>
           <CustomTextField
+            inputContainerStyle={authControlStyles.field}
             label="Apellido"
             value={data.lastname ?? ''}
             onChangeText={(v) => updateData({ lastname: toTitleCase(v) })}
@@ -187,6 +189,7 @@ function Step2({ onNext, onBack }: Step2Props) {
         </View>
       </View>
       <CustomTextField
+        inputContainerStyle={authControlStyles.field}
         label="Cédula de identidad"
         type="dni"
         value={data.dniNumber ?? ''}
@@ -197,6 +200,7 @@ function Step2({ onNext, onBack }: Step2Props) {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <CustomTextField
+            inputContainerStyle={authControlStyles.field}
             label="Teléfono"
             type="phone"
             value={data.phone ?? ''}
@@ -220,7 +224,7 @@ function Step2({ onNext, onBack }: Step2Props) {
           <CustomButton label="Atrás" onPress={onBack} variant="outline" />
         </View>
         <View style={{ flex: 1 }}>
-          <CustomButton label="Siguiente" onPress={() => { if (validate()) onNext(); }} />
+          <CustomButton style={authControlStyles.button} label="Siguiente" onPress={() => { if (validate()) onNext(); }} />
         </View>
       </View>
     </View>
@@ -261,12 +265,12 @@ function Step3({ onNext, onBack }: Step3Props) {
             <Ionicons
               name={g.value === 'M' ? 'male-outline' : 'female-outline'}
               size={rw(36)}
-              color={data.gender === g.value ? colors.brown200 : colors.grey100}
+              color={data.gender === g.value ? colors.grey200 : colors.grey100}
             />
             <CustomText
               size="sm"
               weight={data.gender === g.value ? 'semibold' : 'normal'}
-              color={data.gender === g.value ? 'brown200' : 'grey100'}
+              color={data.gender === g.value ? 'brand200' : 'grey100'}
             >
               {g.label}
             </CustomText>
@@ -282,7 +286,7 @@ function Step3({ onNext, onBack }: Step3Props) {
         <CustomText
           size="sm"
           weight={data.gender === 'X' ? 'semibold' : 'normal'}
-          color={data.gender === 'X' ? 'brown200' : 'grey100'}
+          color={data.gender === 'X' ? 'brand200' : 'grey100'}
           align="center"
         >
           Prefiero no contestar
@@ -298,7 +302,7 @@ function Step3({ onNext, onBack }: Step3Props) {
           <CustomButton label="Atrás" onPress={onBack} variant="outline" />
         </View>
         <View style={{ flex: 1 }}>
-          <CustomButton label="Siguiente" onPress={handleNext} />
+          <CustomButton style={authControlStyles.button} label="Siguiente" onPress={handleNext} />
         </View>
       </View>
     </View>
@@ -340,12 +344,12 @@ function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
             <S3Image uri={data.photo} style={styles.avatar} />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <Ionicons name="camera-outline" size={rw(36)} color={colors.brown200} />
+              <Ionicons name="camera-outline" size={rw(36)} color={colors.grey200} />
             </View>
           )}
         </TouchableOpacity>
         <TouchableOpacity onPress={pickPhoto} activeOpacity={0.7}>
-          <CustomText size="sm" color="brown200" align="center">
+          <CustomText size="sm" color="brand200" align="center">
             {data.photo ? 'Cambiar foto' : 'Subir una foto'}
           </CustomText>
         </TouchableOpacity>
@@ -362,7 +366,7 @@ function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
           <CustomButton label="Atrás" onPress={onBack} variant="outline" />
         </View>
         <View style={{ flex: 1 }}>
-          <CustomButton label="Crear cuenta" onPress={onSubmit} loading={isLoading} />
+          <CustomButton style={authControlStyles.button} label="Crear cuenta" onPress={onSubmit} loading={isLoading} />
         </View>
       </View>
     </View>
@@ -372,36 +376,32 @@ function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
 // ─── Success ──────────────────────────────────────────────────────────────────
 
 function SuccessScreen({ onLogin }: { onLogin: () => void }) {
-  const { width } = useResponsive();
-  const cardW = Math.min(width * CARD_W_PCT, CARD_MAX_W);
   return (
-    <View style={styles.successContainer}>
-      <View style={[styles.successCard, { width: cardW, padding: CARD_PADDING }]}>
+    <AuthScreen>
         <View style={styles.successIcon}>
-          <Ionicons name="checkmark-circle" size={rw(64)} color={colors.brown200} />
+          <Ionicons name="checkmark-circle" size={rw(64)} color={colors.grey200} />
         </View>
-        <CustomText size="2xl" weight="bold" color="brown200" align="center">
+        <CustomText size="2xl" weight="bold" color="brand200" align="center">
           ¡Bienvenida!
         </CustomText>
         <CustomText size="sm" color="grey100" align="center">
           Tu cuenta ha sido creada exitosamente. Ya puedes iniciar sesión.
         </CustomText>
-        <CustomButton label="Iniciar sesión" onPress={onLogin} />
-      </View>
-    </View>
+        <CustomButton style={authControlStyles.button} label="Iniciar sesión" onPress={onLogin} />
+    </AuthScreen>
   );
 }
 
 // ─── OtpVerificationScreen ────────────────────────────────────────────────────
 
-function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChange, onPhoneConfirmed, otpCode, setOtpCode, loading, error, cardW }: {
+function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChange, onPhoneConfirmed, otpCode, setOtpCode, loading, error }: {
   email: string; password: string;
   phone: string;
   onConfirm: () => void;
   onEmailChange: (newEmail: string) => void;
   onPhoneConfirmed: () => void;
   otpCode: string; setOtpCode: (v: string) => void;
-  loading: boolean; error: string; cardW: number;
+  loading: boolean; error: string;
 }) {
   const [editMode,    setEditMode]    = useState<'email' | 'phone' | null>(null);
   const [mode,        setMode]        = useState<'email' | 'phone'>('email');
@@ -497,10 +497,9 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
   };
 
   return (
-    <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
-      <View style={[styles.flex, { justifyContent: 'center', alignItems: 'center', padding: rw(24) }]}>
-        <View style={[styles.card, { width: cardW, padding: CARD_PADDING, gap: rh(16) }]}>
-          <Ionicons name="mail-outline" size={rw(48)} color={colors.brown200} style={{ alignSelf: 'center' }} />
+    <AuthScreen>
+      <View style={styles.stepContent}>
+          <Ionicons name="mail-outline" size={rw(48)} color={colors.grey200} style={{ alignSelf: 'center' }} />
 
           <CustomText size="xl" weight="bold" color="black100" align="center">
             {mode === 'phone' ? 'Confirma tu celular' : 'Confirma tu correo'}
@@ -509,15 +508,17 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
           {mode === 'email' && editMode === 'email' && (
             <View style={{ gap: rh(8) }}>
               <CustomTextField
+                inputContainerStyle={authControlStyles.field}
                 label="Nuevo correo electrónico"
-                type="email"
+                leadingIcon="mail-outline"
+        type="email"
                 value={newEmail}
                 onChangeText={setNewEmail}
                 error={emailError}
               />
               <View style={{ flexDirection: 'row', gap: rw(8) }}>
                 <TouchableOpacity
-                  style={[styles.otpBtn, { flex: 1, backgroundColor: colors.beige200 }, changing && { opacity: 0.6 }]}
+                  style={[styles.otpBtn, { flex: 1, backgroundColor: colors.grey150 }, changing && { opacity: 0.6 }]}
                   onPress={() => setEditMode(null)} disabled={changing} activeOpacity={0.8}
                 >
                   <CustomText size="sm" weight="semibold" color="grey100">Cancelar</CustomText>
@@ -539,10 +540,10 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
             <View style={{ gap: rh(4) }}>
               <CustomText size="sm" color="grey100" align="center">
                 Código enviado a{' '}
-                <CustomText size="sm" weight="bold" color="brown200">{email}</CustomText>
+                <CustomText size="sm" weight="bold" color="brand200">{email}</CustomText>
               </CustomText>
               <TouchableOpacity onPress={() => { setEditMode('email'); setNewEmail(email); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="xs" color="brown200" align="center">
+                <CustomText size="xs" color="brand200" align="center">
                   ¿Correo incorrecto? Editarlo
                 </CustomText>
               </TouchableOpacity>
@@ -552,6 +553,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
           {mode === 'phone' && editMode === 'phone' && (
             <View style={{ gap: rh(8) }}>
               <CustomTextField
+                inputContainerStyle={authControlStyles.field}
                 label="Nuevo número de teléfono"
                 type="phoneIntl"
                 value={newPhone}
@@ -560,7 +562,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
               />
               <View style={{ flexDirection: 'row', gap: rw(8) }}>
                 <TouchableOpacity
-                  style={[styles.otpBtn, { flex: 1, backgroundColor: colors.beige200 }, phoneLoading && { opacity: 0.6 }]}
+                  style={[styles.otpBtn, { flex: 1, backgroundColor: colors.grey150 }, phoneLoading && { opacity: 0.6 }]}
                   onPress={() => setEditMode(null)} disabled={phoneLoading} activeOpacity={0.8}
                 >
                   <CustomText size="sm" weight="semibold" color="grey100">Cancelar</CustomText>
@@ -582,10 +584,10 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
             <View style={{ gap: rh(4) }}>
               <CustomText size="sm" color="grey100" align="center">
                 Código enviado al celular{' '}
-                <CustomText size="sm" weight="bold" color="brown200">{maskedPhone || currentPhone}</CustomText>
+                <CustomText size="sm" weight="bold" color="brand200">{maskedPhone || currentPhone}</CustomText>
               </CustomText>
               <TouchableOpacity onPress={() => { setEditMode('phone'); setNewPhone(currentPhone); setPhoneError(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="xs" color="brown200" align="center">
+                <CustomText size="xs" color="brand200" align="center">
                   ¿Celular incorrecto? Editarlo
                 </CustomText>
               </TouchableOpacity>
@@ -596,6 +598,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
           {!editMode && mode === 'email' && (
             <>
               <CustomTextField
+                inputContainerStyle={authControlStyles.field}
                 label="Código de verificación"
                 value={otpCode}
                 onChangeText={setOtpCode}
@@ -615,7 +618,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
               </TouchableOpacity>
 
               <TouchableOpacity onPress={handleResend} disabled={resending} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="sm" color={resending ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={resending ? 'grey200' : 'brand200'} align="center">
                   {resending ? 'Enviando...' : '¿No recibiste el código? Reenviar'}
                 </CustomText>
               </TouchableOpacity>
@@ -626,7 +629,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
                 activeOpacity={0.7}
                 style={{ alignItems: 'center', paddingTop: rh(2) }}
               >
-                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brand200'} align="center">
                   {phoneLoading ? 'Enviando SMS...' : '¿No te llegó el correo? Verificar con teléfono'}
                 </CustomText>
               </TouchableOpacity>
@@ -640,6 +643,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
           {!editMode && mode === 'phone' && (
             <>
               <CustomTextField
+                inputContainerStyle={authControlStyles.field}
                 label="Código de verificación"
                 value={otpCode}
                 onChangeText={setOtpCode}
@@ -665,13 +669,13 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
                 activeOpacity={0.7}
                 style={{ alignItems: 'center' }}
               >
-                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brand200'} align="center">
                   {phoneLoading ? 'Enviando SMS...' : '¿No recibiste el código? Reenviar'}
                 </CustomText>
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => { setMode('email'); setOtpCode(''); setFeedback(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="sm" color="brown200" align="center">Verificar con correo</CustomText>
+                <CustomText size="sm" color="brand200" align="center">Verificar con correo</CustomText>
               </TouchableOpacity>
 
               {!!feedback && (
@@ -679,9 +683,8 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
               )}
             </>
           )}
-        </View>
       </View>
-    </LinearGradient>
+    </AuthScreen>
   );
 }
 
@@ -689,8 +692,6 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
 
 export default function RegisterPage() {
   const router  = useRouter();
-  const insets  = useSafeAreaInsets();
-  const { width } = useResponsive();
   const isMounted = useRef(true);
   const { step, setStep, data, reset, isLoading, error, setLoading, setError } = useRegisterStore();
   const [success,          setSuccess]          = useState(false);
@@ -701,7 +702,6 @@ export default function RegisterPage() {
   const [otpLoading,       setOtpLoading]       = useState(false);
   const [otpError,         setOtpError]         = useState('');
 
-  const cardW = Math.min(width * CARD_W_PCT, CARD_MAX_W);
 
   const goNext = () => setStep((step + 1) as typeof step);
   const goBack = () => {
@@ -776,39 +776,26 @@ export default function RegisterPage() {
         setOtpCode={setOtpCode}
         loading={otpLoading}
         error={otpError}
-        cardW={Math.min(width * CARD_W_PCT, CARD_MAX_W)}
       />
     );
   }
 
   if (success) {
     return (
-      <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
-        <SuccessScreen onLogin={() => router.replace('/login')} />
-      </LinearGradient>
+      <SuccessScreen onLogin={() => router.replace('/login')} />
     );
   }
 
   return (
-    <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scroll,
-            { paddingTop: insets.top + rh(20), paddingBottom: insets.bottom + rh(24) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={[styles.card, { width: cardW, padding: CARD_PADDING }]}>
-
+    <AuthScreen>
+      <View style={styles.stepContent}>
             {/* Back button */}
-            <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="chevron-back" size={rw(22)} color={colors.brown300} />
+            <TouchableOpacity onPress={goBack} accessibilityRole="button" accessibilityLabel="Volver" style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="chevron-back" size={rw(22)} color={colors.black200} />
             </TouchableOpacity>
+
+            <CustomText size="xl" weight="medium" color="black100">Crea tu cuenta</CustomText>
+            <CustomText size="sm" weight="medium" color="grey100">Tu experiencia Curve empieza aquí</CustomText>
 
             {/* Stepper */}
             <StepBar current={step} />
@@ -826,36 +813,16 @@ export default function RegisterPage() {
                 error={error}
               />
             )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </LinearGradient>
+      </View>
+    </AuthScreen>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
-  flex:     { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: rw(16),
-  },
-  card: {
-    backgroundColor: colors.white100,
-    borderRadius: borderRadius.lg,
-    gap: rh(16),
-    shadowColor: colors.black100,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.20,
-    shadowRadius: rw(7),
-    elevation: 8,
-  },
   otpBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.grey200,
     paddingVertical: rh(14),
     borderRadius: borderRadius.lg,
     alignItems: 'center',
@@ -899,7 +866,7 @@ const styles = StyleSheet.create({
     gap: rh(8),
     paddingVertical: rh(16),
     borderWidth: 1.5,
-    borderColor: colors.beige100,
+    borderColor: colors.grey50,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.white,
   },
@@ -908,13 +875,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: rh(14),
     borderWidth: 1.5,
-    borderColor: colors.beige100,
+    borderColor: colors.grey50,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.white,
   },
   genderCardActive: {
-    borderColor: colors.brown200,
-    backgroundColor: colors.brown200 + '10',
+    borderColor: colors.grey200,
+    backgroundColor: colors.grey200 + '10',
   },
 
   // Photo
@@ -936,11 +903,11 @@ const styles = StyleSheet.create({
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
-    backgroundColor: colors.beige100,
+    backgroundColor: colors.grey50,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: colors.beige200,
+    borderColor: colors.grey150,
   },
 
   // Error
@@ -951,24 +918,8 @@ const styles = StyleSheet.create({
   },
 
   // Success
-  successContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: rw(16),
-  },
-  successCard: {
-    backgroundColor: colors.white100,
-    borderRadius: borderRadius.lg,
-    gap: rh(16),
-    alignItems: 'center',
-    shadowColor: colors.black100,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.20,
-    shadowRadius: rw(7),
-    elevation: 8,
-  },
   successIcon: {
+    alignSelf: 'center',
     marginTop: rh(8),
   },
 });

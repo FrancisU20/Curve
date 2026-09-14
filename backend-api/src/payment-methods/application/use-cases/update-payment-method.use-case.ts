@@ -30,9 +30,22 @@ export class UpdatePaymentMethodUseCase {
         );
       }
 
+      const { tenantId, bankDetails, ...rest } = updatePaymentMethodDto;
+      const changes: Partial<PaymentMethod> = { ...rest };
+      if (tenantId) changes.tenant = { id: tenantId } as any;
+      // Merge sobre la fila existente (con su id) para que el cascade de
+      // TypeORM haga UPDATE en vez de intentar un INSERT que choque contra
+      // el UNIQUE de payment_method_id.
+      if (bankDetails) {
+        changes.bankDetails = {
+          ...(paymentMethod.bankDetails ?? {}),
+          ...bankDetails,
+        } as any;
+      }
+
       const updatedPaymentMethod = await this.paymentMethodRepository.update(
         paymentMethod,
-        updatePaymentMethodDto,
+        changes,
       );
 
       return new StandardResponse<PaymentMethod>(

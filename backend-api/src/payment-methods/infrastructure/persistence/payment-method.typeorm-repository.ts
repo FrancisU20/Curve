@@ -21,12 +21,18 @@ export class PaymentMethodTypeOrmRepository
     return this.repository.save(paymentMethod);
   }
 
-  findAll(): Promise<PaymentMethod[]> {
-    return this.repository.find();
+  findAll(tenantId?: string): Promise<PaymentMethod[]> {
+    return this.repository.find({
+      where: tenantId ? { tenant: { id: tenantId } } : {},
+      relations: ['tenant', 'bankDetails'],
+    });
   }
 
   findById(id: string): Promise<PaymentMethod | null> {
-    return this.repository.findOne({ where: { id } });
+    return this.repository.findOne({
+      where: { id },
+      relations: ['tenant', 'bankDetails'],
+    });
   }
 
   update(
@@ -37,6 +43,6 @@ export class PaymentMethodTypeOrmRepository
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.repository.delete({ id });
+    await this.repository.softDelete({ id });
   }
 }

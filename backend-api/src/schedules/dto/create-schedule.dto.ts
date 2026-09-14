@@ -1,6 +1,14 @@
-import { IsNotEmpty, IsString, IsIn, Matches } from 'class-validator';
+import { IsNotEmpty, IsString, IsIn, IsUUID, Matches } from 'class-validator';
 
 export class CreateScheduleDto {
+  @IsNotEmpty()
+  @IsUUID()
+  branchId: string;
+
+  @IsNotEmpty()
+  @IsUUID()
+  exerciseTypeId: string;
+
   @IsNotEmpty()
   @IsString()
   @IsIn(['H', 'W', 'S'], {

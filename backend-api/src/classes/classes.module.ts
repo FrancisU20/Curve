@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesController } from './classes.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { Class } from './entities/class.entity';
 import { CLASS_REPOSITORY } from './domain/ports/class.repository.port';
 import { ClassTypeOrmRepository } from './infrastructure/persistence/class.typeorm-repository';
@@ -23,6 +24,7 @@ import {
     FindClassUseCase,
     UpdateClassUseCase,
     RemoveClassUseCase,
+    TenantContextService,
     {
       provide: CLASS_REPOSITORY,
       useClass: ClassTypeOrmRepository,

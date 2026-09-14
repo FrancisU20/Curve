@@ -28,7 +28,7 @@ export class RemoveUsersPlanUseCase {
         throw new NotFoundException('¡El plan del usuario no existe! 😅');
       }
 
-      await this.usersPlanRepository.deleteById(id);
+      await this.usersPlanRepository.softDeleteById(id);
 
       return new StandardResponse<UsersPlan>(
         true,

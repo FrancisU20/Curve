@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from '@/utils/secureStorage';
 import { authService } from '@/services/auth.service';
 import type { User, LoginRequest, LoginResponse, LoginSuccessResponse } from '@/types';
 
@@ -18,12 +19,20 @@ interface AuthState {
   clearError: () => void;
 }
 
+// access/refresh token son credenciales — van a SecureStore en nativo (ver
+// secureStorage.ts). auth_user es solo el perfil para pintar la UI sin
+// esperar un round-trip, no un secreto — se queda en AsyncStorage.
 async function storeSession(response: LoginSuccessResponse) {
   const { accessToken, refreshToken, ...user } = response;
-  await AsyncStorage.setItem('auth_token',    accessToken);
-  await AsyncStorage.setItem('refresh_token', refreshToken);
-  await AsyncStorage.setItem('auth_user',     JSON.stringify(user));
+  await secureStorage.setItem('auth_token',    accessToken);
+  await secureStorage.setItem('refresh_token', refreshToken);
+  await AsyncStorage.setItem('auth_user',      JSON.stringify(user));
   return user as User;
+}
+
+async function clearSession() {
+  await secureStorage.multiRemove(['auth_token', 'refresh_token']);
+  await AsyncStorage.removeItem('auth_user');
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -56,19 +65,19 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
+    await clearSession();
     set({ user: null, token: null, storageLoaded: true });
   },
 
   loadFromStorage: async () => {
     try {
-      const token   = await AsyncStorage.getItem('auth_token');
+      const token   = await secureStorage.getItem('auth_token');
       const userStr = await AsyncStorage.getItem('auth_user');
       if (token && userStr) {
         // JWT has exactly 3 dot-separated segments — UUID tokens are invalid
         const isJwt = token.split('.').length === 3;
         if (!isJwt) {
-          await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
+          await clearSession();
           set({ storageLoaded: true });
           return;
         }
@@ -78,7 +87,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
       }
     } catch {
-      await AsyncStorage.multiRemove(['auth_token', 'refresh_token', 'auth_user']);
+      await clearSession();
     } finally {
       set({ storageLoaded: true });
     }
@@ -90,7 +99,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   updateToken: async (accessToken) => {
-    await AsyncStorage.setItem('auth_token', accessToken);
+    await secureStorage.setItem('auth_token', accessToken);
     set({ token: accessToken });
   },
 

@@ -1,4 +1,5 @@
 import { api } from './api';
+import { TENANT_ID } from '@/config/tenant';
 import type { NutritionalInfo, NutritionalInfoCreateRequest } from '@/types';
 
 function deserialize(raw: any): NutritionalInfo {
@@ -10,9 +11,15 @@ function deserialize(raw: any): NutritionalInfo {
 }
 
 export const nutritionalInfoService = {
+  // GET /:id ahora significa siempre "id de ficha" (el backend corrigió el
+  // contrato ambiguo que antes leía :id como userId aquí pero como id de
+  // ficha en PATCH/DELETE). "Más reciente de este usuario" vive en su
+  // propia ruta /latest, acotada además por tenant.
   getByUser: async (userId: string): Promise<NutritionalInfo | null> => {
     try {
-      const res = await api.get(`/users-nutritional-sheets/${userId}`);
+      const res = await api.get('/users-nutritional-sheets/latest', {
+        params: { userId, tenantId: TENANT_ID },
+      });
       const data = res.data.data ?? res.data;
       if (!data || (Array.isArray(data) && data.length === 0)) return null;
       const raw = Array.isArray(data) ? data[0] : data;
@@ -27,6 +34,7 @@ export const nutritionalInfoService = {
   create: async (data: NutritionalInfoCreateRequest): Promise<NutritionalInfo> => {
     const res = await api.post('/users-nutritional-sheets', {
       userId: data.userId,
+      tenantId: TENANT_ID,
       userNutritionalData: JSON.stringify(data.nutritionalData),
     });
     return deserialize(res.data.data ?? res.data);

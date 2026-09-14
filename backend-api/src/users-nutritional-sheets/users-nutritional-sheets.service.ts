@@ -7,6 +7,7 @@ import {
   CreateUserNutritionalSheetUseCase,
   FindAllUserNutritionalSheetsUseCase,
   FindUserNutritionalSheetUseCase,
+  FindUserNutritionalSheetByIdUseCase,
   RemoveUserNutritionalSheetUseCase,
   UpdateUserNutritionalSheetUseCase,
 } from './application/use-cases';
@@ -17,6 +18,7 @@ export class UsersNutritionalSheetsService {
     private readonly createUserNutritionalSheetUseCase: CreateUserNutritionalSheetUseCase,
     private readonly findAllUserNutritionalSheetsUseCase: FindAllUserNutritionalSheetsUseCase,
     private readonly findUserNutritionalSheetUseCase: FindUserNutritionalSheetUseCase,
+    private readonly findUserNutritionalSheetByIdUseCase: FindUserNutritionalSheetByIdUseCase,
     private readonly updateUserNutritionalSheetUseCase: UpdateUserNutritionalSheetUseCase,
     private readonly removeUserNutritionalSheetUseCase: RemoveUserNutritionalSheetUseCase,
   ) {}
@@ -31,14 +33,20 @@ export class UsersNutritionalSheetsService {
 
   async findAll(
     userId?: string,
+    tenantId?: string,
   ): Promise<StandardResponse<UserNutritionalSheet[]>> {
-    return this.findAllUserNutritionalSheetsUseCase.execute(userId);
+    return this.findAllUserNutritionalSheetsUseCase.execute(userId, tenantId);
   }
 
-  async findOne(
+  async findLatest(
     userId: string,
+    tenantId: string,
   ): Promise<StandardResponse<UserNutritionalSheet>> {
-    return this.findUserNutritionalSheetUseCase.execute(userId);
+    return this.findUserNutritionalSheetUseCase.execute(userId, tenantId);
+  }
+
+  async findOne(id: string): Promise<StandardResponse<UserNutritionalSheet>> {
+    return this.findUserNutritionalSheetByIdUseCase.execute(id);
   }
 
   async update(

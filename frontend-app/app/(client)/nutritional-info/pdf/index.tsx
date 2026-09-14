@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rs, rw, spacing } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -18,11 +19,12 @@ import { AppLoading } from '@/components/common/AppLoading';
 import { NutritionalPdfSkeleton } from '@/components/common/Skeleton';
 import { AppEmptyData } from '@/components/common/AppEmptyData';
 import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
+import { tenantService } from '@/services/tenant.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import type { NutritionalInfo } from '@/types';
 
-function buildHtml(info: NutritionalInfo): string {
+function buildHtml(info: NutritionalInfo, tenantName: string): string {
   const { personalInformation: pi, eatingHabits: eh, diseasesInformation: di, anthropometricData: ad } = info.nutritionalData;
   const isFemale = ['F', 'Femenino', 'femenino', 'female'].includes(pi.gender);
   return `
@@ -43,8 +45,8 @@ function buildHtml(info: NutritionalInfo): string {
     </style>
     </head><body>
     <div class="header">
-      <div class="logo">CURVE</div>
-      <div class="sub">PILATES STUDIO — Ficha Nutricional</div>
+      <div class="logo">${tenantName.toUpperCase()}</div>
+      <div class="sub">Ficha Nutricional</div>
     </div>
 
     <h1>Ficha Nutricional</h1>
@@ -107,9 +109,10 @@ function buildHtml(info: NutritionalInfo): string {
 }
 
 function SectionBlock({ title, rows }: { title: string; rows: [string, string][] }) {
+  const theme = useTheme();
   return (
     <View style={styles.sectionBlock}>
-      <CustomText size="md" weight="semibold" color="brown300" style={styles.sectionBlockTitle}>
+      <CustomText size="md" weight="semibold" color="brand300" style={{ ...styles.sectionBlockTitle, borderBottomColor: theme.beige100 }}>
         {title}
       </CustomText>
       {rows.map(([label, value]) => (
@@ -128,6 +131,7 @@ const FEMALE_GENDERS = ['F', 'Femenino', 'femenino', 'female'];
 
 export default function NutritionalPdfPage() {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const { user } = useAuthStore();
   const { show } = useSnackBar();
   const [exporting, setExporting] = useState(false);
@@ -138,11 +142,17 @@ export default function NutritionalPdfPage() {
     enabled: !!user?.id,
   });
 
+  const { data: tenant } = useQuery({
+    queryKey: ['currentTenant'],
+    queryFn: tenantService.getCurrent,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const handleExport = async () => {
     if (!info) return;
     setExporting(true);
     try {
-      const html = buildHtml(info);
+      const html = buildHtml(info, tenant?.name ?? '');
       if (Platform.OS === 'web') {
         // Open a blank window with only the HTML — avoids printing the app UI
         const w = (window as any).open('', '_blank');
@@ -230,7 +240,7 @@ export default function NutritionalPdfPage() {
               ]}
             />
           </ScrollView>
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: theme.beige100 }]}>
             <CustomButton
               label="Exportar / Compartir PDF"
               onPress={handleExport}
@@ -258,9 +268,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 3,
   },
-  sectionBlockTitle: { marginBottom: rh(4), borderBottomWidth: 1, borderBottomColor: colors.beige100, paddingBottom: rh(6) },
+  sectionBlockTitle: { marginBottom: rh(4), borderBottomWidth: 1, paddingBottom: rh(6) },
   infoRow: { flexDirection: 'row', gap: rw(8) },
   infoLabel: { width: '42%' },
   infoValue: { flex: 1 },
-  footer: { padding: rw(16), paddingTop: rh(8), borderTopWidth: 1, borderTopColor: colors.beige100 },
+  footer: { padding: rw(16), paddingTop: rh(8), borderTopWidth: 1 },
 });

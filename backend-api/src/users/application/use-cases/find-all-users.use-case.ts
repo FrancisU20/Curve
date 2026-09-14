@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserStatus } from 'src/common/constants/status.enum';
 import { User } from '../../entities/user.entity';
@@ -20,16 +21,20 @@ export class FindAllUsersUseCase {
     private readonly userRepository: UserRepositoryPort,
   ) {}
 
-  async execute(status?: UserStatus): Promise<StandardResponse<User[]>> {
+  async execute(
+    status?: UserStatus,
+    tenantId?: string,
+  ): Promise<StandardResponse<User[]>> {
     try {
-      const users = await this.userRepository.findAll(status);
+      const users = await this.userRepository.findAll(status, tenantId);
       return new StandardResponse<User[]>(
         true,
         'Lista de usuarios obtenida con éxito. 🎉',
         users,
         HttpStatus.OK,
       );
-    } catch {
+    } catch (error) {
+      AppLogger.error('Error al listar los usuarios', error);
       throw new InternalServerErrorException('¡Error listar los usuarios! 😓');
     }
   }
@@ -39,6 +44,7 @@ export class FindAllUsersUseCase {
     limit: number,
     search?: string,
     status?: UserStatus,
+    tenantId?: string,
   ): Promise<StandardResponse<PaginatedUsers>> {
     try {
       const result = await this.userRepository.findPaginated(
@@ -46,6 +52,7 @@ export class FindAllUsersUseCase {
         limit,
         search,
         status,
+        tenantId,
       );
       return new StandardResponse<PaginatedUsers>(
         true,
@@ -53,7 +60,8 @@ export class FindAllUsersUseCase {
         result,
         HttpStatus.OK,
       );
-    } catch {
+    } catch (error) {
+      AppLogger.error('Error al listar los usuarios paginados', error);
       throw new InternalServerErrorException(
         '¡Error al listar los usuarios! 😓',
       );

@@ -4,20 +4,47 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  OneToOne,
+  JoinColumn,
 } from 'typeorm';
-import { PaymentMethodStatus } from 'src/common/constants/status.enum';
+import {
+  ActiveStatus,
+  PaymentMethodType,
+} from 'src/common/constants/status.enum';
+import { Tenant } from 'src/tenants/entities/tenant.entity';
+import { PaymentMethodBankDetails } from './payment-method-bank-details.entity';
 
 @Entity('payment_methods') // Nombre de la tabla en la base de datos
 export class PaymentMethod {
   @PrimaryGeneratedColumn('uuid') // ID único generado automáticamente como UUID
   id: string;
 
+  @ManyToOne(() => Tenant, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'tenant_id' })
+  tenant: Tenant;
+
+  // Código estable — reemplaza payment_type, que guardaba la etiqueta en
+  // español como valor (mezclaba dato con presentación).
   @Column({
     type: 'enum',
-    enum: ['Transferencia', 'Tarjeta de Crédito', 'Efectivo'], // Opciones en español
-    name: 'payment_type',
-  }) // Tipo de pago
-  paymentType: 'Transferencia' | 'Tarjeta de Crédito' | 'Efectivo';
+    enum: PaymentMethodType,
+    name: 'type_code',
+  })
+  typeCode: PaymentMethodType;
+
+  // Datos reales de cobro; solo tienen sentido para TRANSFER — separados en
+  // su propia tabla en vez de dejarlos NULL en el resto de tipos.
+  @OneToOne(
+    () => PaymentMethodBankDetails,
+    (details) => details.paymentMethod,
+    {
+      cascade: true,
+      nullable: true,
+    },
+  )
+  bankDetails: PaymentMethodBankDetails | null;
 
   @CreateDateColumn({ name: 'created_at' }) // Fecha de creación (automática)
   createdAt: Date;
@@ -27,8 +54,11 @@ export class PaymentMethod {
 
   @Column({
     type: 'enum',
-    enum: PaymentMethodStatus,
+    enum: ActiveStatus,
     name: 'status',
   })
-  status: PaymentMethodStatus;
+  status: ActiveStatus;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 }

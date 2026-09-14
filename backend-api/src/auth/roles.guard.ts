@@ -5,21 +5,18 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
 import { DatabaseAuthorizedRequest } from './authenticated-request';
 import { ROLES_KEY } from './roles.decorator';
+import { REQUIRE_TENANT_MEMBER_KEY } from './tenant-member.decorator';
+import { TenantContextService } from './tenant-context.service';
 
-interface AuthorizedUserRow {
-  id: string;
-  role: string;
-}
+const FORBIDDEN_MESSAGE = 'No tienes permisos para acceder a este recurso.';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -27,31 +24,40 @@ export class RolesGuard implements CanActivate {
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
+    const requireMembership = this.reflector.getAllAndOverride<boolean>(
+      REQUIRE_TENANT_MEMBER_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!requiredRoles?.length) return true;
+    if (!requiredRoles?.length && !requireMembership) return true;
 
     const request = context
       .switchToHttp()
       .getRequest<DatabaseAuthorizedRequest>();
     const email = request.user?.email;
-    if (!email) {
-      throw new ForbiddenException(
-        'No tienes permisos para acceder a este recurso administrativo.',
-      );
+    const tenantId = request.headers['x-tenant-id'] as string | undefined;
+
+    if (!email || !tenantId) {
+      throw new ForbiddenException(FORBIDDEN_MESSAGE);
     }
 
-    const [user]: AuthorizedUserRow[] = await this.dataSource.query(
-      `SELECT id, role FROM users WHERE lower(email) = lower($1) AND status = 'A' LIMIT 1`,
-      [email],
-    );
-    if (!user || !requiredRoles.includes(user.role)) {
-      throw new ForbiddenException(
-        'No tienes permisos para acceder a este recurso administrativo.',
-      );
+    const resolved = await this.tenantContext.resolve(email, tenantId);
+    if (!resolved) {
+      throw new ForbiddenException(FORBIDDEN_MESSAGE);
+    }
+    // @Roles(...) exige uno de esos roles; @RequireTenantMember() sin
+    // @Roles() acepta cualquier rol resuelto — la propiedad del recurso se
+    // valida aparte (ver ownership.helper.ts).
+    if (
+      requiredRoles?.length &&
+      !resolved.roles.some((role) => requiredRoles.includes(role))
+    ) {
+      throw new ForbiddenException(FORBIDDEN_MESSAGE);
     }
 
-    request.user.databaseId = user.id;
-    request.user.databaseRole = user.role;
+    request.tenantId = tenantId;
+    request.user.databaseId = resolved.userId;
+    request.user.databaseRoles = resolved.roles;
 
     return true;
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Image, StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,8 @@ import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { AppLoading } from '@/components/common/AppLoading';
 import { userService } from '@/services/user.service';
+import { tenantService } from '@/services/tenant.service';
+import { assets } from '@/constants/assets';
 import { colors, borderRadius, rw, rh } from '@/theme';
 
 export default function VerifyMemberPage() {
@@ -21,14 +23,21 @@ export default function VerifyMemberPage() {
     retry: false,
   });
 
+  // Sin sesión (se abre desde un QR) — usa el endpoint público de tenants.
+  const { data: tenant } = useQuery({
+    queryKey: ['currentTenantPublic'],
+    queryFn: tenantService.getCurrentPublic,
+    staleTime: 5 * 60 * 1000,
+  });
+  const tenantName = tenant?.name ?? '';
+
   if (isLoading) return <AppLoading fullScreen />;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      {/* Brand header */}
+      {/* Brand header — neutro, no depende del color de la sucursal */}
       <View style={styles.header}>
-        <CustomText size="xl" weight="bold" color="white100" align="center">CURVE</CustomText>
-        <CustomText size="xs" color="white200" align="center">PILATES STUDIO</CustomText>
+        <Image source={assets.logoSquare} style={styles.headerLogo} resizeMode="contain" />
       </View>
 
       {/* Card */}
@@ -40,7 +49,7 @@ export default function VerifyMemberPage() {
               Miembro no encontrado
             </CustomText>
             <CustomText size="sm" color="grey100" align="center">
-              Este enlace no corresponde a un miembro activo de Curve Pilates.
+              Este enlace no corresponde a un miembro activo{tenantName ? ` de ${tenantName}` : ''}.
             </CustomText>
           </View>
         ) : (
@@ -51,7 +60,7 @@ export default function VerifyMemberPage() {
                 <S3Image uri={member.photo} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
-                  <CustomText size="3xl" weight="bold" color="white100">
+                  <CustomText size="4xl" weight="bold" color="white100">
                     {member.name[0]}{member.lastname[0]}
                   </CustomText>
                 </View>
@@ -67,7 +76,7 @@ export default function VerifyMemberPage() {
 
             {/* Plan */}
             <View style={styles.infoRow}>
-              <Ionicons name="cube-outline" size={rw(18)} color={colors.brown200} />
+              <Ionicons name="cube-outline" size={rw(18)} color={colors.black100} />
               <CustomText size="sm" color="grey100">Plan:</CustomText>
               <CustomText size="sm" weight="semibold" color="black100">
                 {member.activePlan?.name ?? 'Sin plan activo'}
@@ -89,7 +98,7 @@ export default function VerifyMemberPage() {
                 weight="bold"
                 style={{ color: member.activePlan ? colors.green200 : colors.red300 }}
               >
-                {member.activePlan ? 'Membresía activa' : 'Sin membresía activa'}
+                {member.activePlan ? 'Membresía activa' : 'Membresía inactiva'}
               </CustomText>
             </View>
           </>
@@ -98,7 +107,7 @@ export default function VerifyMemberPage() {
 
       {/* Footer */}
       <CustomText size="xs" color="grey100" align="center" style={styles.footer}>
-        Verificación oficial · Curve Pilates Studio
+        Verificación oficial{tenantName ? ` · ${tenantName}` : ''}
       </CustomText>
     </View>
   );
@@ -114,12 +123,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(24),
   },
   header: {
-    backgroundColor: colors.beige200,
+    width: '100%',
+    backgroundColor: colors.black200,
     borderRadius: borderRadius.xl,
-    paddingVertical: rh(16),
-    paddingHorizontal: rw(40),
+    paddingVertical: rh(30),
+    paddingHorizontal: rw(20),
     alignItems: 'center',
     gap: rh(2),
+  },
+  headerLogo: {
+    width: '80%',
+    maxWidth: rw(300),
+    height: rh(110),
+    tintColor: colors.white,
   },
   card: {
     width: '100%',
@@ -136,18 +152,18 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: { marginBottom: rh(4) },
   avatar: {
-    width: rw(100),
-    height: rw(100),
-    borderRadius: rw(50),
-    borderWidth: 3,
-    borderColor: colors.beige200,
+    width: rw(150),
+    height: rw(150),
+    borderRadius: rw(75),
+    borderWidth: 4,
+    borderColor: colors.grey50,
   },
   avatarFallback: {
-    backgroundColor: colors.brown300,
+    backgroundColor: colors.black200,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  divider: { width: '100%', height: 1, backgroundColor: colors.beige100 },
+  divider: { width: '100%', height: 1, backgroundColor: colors.grey50 },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',

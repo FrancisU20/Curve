@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -8,12 +9,13 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PlanGridSkeleton } from '@/components/common/Skeleton';
-import { planService } from '@/services/plan.service';
+import { planService, totalPlanClasses } from '@/services/plan.service';
 import { buildWhatsAppUrl } from '@/constants/contact';
 import type { Plan } from '@/types';
 
 function PlanCard({ plan }: { plan: Plan }) {
   const router = useRouter();
+  const theme = useTheme();
   return (
     <TouchableOpacity
       style={styles.card}
@@ -21,18 +23,18 @@ function PlanCard({ plan }: { plan: Plan }) {
       activeOpacity={0.85}
     >
       <View style={styles.cardTop}>
-        <CustomText size="lg" weight="bold" color="black100">{plan.classesCount}</CustomText>
+        <CustomText size="lg" weight="bold" color="black100">{totalPlanClasses(plan)}</CustomText>
         <CustomText size="xs" color="grey100">clases</CustomText>
       </View>
       <CustomText size="md" weight="semibold" color="black100" align="center" numberOfLines={2}>
         {plan.name}
       </CustomText>
-      <View style={styles.divider} />
-      <CustomText size="xl" weight="bold" color="brown200" align="center">
+      <View style={[styles.divider, { backgroundColor: theme.beige100 }]} />
+      <CustomText size="xl" weight="bold" color="brand200" align="center">
         ${plan.basePrice.toFixed(2)}
       </CustomText>
       <CustomText size="xs" color="grey100" align="center">por mes</CustomText>
-      <CustomText size="sm" color="brown300" align="center">
+      <CustomText size="sm" color="brand300" align="center">
         ${plan.pricePerClass.toFixed(2)} / clase
       </CustomText>
     </TouchableOpacity>
@@ -97,7 +99,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardTop:  { alignItems: 'center' },
-  divider:  { width: '80%', height: 1, backgroundColor: colors.beige100, marginVertical: rh(4) },
+  divider:  { width: '80%', height: 1, marginVertical: rh(4) },
   empty: {
     flex: 1,
     justifyContent: 'center',

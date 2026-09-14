@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SmsModule } from 'src/sms/sms.module';
+import { TenantContextService } from 'src/auth/tenant-context.service';
 import { User } from './entities/user.entity';
+import { UserOtpChallenge } from './entities/user-otp-challenge.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { USER_REPOSITORY } from './domain/ports/user.repository.port';
@@ -22,10 +24,11 @@ import {
   SyncUserCognitoUseCase,
   FindPublicMemberUseCase,
   RefreshTokenUseCase,
+  SetUserRolesUseCase,
 } from './application/use-cases';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User]), SmsModule],
+  imports: [TypeOrmModule.forFeature([User, UserOtpChallenge]), SmsModule],
   controllers: [UsersController],
   providers: [
     UsersService,
@@ -44,6 +47,8 @@ import {
     SyncUserCognitoUseCase,
     FindPublicMemberUseCase,
     RefreshTokenUseCase,
+    SetUserRolesUseCase,
+    TenantContextService,
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
   ],
 })

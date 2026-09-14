@@ -10,15 +10,15 @@ export default function AdminLayout() {
 
   if (!storageLoaded)         return <AppLoading fullScreen />;
   if (!token || !user)        return <Redirect href="/login" />;
-  if (user.role !== 'admin')  return <Redirect href="/unauthorized" />;
+  if (!user.roles.includes('admin'))  return <Redirect href="/unauthorized" />;
 
   return (
     <View style={styles.container}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="dashboard/index" />
         <Stack.Screen name="user-class/index" />
         <Stack.Screen name="users/index" />
         <Stack.Screen name="clients/index" />
+        <Stack.Screen name="catalog/index" />
         <Stack.Screen name="statistics/index" />
       </Stack>
       <AdminNavBar />

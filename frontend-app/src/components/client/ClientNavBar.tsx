@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ export function ClientNavBar() {
   const router   = useRouter();
   const pathname = usePathname();
   const insets   = useSafeAreaInsets();
+  const theme    = useTheme();
 
   return (
     <View style={[styles.wrapper, { paddingBottom: insets.bottom + rh(8) }]}>
@@ -34,7 +36,7 @@ export function ClientNavBar() {
               <Ionicons
                 name={tab.icon as any}
                 size={rw(24)}
-                color={isActive ? colors.gold100 : colors.white100}
+                color={isActive ? theme.brand200 : colors.white100}
               />
             </TouchableOpacity>
           );

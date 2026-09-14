@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { StatisticsQueryDto } from '../dto/statistics-query.dto';
-import { StatisticsPeriod } from '../utils/statistics-period';
+import {
+  StatisticsPeriod,
+  STATISTICS_TIMEZONE,
+} from '../utils/statistics-period';
 import {
   StatisticsRow as Row,
   StatisticsServiceBase,
@@ -14,39 +17,51 @@ export class ClientStatisticsService extends StatisticsServiceBase {
     super(dataSource);
   }
 
-  async buildClientsSummary(period: StatisticsPeriod) {
+  async buildClientsSummary(period: StatisticsPeriod, tenantId: string) {
     const [row] = await this.dataSource.query(
       `
         WITH first_purchases AS (
           SELECT user_id, MIN(created_at) AS first_purchase
           FROM users_plans
+          WHERE tenant_id = $3 AND deleted_at IS NULL
           GROUP BY user_id
+        ), known_users AS (
+          -- users es identidad global (compartida entre tenants); "todos
+          -- los usuarios" para este tablero son quienes tienen alguna
+          -- relación real con ESTE tenant: una compra o un rol asignado.
+          SELECT user_id AS id FROM users_plans
+            WHERE tenant_id = $3 AND deleted_at IS NULL
+          UNION
+          SELECT user_id AS id FROM user_tenant_roles
+            WHERE tenant_id = $3 AND deleted_at IS NULL
         )
         SELECT
-          (SELECT COUNT(*) FROM users)::int AS "totalUsers",
+          (SELECT COUNT(*) FROM known_users)::int AS "totalUsers",
           (SELECT COUNT(*) FROM first_purchases
-            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+            WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
           )::int AS "totalClients",
           (SELECT COUNT(*) FROM first_purchases
-            WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date
+            WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                   BETWEEN $1::date AND $2::date
           )::int AS "newClients",
           (SELECT COUNT(DISTINCT user_id) FROM users_plans
-            WHERE (created_at AT TIME ZONE 'America/Guayaquil')::date
+            WHERE (created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                   BETWEEN $1::date AND $2::date
+              AND tenant_id = $3 AND deleted_at IS NULL
           )::int AS "buyingClients",
           (SELECT COUNT(DISTINCT ns.user_id)
             FROM users_nutritional_sheets ns
             JOIN first_purchases fp ON fp.user_id = ns.user_id
-            WHERE (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+            WHERE ns.tenant_id = $3
+              AND (fp.first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
           )::int AS "clientsWithNutrition",
           (SELECT COUNT(*) FROM users u
             JOIN first_purchases fp ON fp.user_id = u.id
-            WHERE (fp.first_purchase AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+            WHERE (fp.first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date <= $2::date
               AND u.photo IS NOT NULL AND u.photo <> ''
           )::int AS "clientsWithPhoto"
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     const totalClients = this.number(row.totalClients);
     return {
@@ -73,37 +88,47 @@ export class ClientStatisticsService extends StatisticsServiceBase {
     };
   }
 
-  async clientsSummary(query: StatisticsQueryDto) {
+  async clientsSummary(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Resumen de clientas.', {
       period,
-      ...(await this.buildClientsSummary(period)),
+      ...(await this.buildClientsSummary(period, tenantId)),
       dataQuality: 'first-users-plan-created-at',
     });
   }
 
-  async buildClientsRanking(period: StatisticsPeriod, limit = 20) {
+  async buildClientsRanking(
+    period: StatisticsPeriod,
+    tenantId: string,
+    limit = 20,
+  ) {
     const rows = await this.dataSource.query(
       `
         WITH sales AS (
-          SELECT up.user_id, COUNT(*)::int AS purchases,
-                 COALESCE(SUM(p.base_price), 0) AS revenue,
+          SELECT up.user_id,
+                 COUNT(*)::int AS purchases,
+                 COALESCE(SUM(p.base_price) FILTER (WHERE up.origin = 'PAID'), 0) AS revenue,
                  MAX(up.created_at) AS last_purchase
           FROM users_plans up
           JOIN plans p ON p.id = up.plan_id
-          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+          WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                 BETWEEN $1::date AND $2::date
+            AND up.tenant_id = $3 AND up.deleted_at IS NULL
           GROUP BY up.user_id
         ), activity AS (
           SELECT uc.user_id,
                  COUNT(*) FILTER (WHERE uc.status <> 'X')::int AS bookings,
                  COUNT(*) FILTER (WHERE uc.status = 'C')::int AS completed,
-                 COUNT(*) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
+                 COUNT(*) FILTER (WHERE ca.status = 'ATTENDED')::int AS attended,
                  COUNT(*) FILTER (WHERE uc.status = 'X')::int AS cancelled,
                  MAX(c.class_date) FILTER (WHERE uc.status <> 'X') AS last_class
           FROM users_classes uc
-          JOIN classes c ON c.id = uc.class_id
+          JOIN classes c ON c.id = uc.class_id AND c.deleted_at IS NULL
+          JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
+          JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+          LEFT JOIN class_attendances ca ON ca.users_class_id = uc.id
           WHERE c.class_date BETWEEN $1::date AND $2::date
+            AND uc.deleted_at IS NULL
           GROUP BY uc.user_id
         )
         SELECT
@@ -119,12 +144,15 @@ export class ClientStatisticsService extends StatisticsServiceBase {
         FROM users u
         LEFT JOIN sales s ON s.user_id = u.id
         LEFT JOIN activity a ON a.user_id = u.id
-        WHERE EXISTS (SELECT 1 FROM users_plans up WHERE up.user_id = u.id)
+        WHERE EXISTS (
+          SELECT 1 FROM users_plans up
+          WHERE up.user_id = u.id AND up.tenant_id = $3 AND up.deleted_at IS NULL
+        )
           AND (s.user_id IS NOT NULL OR a.user_id IS NOT NULL)
         ORDER BY attended DESC, bookings DESC, purchases DESC, revenue DESC, cancelled ASC
-        LIMIT $3
+        LIMIT $4
       `,
-      [period.from, period.to, limit],
+      [period.from, period.to, tenantId, limit],
     );
 
     return rows.map((row: Row, index: number) => {
@@ -148,18 +176,18 @@ export class ClientStatisticsService extends StatisticsServiceBase {
     });
   }
 
-  async clientsRanking(query: StatisticsQueryDto) {
+  async clientsRanking(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     return this.response('Ranking de clientas por actividad registrada.', {
       period,
-      clients: await this.buildClientsRanking(period),
+      clients: await this.buildClientsRanking(period, tenantId),
       order:
         'Asistencias marcadas, reservas, compras, ingresos y menor cantidad de cancelaciones.',
       dataQuality: 'recorded-purchases-and-activity',
     });
   }
 
-  async clientsRetention(query: StatisticsQueryDto) {
+  async clientsRetention(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const [row] = await this.dataSource.query(
       `
@@ -168,6 +196,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
                  ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, id) AS purchase_number,
                  MIN(created_at) OVER (PARTITION BY user_id) AS first_purchase
           FROM users_plans
+          WHERE tenant_id = $3 AND deleted_at IS NULL
         ), cohorts AS (
           SELECT user_id, first_purchase,
                  MIN(purchased_at) FILTER (WHERE purchase_number > 1) AS second_purchase
@@ -181,10 +210,10 @@ export class ClientStatisticsService extends StatisticsServiceBase {
           COUNT(*) FILTER (WHERE second_purchase <= first_purchase + interval '60 days')::int AS "retained60",
           COUNT(*) FILTER (WHERE second_purchase <= first_purchase + interval '90 days')::int AS "retained90"
         FROM cohorts
-        WHERE (first_purchase AT TIME ZONE 'America/Guayaquil')::date
+        WHERE (first_purchase AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
               BETWEEN $1::date AND $2::date
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     const clients = this.number(row.clients);
     const rate = (value: unknown) =>
@@ -201,16 +230,17 @@ export class ClientStatisticsService extends StatisticsServiceBase {
     });
   }
 
-  async clientsCohorts(query: StatisticsQueryDto) {
+  async clientsCohorts(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const rows = await this.dataSource.query(
       `
         WITH sales AS (
           SELECT user_id,
-                 date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date AS sale_month,
-                 MIN(date_trunc('month', created_at AT TIME ZONE 'America/Guayaquil')::date)
+                 date_trunc('month', created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date AS sale_month,
+                 MIN(date_trunc('month', created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date)
                    OVER (PARTITION BY user_id) AS cohort_month
           FROM users_plans
+          WHERE tenant_id = $3 AND deleted_at IS NULL
         ), distinct_activity AS (
           SELECT DISTINCT user_id, cohort_month, sale_month FROM sales
         )
@@ -227,7 +257,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
         GROUP BY cohort_month, "monthsSince"
         ORDER BY cohort_month, "monthsSince"
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return this.response('Cohortes de compra y renovación.', {
       period,
@@ -240,18 +270,19 @@ export class ClientStatisticsService extends StatisticsServiceBase {
     });
   }
 
-  async clientsSegments(query: StatisticsQueryDto) {
+  async clientsSegments(query: StatisticsQueryDto, tenantId: string) {
     const period = this.period(query);
     const rows = await this.dataSource.query(
       `
         WITH client_sales AS (
           SELECT up.user_id AS id,
                  COUNT(up.id)::int AS frequency,
-                 COALESCE(SUM(p.base_price), 0) AS monetary
+                 COALESCE(SUM(p.base_price) FILTER (WHERE up.origin = 'PAID'), 0) AS monetary
           FROM users_plans up
           JOIN plans p ON p.id = up.plan_id
-          WHERE (up.created_at AT TIME ZONE 'America/Guayaquil')::date
+          WHERE (up.created_at AT TIME ZONE '${STATISTICS_TIMEZONE}')::date
                 BETWEEN $1::date AND $2::date
+            AND up.tenant_id = $3 AND up.deleted_at IS NULL
           GROUP BY up.user_id
         ), segmented AS (
           SELECT *,
@@ -270,7 +301,7 @@ export class ClientStatisticsService extends StatisticsServiceBase {
         GROUP BY segment, bucket_order
         ORDER BY bucket_order
       `,
-      [period.from, period.to],
+      [period.from, period.to, tenantId],
     );
     return this.response('Distribución por compras registradas.', {
       period,

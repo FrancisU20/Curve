@@ -8,6 +8,7 @@ import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { SmsService } from 'src/sms/sms.service';
+import { toLocalPhone } from 'src/common/helpers/phone.helper';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
@@ -16,13 +17,6 @@ import {
 export interface ForgotPasswordResult {
   channel: 'email' | 'sms';
   maskedPhone?: string;
-}
-
-function normalizeEcuadorPhone(phone: string): string {
-  const value = phone.trim().replace(/\s/g, '');
-  if (value.startsWith('+593')) return `0${value.slice(4)}`;
-  if (value.startsWith('593')) return `0${value.slice(3)}`;
-  return value;
 }
 
 @Injectable()
@@ -45,7 +39,7 @@ export class ConfirmForgotPasswordUseCase {
         if (!phone?.trim()) {
           throw new BadRequestException('Ingresa tu número de teléfono.');
         }
-        const normalizedPhone = normalizeEcuadorPhone(phone);
+        const normalizedPhone = toLocalPhone(phone);
         const user = await this.userRepository.findByPhone(normalizedPhone);
         if (!user) {
           return new StandardResponse(
@@ -57,13 +51,16 @@ export class ConfirmForgotPasswordUseCase {
         }
 
         const otp = this.sms.generateOtp();
-        user.smsOtp = await argon2.hash(otp, {
+        const hashedOtp = await argon2.hash(otp, {
           memoryCost: 1024,
-          timeCost: 1,
+          timeCost: 2, // argon2 exige >= 2; con 1 el hash fallaba siempre
           parallelism: 1,
         });
-        user.smsOtpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
-        await this.userRepository.save(user);
+        await this.userRepository.setOtpChallenge(
+          user.id,
+          hashedOtp,
+          new Date(Date.now() + 15 * 60 * 1000),
+        );
 
         await this.sms.sendSms(
           user.phone,
@@ -126,19 +123,21 @@ export class ConfirmForgotPasswordUseCase {
         if (!phone?.trim()) {
           throw new BadRequestException('Ingresa tu número de teléfono.');
         }
-        const user = await this.userRepository.findByPhone(
-          normalizeEcuadorPhone(phone),
-        );
-        if (!user?.smsOtp) {
+        const user = await this.userRepository.findByPhone(toLocalPhone(phone));
+        if (!user) {
+          throw new BadRequestException('Solicita un código nuevo.');
+        }
+        const challenge = await this.userRepository.findOtpChallenge(user.id);
+        if (!challenge) {
           throw new BadRequestException('Solicita un código nuevo.');
         }
 
-        if (!user.smsOtpExpiresAt || new Date() > user.smsOtpExpiresAt) {
+        if (new Date() > challenge.expiresAt) {
           throw new BadRequestException(
             'El código ha expirado. Solicita uno nuevo.',
           );
         }
-        const otpValid = await argon2.verify(user.smsOtp, code);
+        const otpValid = await argon2.verify(challenge.code, code);
         if (!otpValid) {
           throw new BadRequestException(
             'Código incorrecto. Verifica e intenta de nuevo.',
@@ -147,9 +146,7 @@ export class ConfirmForgotPasswordUseCase {
 
         await this.cognito.adminSetPermanentPassword(user.email, newPassword);
 
-        user.smsOtp = null;
-        user.smsOtpExpiresAt = null;
-        await this.userRepository.save(user);
+        await this.userRepository.clearOtpChallenge(user.id);
 
         return new StandardResponse(
           true,

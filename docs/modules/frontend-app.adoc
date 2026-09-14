@@ -97,6 +97,32 @@ Web recorta con canvas mediante `ImageCropModal.web.tsx`; nativo usa
 servicio de upload no vuelve a procesarla. `moduleSuffixes` conserva resolución
 `.native`, `.web` y común.
 
+== Presentación del acceso
+
+`app/login.tsx` y `app/(auth)/register/index.tsx` comparten
+`src/components/auth/AuthScreen.tsx`: fotografía local `assets.loginStudio`, logo,
+tarjeta clara con ancho máximo de 480 puntos, sombra y márgenes seguros. En móvil se
+reserva espacio superior para la fotografía; el contenido permite desplazamiento y
+ajuste del teclado en iOS. Los cuatro pasos de registro, verificación de correo/celular
+y confirmación de creación utilizan este mismo contenedor. `authControlStyles`
+comparte la presentación de campos y botones principales entre ambas pantallas.
+
+Reutiliza `CustomText`, `CustomTextField` y `CustomButton`, además de los colores del
+tema, la tipografía Montserrat con los tamaños de los componentes y el logo existente. `CustomTextField` admite `leadingIcon` e
+`inputContainerStyle` opcionales; el estado de error conserva prioridad sobre el
+borde personalizado. Los consumidores que omiten estas propiedades conservan su
+presentación previa. El botón común gestiona carga y bloqueo durante el envío.
+
+Se conservan autenticación, biometría nativa, challenge de nueva contraseña y registro.
+El enlace de recuperación solo aparece con `EXPO_PUBLIC_OTP_ENABLED=true`, conforme a
+`src/config/auth.ts`.
+
+== Sucursales, agendamiento y reservas
+
+El comportamiento y los hallazgos del flujo cliente actual se detallan en
+link:flujo-cliente.adoc[Flujo de cliente]. Incluye selección global y filtros locales,
+colores, cobertura del plan, ventanas de consulta y reglas de reserva/cancelación.
+
 == Validación
 
 `npx tsc --noEmit` comprueba tipos. `npx expo export --platform web` valida el bundle

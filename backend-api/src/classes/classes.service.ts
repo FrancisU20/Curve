@@ -27,8 +27,8 @@ export class ClassesService {
     return this.createClassUseCase.execute(createClassDto);
   }
 
-  async findAll(): Promise<StandardResponse<Class[]>> {
-    return this.findAllClassesUseCase.execute();
+  async findAll(tenantId?: string): Promise<StandardResponse<Class[]>> {
+    return this.findAllClassesUseCase.execute(tenantId);
   }
 
   async findOne(id: string): Promise<StandardResponse<Class>> {

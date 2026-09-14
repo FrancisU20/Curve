@@ -29,17 +29,21 @@ export class RemoveUserUseCase {
         throw new NotFoundException('Usuario no encontrado.');
       }
 
+      // Borrado lógico, no físico: hoy este endpoint borraba en cascada el
+      // histórico de planes y reservas de la persona (onDelete: CASCADE en
+      // esas FK). Deshabilitar en vez de eliminar en Cognito conserva la
+      // identidad para poder reactivarla sin recrear la cuenta.
       await this.userRepository.deleteById(id);
 
       try {
-        await this.cognito.adminDeleteUser(user.email);
+        await this.cognito.adminDisableUser(user.email);
       } catch (e) {
-        AppLogger.error('Error al eliminar usuario de Cognito', e);
+        AppLogger.error('Error al deshabilitar usuario en Cognito', e);
       }
 
       return new StandardResponse<User>(
         true,
-        '¡Lamentamos verte partir! 😢 Tu cuenta ha sido eliminada exitosamente.',
+        '¡Lamentamos verte partir! 😢 Tu cuenta ha sido desactivada exitosamente.',
         user,
         200,
       );

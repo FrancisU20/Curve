@@ -238,7 +238,13 @@ export class CurvePilatesDevStack extends Stack {
       corsPreflight: {
         allowOrigins: ['*'],
         allowMethods: [apigatewayv2.CorsHttpMethod.ANY],
-        allowHeaders: ['Authorization', 'Content-Type'],
+        // X-Tenant-Id: el frontend lo manda en CADA request (api.ts) desde
+        // que existe el modelo multi-tenant. API Gateway responde el
+        // preflight OPTIONS él mismo (nunca llega al Lambda) y, si el
+        // navegador pide permiso para un header que no está en esta lista,
+        // API Gateway responde sin ningún header CORS en vez de negarlo
+        // parcialmente — el navegador lo interpreta como bloqueo total.
+        allowHeaders: ['Authorization', 'Content-Type', 'X-Tenant-Id'],
         maxAge: Duration.hours(1),
       },
     });
@@ -302,6 +308,16 @@ export class CurvePilatesDevStack extends Stack {
       // No custom domain — dev accede via <distro-id>.cloudfront.net
     });
 
+    // El Lambda fija CORS por código a los orígenes de esta env var (default
+    // en lambda.ts = solo producción) — sin esto, el navegador bloquea toda
+    // llamada del frontend de dev a esta API (preflight sin
+    // Access-Control-Allow-Origin), aunque curl/Postman no lo noten porque
+    // no aplican CORS.
+    apiFunction.addEnvironment(
+      'ALLOWED_ORIGINS',
+      `https://${frontendDistribution.distributionDomainName}`,
+    );
+
     const frontendDistPath = path.join(projectRoot, 'frontend-app', 'dist');
 
     const buildFrontendSource = (exclude: string[]) => {
@@ -318,7 +334,7 @@ export class CurvePilatesDevStack extends Stack {
               if (!hasNode) return false;
               const appPath = path.join(projectRoot, 'frontend-app');
               execFileSync('npm', ['ci'], { cwd: appPath, stdio: 'inherit' });
-              execFileSync('npx', ['expo', 'export', '--platform', 'web'], {
+              execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear'], {
                 cwd: appPath,
                 stdio: 'inherit',
                 env: {

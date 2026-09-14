@@ -16,4 +16,6 @@ export class CreateUserDto {
   photo?: string; // Propiedad opcional
 
   email: string;
+
+  activeBranchId?: string; // Sucursal activa elegida en el switcher del app
 }

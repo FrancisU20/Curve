@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
+import { TenantContextService } from 'src/auth/tenant-context.service';
+import { resolveLegacyRole } from 'src/auth/legacy-role-compat.util';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
@@ -17,23 +19,40 @@ export class CompleteNewPasswordUseCase {
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   async execute(
     email: string,
     newPassword: string,
     session: string,
+    tenantId?: string,
   ): Promise<StandardResponse<any>> {
     try {
       const { accessToken, refreshToken } =
         await this.cognito.completeNewPassword(email, newPassword, session);
 
       const user = await this.userRepository.findByEmail(email);
+      const resolved = tenantId
+        ? await this.tenantContext.resolve(email, tenantId)
+        : null;
+      // COMPAT TEMPORAL — ver legacy-role-compat.util.ts para cuándo borrar.
+      const role = await resolveLegacyRole(
+        this.tenantContext,
+        email,
+        resolved?.roles,
+      );
 
       return new StandardResponse(
         true,
         '¡Contraseña actualizada! Iniciando sesión...',
-        { ...user, accessToken, refreshToken },
+        {
+          ...user,
+          roles: resolved?.roles ?? [],
+          role,
+          accessToken,
+          refreshToken,
+        },
         HttpStatus.OK,
       );
     } catch (error: any) {

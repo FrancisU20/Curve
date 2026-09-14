@@ -15,27 +15,35 @@ import { CustomButton } from '@/components/common/CustomButton';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PaymentSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
-import { planService } from '@/services/plan.service';
+import { planService, totalPlanClasses } from '@/services/plan.service';
 import { userPlanService } from '@/services/userPlan.service';
+import { paymentMethodService } from '@/services/paymentMethod.service';
+import type { PaymentMethod } from '@/services/paymentMethod.service';
 import { useAuthStore } from '@/stores/auth.store';
-import { CONTACT, buildWhatsAppUrl } from '@/constants/contact';
+import { buildWhatsAppUrl } from '@/constants/contact';
 import { colors, borderRadius, rw, rh } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
-// ─── Bank data (Produbanco — Curve Experience S.A.S.) ────────────────────────
+// ─── Bank data ────────────────────────────────────────────────────────────────
+// Viene de GET /payment-methods (tenant activo) — dejó de ser un literal
+// hardcodeado de Curve/Produbanco, ver payment_methods en el backend.
 
-const BANK_ROWS: { label: string; value: string; copyable?: boolean }[] = [
-  { label: 'Banco',          value: 'Produbanco'              },
-  { label: 'Tipo de cuenta', value: 'Cuenta Corriente'        },
-  { label: 'Cuenta',         value: '02005333063',  copyable: true  },
-  { label: 'Razón social',   value: 'Curve Experience S.A.S.' },
-  { label: 'RUC',            value: '1091798469001', copyable: true },
-  { label: 'Teléfono',       value: CONTACT.whatsapp.local    },
-  { label: 'Email',          value: 'curvexperiencegomlop@gmail.com' },
-];
+function bankRows(pm: PaymentMethod): { label: string; value: string; copyable?: boolean }[] {
+  const rows: { label: string; value: string; copyable?: boolean }[] = [];
+  const d = pm.bankDetails;
+  if (!d) return rows;
+  if (d.bankName)      rows.push({ label: 'Banco',        value: d.bankName });
+  if (d.accountNumber) rows.push({ label: 'Cuenta',       value: d.accountNumber, copyable: true });
+  if (d.accountHolder) rows.push({ label: 'Razón social', value: d.accountHolder });
+  if (d.taxId)         rows.push({ label: 'RUC',          value: d.taxId, copyable: true });
+  if (d.instructions)  rows.push({ label: 'Instrucciones', value: d.instructions });
+  return rows;
+}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data']> }) {
+  const theme = useTheme();
   const now   = new Date();
   const end   = new Date(now);
   end.setDate(end.getDate() + (plan.classesValidityPeriod ?? 30));
@@ -46,7 +54,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   const rows = [
     { label: 'Plan',            value: plan.name },
     { label: 'Descripción',     value: plan.description },
-    { label: 'Clases',          value: `${plan.classesCount} clases` },
+    { label: 'Clases',          value: `${totalPlanClasses(plan)} clases` },
     { label: 'Precio por clase', value: `$${plan.pricePerClass.toFixed(2)}` },
     { label: 'Vigencia desde',  value: fmt(now) },
     { label: 'Vigencia hasta',  value: fmt(end) },
@@ -55,7 +63,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   return (
     <View style={s.planCard}>
       {/* Price hero */}
-      <View style={s.planHero}>
+      <View style={[s.planHero, { backgroundColor: theme.brand200 }]}>
         <View>
           <CustomText size="xl" weight="bold" color="white100">{plan.name}</CustomText>
           <CustomText size="sm" color="white200">{plan.description}</CustomText>
@@ -72,7 +80,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
       <View style={s.planDetails}>
         {rows.map((r) => (
           <View key={r.label} style={s.planRow}>
-            <CustomText size="sm" color="brown300" weight="medium" style={s.planLabel}>
+            <CustomText size="sm" color="brand300" weight="medium" style={s.planLabel}>
               {r.label}
             </CustomText>
             <CustomText size="sm" color="black100" weight="semibold" style={s.planValue}>
@@ -85,7 +93,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   );
 }
 
-function BankCard() {
+function BankCard({ method }: { method: PaymentMethod }) {
   const { show } = useSnackBar();
 
   const copy = (value: string, label: string) => {
@@ -104,7 +112,7 @@ function BankCard() {
 
       <View style={s.bankDivider} />
 
-      {BANK_ROWS.map((row) => (
+      {bankRows(method).map((row) => (
         <View key={row.label} style={s.bankRow}>
           <CustomText size="sm" color="white200" style={s.bankLabel}>{row.label}</CustomText>
           <TouchableOpacity
@@ -139,6 +147,7 @@ function usePlan(planId: string | undefined) {
 
 export default function PaymentPage() {
   const router       = useRouter();
+  const theme        = useTheme();
   const insets       = useSafeAreaInsets();
   const { planId }   = useLocalSearchParams<{ planId: string }>();
   const { user }     = useAuthStore();
@@ -159,7 +168,14 @@ export default function PaymentPage() {
     staleTime: 0,
   });
 
-  const isLoading = planLoading || plansLoading;
+  const { data: paymentMethods = [], isLoading: paymentMethodsLoading } = useQuery({
+    queryKey: ['paymentMethods'],
+    queryFn: paymentMethodService.getAll,
+    staleTime: 60000,
+  });
+  const bankMethod = paymentMethods.find((m) => m.typeCode === 'TRANSFER' && m.status === 'A');
+
+  const isLoading = planLoading || plansLoading || paymentMethodsLoading;
 
   const hasActivePlan  = existingPlans.some((p) => p.status === 'A');
   const hasPendingPlan = existingPlans.some((p) => p.status === 'I');
@@ -210,8 +226,8 @@ export default function PaymentPage() {
     return (
       <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
         <View style={s.blockWrap}>
-          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={colors.brown200} />
-          <CustomText size="lg" weight="semibold" color="brown400" align="center">
+          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={theme.brand200} />
+          <CustomText size="lg" weight="semibold" color="brand400" align="center">
             {hasActivePlan ? 'Ya tienes un plan activo' : 'Ya tienes un plan en proceso'}
           </CustomText>
           <CustomText size="sm" color="grey100" align="center">
@@ -220,7 +236,7 @@ export default function PaymentPage() {
               : 'Tu plan está siendo verificado. Una vez activado podrás adquirir uno nuevo.'}
           </CustomText>
           <TouchableOpacity
-            style={s.backBtn}
+            style={[s.backBtn, { backgroundColor: theme.brand200 }]}
             onPress={() => router.replace('/(client)/dashboard')}
             activeOpacity={0.85}
           >
@@ -280,7 +296,7 @@ export default function PaymentPage() {
               activeOpacity={0.7}
               style={{ alignSelf: 'center', paddingVertical: rh(8) }}
             >
-              <CustomText size="sm" color="brown200">Volver al inicio</CustomText>
+              <CustomText size="sm" color="brand200">Volver al inicio</CustomText>
             </TouchableOpacity>
           </>
         ) : (
@@ -290,7 +306,7 @@ export default function PaymentPage() {
             {plan && <PlanCard plan={plan} />}
 
             {/* Bank data */}
-            <BankCard />
+            {bankMethod && <BankCard method={bankMethod} />}
 
             {/* Upload */}
             <View style={s.uploadSection}>
@@ -313,20 +329,20 @@ export default function PaymentPage() {
                     </CustomText>
                   </View>
                   <TouchableOpacity
-                    style={s.changeBtn}
+                    style={[s.changeBtn, { borderColor: theme.beige200 }]}
                     onPress={pickPhoto}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="refresh-outline" size={rw(14)} color={colors.brown200} />
-                    <CustomText size="xs" weight="semibold" color="brown200">Cambiar</CustomText>
+                    <Ionicons name="refresh-outline" size={rw(14)} color={theme.brand200} />
+                    <CustomText size="xs" weight="semibold" color="brand200">Cambiar</CustomText>
                   </TouchableOpacity>
                 </View>
               ) : (
                 /* ── Empty upload zone ── */
-                <TouchableOpacity style={s.uploadBtn} onPress={pickPhoto} activeOpacity={0.8}>
+                <TouchableOpacity style={[s.uploadBtn, { borderColor: theme.beige100 }]} onPress={pickPhoto} activeOpacity={0.8}>
                   <View style={s.uploadPlaceholder}>
-                    <View style={s.uploadIconBg}>
-                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={colors.brown200} />
+                    <View style={[s.uploadIconBg, { backgroundColor: theme.beige100 }]}>
+                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={theme.brand200} />
                     </View>
                     <CustomText size="sm" weight="medium" color="black100">
                       Subir comprobante
@@ -344,7 +360,7 @@ export default function PaymentPage() {
               label="Enviar comprobante"
               onPress={handleSubmit}
               loading={uploading || createPlanMutation.isPending}
-              style={{ backgroundColor: colors.brown200 }}
+              style={{ backgroundColor: theme.brand200 }}
             />
 
             {/* Pre-submission info */}
@@ -380,7 +396,6 @@ const s = StyleSheet.create({
     shadowRadius: 6,
   },
   planHero: {
-    backgroundColor: colors.brown200,
     padding: rw(18),
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -414,17 +429,16 @@ const s = StyleSheet.create({
   // Upload — empty state
   uploadSection: { gap: rh(8) },
   uploadBtn: {
-    borderWidth: 2, borderColor: colors.beige100, borderStyle: 'dashed',
+    borderWidth: 2, borderStyle: 'dashed',
     borderRadius: borderRadius.lg, overflow: 'hidden',
   },
   uploadPlaceholder: {
     paddingVertical: rh(32), paddingHorizontal: rw(20),
     justifyContent: 'center', alignItems: 'center', gap: rh(10),
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
   },
   uploadIconBg: {
     width: rw(56), height: rw(56), borderRadius: rw(28),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
   },
 
@@ -450,7 +464,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: rw(4),
     paddingVertical: rh(6), paddingHorizontal: rw(10),
     borderRadius: borderRadius.md,
-    borderWidth: 1, borderColor: colors.beige200,
+    borderWidth: 1,
   },
 
   // Post-submission
@@ -467,7 +481,7 @@ const s = StyleSheet.create({
     shadowRadius: 4,
   },
   disclaimerCard: {
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
     borderRadius: borderRadius.lg,
     padding: rw(18),
     borderLeftWidth: 4,
@@ -489,7 +503,6 @@ const s = StyleSheet.create({
     padding: rw(32), gap: rh(16),
   },
   backBtn: {
-    backgroundColor: colors.brown200,
     paddingVertical: rh(12), paddingHorizontal: rw(32),
     borderRadius: borderRadius.lg,
     marginTop: rh(8),

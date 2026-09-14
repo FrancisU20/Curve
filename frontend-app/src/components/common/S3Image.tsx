@@ -76,5 +76,5 @@ export function S3Image({ uri, style, resizeMode = 'cover' }: Props) {
 
 const styles = StyleSheet.create({
   container: { overflow: 'hidden' },
-  shimmer:   { backgroundColor: colors.beige100 },
+  shimmer:   { backgroundColor: colors.grey50 },
 });

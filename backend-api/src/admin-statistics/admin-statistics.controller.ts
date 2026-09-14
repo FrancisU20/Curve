@@ -39,58 +39,91 @@ export class AdminStatisticsController {
   ) {}
 
   @Get('overview')
-  overview(@Query() query: StatisticsQueryDto) {
-    return this.statistics.overview(query);
+  overview(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.overview(query, request.tenantId!);
   }
 
   @Get('sales/summary')
-  salesSummary(@Query() query: StatisticsQueryDto) {
-    return this.statistics.salesSummary(query);
+  salesSummary(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.salesSummary(query, request.tenantId!);
   }
 
   @Get('sales/timeseries')
-  salesTimeseries(@Query() query: StatisticsQueryDto) {
-    return this.statistics.salesTimeseries(query);
+  salesTimeseries(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.salesTimeseries(query, request.tenantId!);
   }
 
   @Get('sales/by-plan')
-  salesByPlan(@Query() query: StatisticsQueryDto) {
-    return this.statistics.salesByPlan(query);
+  salesByPlan(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.salesByPlan(query, request.tenantId!);
   }
 
   @Get('memberships/summary')
-  membershipsSummary(@Query() query: StatisticsQueryDto) {
-    return this.statistics.membershipsSummary(query);
+  membershipsSummary(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.membershipsSummary(query, request.tenantId!);
   }
 
   @Get('memberships/utilization')
-  membershipsUtilization(@Query() query: StatisticsQueryDto) {
-    return this.statistics.membershipsUtilization(query);
+  membershipsUtilization(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.membershipsUtilization(query, request.tenantId!);
   }
 
   @Get('memberships/renewals')
-  membershipsRenewals(@Query() query: StatisticsQueryDto) {
-    return this.statistics.membershipsRenewals(query);
+  membershipsRenewals(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.membershipsRenewals(query, request.tenantId!);
   }
 
   @Get('classes/summary')
-  classesSummary(@Query() query: StatisticsQueryDto) {
-    return this.statistics.classesSummary(query);
+  classesSummary(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.classesSummary(query, request.tenantId!);
   }
 
   @Get('classes/timeseries')
-  classesTimeseries(@Query() query: StatisticsQueryDto) {
-    return this.statistics.classesTimeseries(query);
+  classesTimeseries(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.classesTimeseries(query, request.tenantId!);
   }
 
   @Get('classes/ranking')
-  classesRanking(@Query() query: StatisticsQueryDto) {
-    return this.statistics.classesRanking(query);
+  classesRanking(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.classesRanking(query, request.tenantId!);
   }
 
   @Get('classes/occupancy')
-  classesOccupancy(@Query() query: StatisticsQueryDto) {
-    return this.statistics.classesOccupancy(query);
+  classesOccupancy(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.classesOccupancy(query, request.tenantId!);
   }
 
   @Patch('classes/attendance/:reservationId')
@@ -104,51 +137,76 @@ export class AdminStatisticsController {
       reservationId,
       body.status,
       request.user.databaseId,
+      request.tenantId!,
     );
   }
 
   @Get('clients/summary')
-  clientsSummary(@Query() query: StatisticsQueryDto) {
-    return this.statistics.clientsSummary(query);
+  clientsSummary(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.clientsSummary(query, request.tenantId!);
   }
 
   @Get('clients/ranking')
-  clientsRanking(@Query() query: StatisticsQueryDto) {
-    return this.statistics.clientsRanking(query);
+  clientsRanking(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.clientsRanking(query, request.tenantId!);
   }
 
   @Get('clients/retention')
-  clientsRetention(@Query() query: StatisticsQueryDto) {
-    return this.statistics.clientsRetention(query);
+  clientsRetention(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.clientsRetention(query, request.tenantId!);
   }
 
   @Get('clients/cohorts')
-  clientsCohorts(@Query() query: StatisticsQueryDto) {
-    return this.statistics.clientsCohorts(query);
+  clientsCohorts(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.clientsCohorts(query, request.tenantId!);
   }
 
   @Get('clients/segments')
-  clientsSegments(@Query() query: StatisticsQueryDto) {
-    return this.statistics.clientsSegments(query);
+  clientsSegments(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.clientsSegments(query, request.tenantId!);
   }
 
   @Get('operations/alerts')
-  operationsAlerts(@Query() query: StatisticsQueryDto) {
-    return this.statistics.operationsAlerts(query);
+  operationsAlerts(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.operationsAlerts(query, request.tenantId!);
   }
 
   @Get('data-quality')
-  dataQuality(@Query() query: StatisticsQueryDto) {
-    return this.statistics.dataQuality(query);
+  dataQuality(
+    @Query() query: StatisticsQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.dataQuality(query, request.tenantId!);
   }
 
   @Get('options')
-  options() {
-    return this.statistics.options();
+  options(@Req() request: DatabaseAuthorizedRequest) {
+    return this.statistics.options(request.tenantId!);
   }
 
   @Get('export')
-  export(@Query() query: StatisticsExportQueryDto) {
-    return this.statistics.export(query);
+  export(
+    @Query() query: StatisticsExportQueryDto,
+    @Req() request: DatabaseAuthorizedRequest,
+  ) {
+    return this.statistics.export(query, request.tenantId!);
   }
 }

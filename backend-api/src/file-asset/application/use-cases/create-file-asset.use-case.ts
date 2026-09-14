@@ -45,6 +45,13 @@ export class CreateFileAssetUseCase {
         throw new Error(`Tipo de archivo no permitido: ${file.mimetype}`);
       }
 
+      const tenant = await this.fileAssetRepository.findTenantById(
+        createFileAssetDto.tenantId,
+      );
+      if (!tenant) {
+        throw new Error('El tenant indicado no existe.');
+      }
+
       const bucket = process.env.AWS_BUCKET_NAME!;
       const safePath = (createFileAssetDto.path ?? '')
         .replace(/\.\./g, '')
@@ -55,11 +62,17 @@ export class CreateFileAssetUseCase {
         createFileAssetDto.fileName && createFileAssetDto.fileName.trim()
           ? `${createFileAssetDto.fileName.trim()}.${fileExtension}`
           : `${randomUUID()}.${fileExtension}`;
-      const filePath = `${safePath}/${fileName}`;
+      // Prefijo del tenant en la ruta: sin esto, dos empresas con el mismo
+      // patrón de carpeta (ej. "clients-payments/{dni}") podrían chocar o
+      // exponer archivos de una empresa a la otra.
+      const filePath = `${tenant.code}/${safePath}/${fileName}`;
 
       // Persist to DB first so S3 orphans never occur — if S3 fails we delete the record
       const publicUrl = `s3://${bucket}/${filePath}`;
-      const newFileAsset = this.fileAssetRepository.create(publicUrl);
+      const newFileAsset = this.fileAssetRepository.create(
+        publicUrl,
+        createFileAssetDto.tenantId,
+      );
       const savedFileAsset = await this.fileAssetRepository.save(newFileAsset);
 
       try {

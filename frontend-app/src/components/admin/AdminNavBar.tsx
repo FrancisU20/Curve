@@ -6,11 +6,11 @@ import { useRouter, usePathname } from 'expo-router';
 import { colors, rw, rh } from '@/theme';
 
 const tabs = [
-  { icon: 'bar-chart-outline',   route: '/admin/dashboard'  },
   { icon: 'stats-chart-outline', route: '/admin/statistics' },
   { icon: 'calendar-outline',    route: '/admin/user-class' },
   { icon: 'card-outline',        route: '/admin/users'      },
   { icon: 'people-circle-outline', route: '/admin/clients'  },
+  { icon: 'layers-outline',        route: '/admin/catalog'  },
 ] as const;
 
 export function AdminNavBar() {
@@ -34,7 +34,7 @@ export function AdminNavBar() {
               <Ionicons
                 name={tab.icon as any}
                 size={rw(24)}
-                color={isActive ? colors.gold100 : colors.white100}
+                color={isActive ? colors.white100 : colors.whiteAlpha40}
               />
             </TouchableOpacity>
           );

@@ -11,6 +11,7 @@ export const assets = {
   logoSquare:    require('../../assets/logo/logo_square.png')    as number,
 
   // Backgrounds
+  loginStudio: require('../../assets/images/login_studio.jpg') as number,
   backgroundLogin: require('../../assets/images/background_login.jpg') as number,
 
   // Dashboard menu carousel
@@ -19,13 +20,6 @@ export const assets = {
     item2: require('../../assets/images/menu/item_2.jpg') as number,
     item3: require('../../assets/images/menu/item_3.jpg') as number,
     item4: require('../../assets/images/menu/item_4.jpg') as number,
-  },
-
-  // Activities gallery (class screen)
-  activities: {
-    pilates:    require('../../assets/images/activities/pilates.jpg')    as number,
-    relaxation: require('../../assets/images/activities/relaxation.jpg') as number,
-    yoga:       require('../../assets/images/activities/yoga.jpg')       as number,
   },
 
   // Onboarding slides

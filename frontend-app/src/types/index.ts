@@ -5,9 +5,47 @@ export interface StandardResponse<T> {
   message?: string;
   data: T;
 }
+// ─── Tenancy ─────────────────────────────────────────────────────────────────
+
+export interface Tenant {
+  id: string;
+  code: string;
+  name: string;
+  color: string | null;
+  countryCode: string;
+  timezone: string;
+}
+
+export interface Branch {
+  id: string;
+  tenant?: Tenant;
+  name: string;
+  color: string | null;
+}
+
+export interface ExerciseType {
+  id: string;
+  tenant?: Tenant;
+  code: string;
+  name: string;
+  color: string | null;
+}
+
+export interface BranchExerciseType {
+  id: string;
+  branch: Branch;
+  exerciseType: ExerciseType;
+  isActive: boolean;
+}
+
 // ─── User ────────────────────────────────────────────────────────────────────
 
-export type UserRole = "client" | "admin";
+// El rol dejó de vivir en users (ahora es por tenant, vía user_tenant_roles):
+// login/complete-new-password devuelven `roles: string[]` resuelto para el
+// tenant activo (X-Tenant-Id), vacío si el usuario no tiene acceso a esa
+// empresa. Esta app está fijada a un único tenant (ver src/config/tenant.ts),
+// así que en la práctica es 0 o 1 rol.
+export type UserRole = "client" | "admin" | "promoter" | "tester";
 export type UserStatus = "active" | "inactive";
 
 export interface User {
@@ -22,8 +60,9 @@ export interface User {
   birthdate: string;
   gender: string;
   photo: string | null;
-  role: UserRole;
+  roles: UserRole[];
   status: UserStatus;
+  activeBranchId: string | null;
 }
 
 export interface LoginRequest {
@@ -90,6 +129,7 @@ export interface UserUpdateRequest {
   birthdate?: string;
   gender?: string;
   photo?: string;
+  activeBranchId?: string;
 }
 
 export interface UserPasswordUpdate {
@@ -99,6 +139,15 @@ export interface UserPasswordUpdate {
 
 // ─── Plan ────────────────────────────────────────────────────────────────────
 
+// Cupo de clases que otorga un plan para un tipo de ejercicio puntual.
+// Reemplaza Plan.classesCount: una fila = plan de un solo tipo, 2+ = mix.
+// exerciseType null = plan maestro (pool compartido entre cualquier tipo).
+export interface PlanTypeAllocation {
+  id: string;
+  exerciseType: ExerciseType | null;
+  classesCount: number;
+}
+
 export interface Plan {
   id: string;
   createdAt: string;
@@ -107,8 +156,8 @@ export interface Plan {
   description: string;
   basePrice: number;
   pricePerClass: number;
-  classesCount: number;
   classesValidityPeriod: number;
+  allocations: PlanTypeAllocation[];
 }
 
 // ─── User Plan ───────────────────────────────────────────────────────────────
@@ -116,17 +165,34 @@ export interface Plan {
 // Single-char status codes used by the backend (bpchar(1))
 export type UserPlanStatus = "A" | "I" | "C"; // A=active, I=inactive/pending, C=completed
 
+// PAID: venta real, cuenta en ingresos. COMPLIMENTARY: regalo (ej. promoter),
+// no cuenta en estadísticas de ingreso.
+export type UserPlanOrigin = "PAID" | "COMPLIMENTARY";
+
+// Espeja plan_type_allocations al momento de la compra — allocatedClasses es
+// una foto fija, no se relee del catálogo si el plan cambia después.
+// exerciseType null = plan maestro (pool compartido entre cualquier tipo).
+export interface UsersPlanTypeConsumption {
+  id: string;
+  exerciseType: ExerciseType | null;
+  allocatedClasses: number;
+  scheduledClasses: number;
+}
+
 export interface UserPlan {
   id: string;
   createdAt: string;
   updatedAt: string;
   user: User;
   plan: Plan;
+  tenant: Tenant;
   planStart: string;
   planEnd: string;
-  scheduledClasses: number;
   paymentPhoto: string | null;
   status: UserPlanStatus;
+  origin: UserPlanOrigin;
+  grantedBy: User | null;
+  consumption: UsersPlanTypeConsumption[];
 }
 
 export interface UserPlanCreateRequest {
@@ -135,15 +201,38 @@ export interface UserPlanCreateRequest {
   planStart: string;
   planEnd: string;
   paymentPhoto?: string;
+  origin?: UserPlanOrigin;
+  grantedByUserId?: string;
 }
 
 // ─── Schedule ────────────────────────────────────────────────────────────────
 
 export interface Schedule {
   id: string;
+  branch: Branch;
+  exerciseType: ExerciseType;
   dayCategory: string;
   startHour: string;
   endHour: string;
+}
+
+// ─── Client branch/type switcher ───────────────────────────────────────────────
+
+// hasUpcomingClasses: si false, la sucursal/tipo está activo pero sin Class
+// con fecha cargada todavía (la carga es manual) — se muestra "Próximamente".
+export interface ClientBranchExerciseType {
+  id: string;
+  code: string;
+  name: string;
+  color: string | null;
+  hasUpcomingClasses: boolean;
+}
+
+export interface ClientBranchSummary {
+  id: string;
+  name: string;
+  color: string | null;
+  exerciseTypes: ClientBranchExerciseType[];
 }
 
 // ─── Class ───────────────────────────────────────────────────────────────────
@@ -159,6 +248,11 @@ export interface ClassModel {
 
 export type UserClassStatus = "A" | "C" | "X"; // A=booked, C=completed, X=cancelled
 
+export interface ClassAttendance {
+  status: "ATTENDED" | "NO_SHOW";
+  markedAt: string;
+}
+
 export interface UserClass {
   id: string;
   createdAt: string;
@@ -166,8 +260,7 @@ export interface UserClass {
   status: UserClassStatus;
   user: User;
   classModel: ClassModel;
-  attendanceStatus?: "UNKNOWN" | "ATTENDED" | "NO_SHOW";
-  attendanceMarkedAt?: string | null;
+  attendance?: ClassAttendance | null;
 }
 
 export interface UserClassCreateRequest {

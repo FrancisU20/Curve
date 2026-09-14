@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AWS_REGION } from 'src/common/config/aws.config';
-import { toE164Ecuador } from 'src/common/helpers/phone.helper';
+import { toE164 } from 'src/common/helpers/phone.helper';
 import {
   CognitoIdentityProviderClient,
   AdminInitiateAuthCommand,
@@ -11,6 +11,7 @@ import {
   AdminConfirmSignUpCommand,
   AdminGetUserCommand,
   AdminDeleteUserCommand,
+  AdminDisableUserCommand,
   AdminUpdateUserAttributesCommand,
   SignUpCommand,
   ConfirmSignUpCommand,
@@ -283,6 +284,28 @@ export class CognitoService {
     }
   }
 
+  // Deshabilita en vez de eliminar: la identidad Cognito se conserva para
+  // que la clienta pueda reactivarse sin recrear la cuenta, consistente con
+  // el borrado lógico del lado de Postgres.
+  async adminDisableUser(email: string): Promise<void> {
+    try {
+      await this.client.send(
+        new AdminDisableUserCommand({
+          UserPoolId: this.poolId,
+          Username: email,
+        }),
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UserNotFoundException') {
+        this.logger.warn(
+          `adminDisableUser: user not found in Cognito — ${email}`,
+        );
+        return;
+      }
+      throw e;
+    }
+  }
+
   async adminUserExists(email: string): Promise<boolean> {
     try {
       await this.client.send(
@@ -343,6 +366,6 @@ export class CognitoService {
   }
 
   private formatPhone(phone: string): string {
-    return toE164Ecuador(phone);
+    return toE164(phone);
   }
 }

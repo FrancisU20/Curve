@@ -3,12 +3,22 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsUUID,
+  IsArray,
+  ArrayMinSize,
+  ValidateNested,
   Min,
   MaxLength,
   IsInt,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+import { PlanTypeAllocationInputDto } from './plan-type-allocation-input.dto';
 
 export class CreatePlanDto {
+  @IsNotEmpty()
+  @IsUUID()
+  tenantId: string;
+
   @IsNotEmpty()
   @IsString()
   @MaxLength(255, {
@@ -31,12 +41,18 @@ export class CreatePlanDto {
   pricePerClass?: number; // Precio por clase
 
   @IsOptional()
-  @IsInt({ message: 'El número de clases debe ser un entero válido.' })
-  @Min(0, { message: 'El número de clases no puede ser negativo.' })
-  classesCount?: number; // Número de clases incluidas
-
-  @IsOptional()
   @IsInt({ message: 'El período de validez debe ser un entero válido.' })
   @Min(0, { message: 'El período de validez no puede ser negativo.' })
   classesValidityPeriod?: number; // Periodo de validez en días
+
+  // Cupos por tipo de ejercicio. Una fila = plan de un solo tipo; dos o más
+  // = plan mix. Al menos un tipo es obligatorio.
+  @IsNotEmpty()
+  @IsArray()
+  @ArrayMinSize(1, {
+    message: 'El plan debe incluir al menos un tipo de ejercicio.',
+  })
+  @ValidateNested({ each: true })
+  @Type(() => PlanTypeAllocationInputDto)
+  typeAllocations: PlanTypeAllocationInputDto[];
 }

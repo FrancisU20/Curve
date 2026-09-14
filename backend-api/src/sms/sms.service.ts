@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
 import { AWS_REGION } from 'src/common/config/aws.config';
-import { toE164Ecuador } from 'src/common/helpers/phone.helper';
+import { toE164 } from 'src/common/helpers/phone.helper';
 
 const MS_DOMAINS = new Set([
   'hotmail.com',
@@ -34,7 +34,7 @@ export class SmsService {
   }
 
   formatPhone(phone: string): string {
-    return toE164Ecuador(phone);
+    return toE164(phone);
   }
 
   maskPhone(phone: string): string {

@@ -1,14 +1,9 @@
-import {
-  IsDate,
-  IsOptional,
-  IsString,
-  IsUUID,
-  IsEnum,
-  IsInt,
-  Min,
-} from 'class-validator';
+import { IsDate, IsOptional, IsString, IsUUID, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
-import { UserPlanStatus } from 'src/common/constants/status.enum';
+import {
+  UserPlanStatus,
+  UserPlanOrigin,
+} from 'src/common/constants/status.enum';
 
 export class CreateUsersPlanDto {
   @IsUUID()
@@ -27,15 +22,22 @@ export class CreateUsersPlanDto {
   @Type(() => Date) // Transformar automáticamente la fecha de strings
   planEnd: Date; // Fecha de fin del plan
 
+  // Obligatoria solo si origin=PAID (validado en el caso de uso).
   @IsOptional()
-  @IsInt()
-  @Min(0)
-  scheduledClasses?: number; // Número de clases asistidas (opcional)
-
   @IsString()
-  paymentPhoto: string; // Foto del comprobante de pago
+  paymentPhoto?: string;
 
   @IsOptional()
   @IsEnum(UserPlanStatus)
   status?: UserPlanStatus;
+
+  // Por defecto PAID. COMPLIMENTARY es una suscripción regalada (no cuenta
+  // en estadísticas de ingreso) y exige grantedByUserId.
+  @IsOptional()
+  @IsEnum(UserPlanOrigin)
+  origin?: UserPlanOrigin;
+
+  @IsOptional()
+  @IsUUID()
+  grantedByUserId?: string;
 }

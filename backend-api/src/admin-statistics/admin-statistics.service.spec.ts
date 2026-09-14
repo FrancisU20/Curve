@@ -7,6 +7,8 @@ import { MembershipStatisticsService } from './services/membership-statistics.se
 import { OperationsStatisticsService } from './services/operations-statistics.service';
 import { SalesStatisticsService } from './services/sales-statistics.service';
 
+const TENANT_ID = 'tenant-curve';
+
 describe('AdminStatisticsService business definitions', () => {
   it('composes the overview through domain services without changing its contract', async () => {
     const sales = {
@@ -36,25 +38,34 @@ describe('AdminStatisticsService business definitions', () => {
       {} as OperationsStatisticsService,
     );
 
-    const response = await service.overview({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-09-01',
-      to: '2026-09-30',
-      compare: 'false',
-    });
+    const response = await service.overview(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-09-01',
+        to: '2026-09-30',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.success).toBe(true);
     expect(response.data.sales).toEqual({ totalSales: 2 });
     expect(response.data.topPlans).toEqual([
       { planId: 'confirmed', confirmedSales: 2 },
     ]);
+    expect(sales.buildSalesSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2026-09-01', to: '2026-09-30' }),
+      TENANT_ID,
+    );
     expect(classes.buildClassesRanking).toHaveBeenCalledWith(
       expect.objectContaining({ from: '2026-09-01', to: '2026-09-30' }),
+      TENANT_ID,
+      undefined,
       5,
     );
   });
 
-  it('separates total, confirmed and pending sales on users_plans.created_at', async () => {
+  it('separates total, confirmed and pending sales on users_plans.created_at, scoped to the tenant and excluding gifted plans', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       {
         totalSales: 2,
@@ -72,12 +83,15 @@ describe('AdminStatisticsService business definitions', () => {
       query,
     } as unknown as DataSource);
 
-    const response = await service.salesSummary({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-09-01',
-      to: '2026-09-30',
-      compare: 'false',
-    });
+    const response = await service.salesSummary(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-09-01',
+        to: '2026-09-30',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.data.totalSales).toBe(2);
     expect(response.data.totalRevenue).toBe(144);
@@ -91,12 +105,17 @@ describe('AdminStatisticsService business definitions', () => {
     expect(response.data.averageTicket).toBe(72);
 
     const salesSql = query.mock.calls[0][0] as string;
+    const salesParams = query.mock.calls[0][1] as unknown[];
     expect(salesSql).toContain('FROM users_plans up');
     expect(salesSql).toContain('JOIN plans p ON p.id = up.plan_id');
     expect(salesSql).toContain('up.created_at');
     expect(salesSql).toContain("up.status IN ('A', 'C')");
     expect(salesSql).toContain("up.status = 'I'");
+    expect(salesSql).toContain('up.tenant_id = $3');
+    expect(salesSql).toContain('up.deleted_at IS NULL');
+    expect(salesSql).toContain("up.origin = 'PAID'");
     expect(salesSql).not.toContain('membership_sales');
+    expect(salesParams).toEqual(['2026-09-01', '2026-09-30', TENANT_ID]);
   });
 
   it('builds a complete daily cumulative series for month views', async () => {
@@ -136,12 +155,15 @@ describe('AdminStatisticsService business definitions', () => {
       query,
     } as unknown as DataSource);
 
-    const response = await service.salesTimeseries({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-08-01',
-      to: '2026-08-31',
-      compare: 'false',
-    });
+    const response = await service.salesTimeseries(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-08-01',
+        to: '2026-08-31',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.data.series).toHaveLength(2);
     expect(response.data.series[1].cumulativeTotalRevenue).toBe(150);
@@ -150,9 +172,10 @@ describe('AdminStatisticsService business definitions', () => {
     expect(sql).toContain("date_trunc('day'");
     expect(sql).toContain("interval '1 day'");
     expect(sql).not.toContain("date_trunc('month', up.created_at");
+    expect(sql).toContain('up.tenant_id = $3');
   });
 
-  it('reports both client and sale totals in purchase distribution', async () => {
+  it('reports both client and sale totals in purchase distribution, scoped to the tenant', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       { segment: '1 COMPRA', clients: 43, sales: 43, revenue: '3010.00' },
       { segment: '2 COMPRAS', clients: 2, sales: 4, revenue: '288.00' },
@@ -161,12 +184,15 @@ describe('AdminStatisticsService business definitions', () => {
       query,
     } as unknown as DataSource);
 
-    const response = await service.clientsSegments({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-08-01',
-      to: '2026-08-31',
-      compare: 'false',
-    });
+    const response = await service.clientsSegments(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-08-01',
+        to: '2026-08-31',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.data.segments).toEqual([
       { segment: '1 COMPRA', clients: 43, sales: 43, revenue: 3010 },
@@ -181,28 +207,35 @@ describe('AdminStatisticsService business definitions', () => {
     const sql = query.mock.calls[0][0] as string;
     expect(sql).toContain('SUM(frequency)');
     expect(sql).not.toContain('client_base');
+    expect(sql).toContain('up.tenant_id = $3');
+    expect(sql).toContain("FILTER (WHERE up.origin = 'PAID')");
   });
 
-  it('orders loyal clients by attended classes before purchases', async () => {
+  it('orders loyal clients by attended classes before purchases, scoped to the tenant', async () => {
     const query = jest.fn().mockResolvedValueOnce([]);
     const service = new ClientStatisticsService({
       query,
     } as unknown as DataSource);
 
-    await service.clientsRanking({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-08-01',
-      to: '2026-08-31',
-      compare: 'false',
-    });
+    await service.clientsRanking(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-08-01',
+        to: '2026-08-31',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     const sql = query.mock.calls[0][0] as string;
     expect(sql).toContain(
       'ORDER BY attended DESC, bookings DESC, purchases DESC',
     );
+    expect(sql).toContain('up.tenant_id = $3 AND up.deleted_at IS NULL');
+    expect(sql).toContain('b.tenant_id = $3');
   });
 
-  it('defines a new client by the first users_plans creation date', async () => {
+  it('defines a new client by the first users_plans creation date, scoped to the tenant', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       {
         totalUsers: 10,
@@ -217,23 +250,29 @@ describe('AdminStatisticsService business definitions', () => {
       query,
     } as unknown as DataSource);
 
-    const response = await service.clientsSummary({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-09-01',
-      to: '2026-09-30',
-      compare: 'false',
-    });
+    const response = await service.clientsSummary(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-09-01',
+        to: '2026-09-30',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.data.newClients).toBe(1);
     expect(response.data.totalClients).toBe(6);
 
     const clientsSql = query.mock.calls[0][0] as string;
+    const clientsParams = query.mock.calls[0][1] as unknown[];
     expect(clientsSql).toContain('MIN(created_at) AS first_purchase');
     expect(clientsSql).toContain('FROM users_plans');
     expect(clientsSql).not.toContain("role = 'client'");
+    expect(clientsSql).toContain('WHERE tenant_id = $3 AND deleted_at IS NULL');
+    expect(clientsParams).toEqual(['2026-09-01', '2026-09-30', TENANT_ID]);
   });
 
-  it('groups occupancy by weekday, saturday and holiday schedule categories', async () => {
+  it('groups occupancy by weekday, saturday and holiday schedule categories, scoped to the tenant', async () => {
     const query = jest.fn().mockResolvedValueOnce([
       {
         scheduleId: 'weekday',
@@ -270,16 +309,51 @@ describe('AdminStatisticsService business definitions', () => {
       query,
     } as unknown as DataSource);
 
-    const response = await service.classesOccupancy({
-      granularity: StatisticsGranularity.MONTH,
-      from: '2026-09-01',
-      to: '2026-09-30',
-      compare: 'false',
-    });
+    const response = await service.classesOccupancy(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-09-01',
+        to: '2026-09-30',
+        compare: 'false',
+      },
+      TENANT_ID,
+    );
 
     expect(response.data.weekdaySchedules).toHaveLength(1);
     expect(response.data.saturdaySchedules).toHaveLength(1);
     expect(response.data.holidaySchedules).toHaveLength(1);
     expect(response.data.saturdaySchedules[0].occupancy).toBe(66.67);
+
+    const sql = query.mock.calls[0][0] as string;
+    expect(sql).toContain('b.tenant_id = $3');
+    expect(sql).not.toContain('$4');
+  });
+
+  it('adds a branch filter to classes occupancy only when branchId is provided', async () => {
+    const query = jest.fn().mockResolvedValueOnce([]);
+    const service = new ClassStatisticsService({
+      query,
+    } as unknown as DataSource);
+
+    await service.classesOccupancy(
+      {
+        granularity: StatisticsGranularity.MONTH,
+        from: '2026-09-01',
+        to: '2026-09-30',
+        compare: 'false',
+        branchId: 'branch-triana',
+      },
+      TENANT_ID,
+    );
+
+    const sql = query.mock.calls[0][0] as string;
+    const params = query.mock.calls[0][1] as unknown[];
+    expect(sql).toContain('AND s.branch_id = $4');
+    expect(params).toEqual([
+      '2026-09-01',
+      '2026-09-30',
+      TENANT_ID,
+      'branch-triana',
+    ]);
   });
 });

@@ -43,11 +43,18 @@ export class ClassTypeOrmRepository implements ClassRepositoryPort {
     });
   }
 
-  findUpcoming(fromDate: string, toDate: string): Promise<Class[]> {
+  findUpcoming(
+    fromDate: string,
+    toDate: string,
+    tenantId?: string,
+  ): Promise<Class[]> {
     return this.classRepository.find({
-      relations: ['schedule'],
+      relations: ['schedule', 'schedule.branch', 'schedule.exerciseType'],
       where: {
         classDate: Between(fromDate, toDate),
+        ...(tenantId
+          ? { schedule: { branch: { tenant: { id: tenantId } } } }
+          : {}),
       },
       order: { classDate: 'ASC', schedule: { startHour: 'ASC' } },
     });
@@ -64,6 +71,6 @@ export class ClassTypeOrmRepository implements ClassRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.classRepository.delete({ id });
+    await this.classRepository.softDelete({ id });
   }
 }

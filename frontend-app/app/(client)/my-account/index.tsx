@@ -1,4 +1,6 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
+import { withAlpha } from '@/theme/colorMath';
 import React, { useRef, useState } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -44,64 +46,36 @@ function formatPlanEndDate(value?: string | null) {
   return formatted === 'Por definir' ? formatted : `Hasta ${formatted}`;
 }
 
-function PlanDateItem({
+// Celda genérica de la tarjeta de membresía (premium, neutra): ícono en
+// círculo traslúcido del color de estado (verde/naranja/rojo — nunca el
+// color de la sucursal), valor y etiqueta en blanco/gris para que el card
+// no dependa de qué sucursal esté activa.
+function MembershipCell({
   icon,
   label,
   value,
   accent,
-  iconColor,
 }: {
   icon: IconName;
   label: string;
   value: string;
   accent: string;
-  iconColor: keyof typeof colors;
 }) {
   return (
-    <View style={styles.planDateItem}>
-      <View style={[styles.planDateIcon, { backgroundColor: accent }]}>
-        <Ionicons name={icon} size={rw(14)} color={colors[iconColor]} />
+    <View style={styles.membershipCell}>
+      <View style={[styles.cellIcon, { backgroundColor: withAlpha(accent, '22') }]}>
+        <Ionicons name={icon} size={rw(15)} color={accent} />
       </View>
-      <View style={styles.planDateText}>
-        <CustomText size="xs" color="grey100" align="center">{label}</CustomText>
-        <CustomText size="sm" weight="semibold" color="black100" align="center" numberOfLines={2}>
-          {value}
-        </CustomText>
-      </View>
-    </View>
-  );
-}
-
-function MembershipMetric({
-  icon,
-  label,
-  value,
-  color = 'brown200',
-  accent,
-  iconColor,
-}: {
-  icon: IconName;
-  label: string;
-  value: string;
-  color?: keyof typeof colors;
-  accent: string;
-  iconColor: keyof typeof colors;
-}) {
-  return (
-    <View style={styles.membershipMetric}>
-      <View style={[styles.metricIcon, { backgroundColor: accent }]}>
-        <Ionicons name={icon} size={rw(14)} color={colors[iconColor]} />
-      </View>
-      <CustomText size="xs" color="grey100" align="center">{label}</CustomText>
       <CustomText
-        size={value.length > 3 ? 'sm' : '2xl'}
+        size={value.length > 3 ? 'sm' : 'lg'}
         weight="bold"
-        color={color}
+        color="white100"
         align="center"
         numberOfLines={2}
       >
         {value}
       </CustomText>
+      <CustomText size="xs" color="whiteAlpha70" align="center">{label}</CustomText>
     </View>
   );
 }
@@ -109,6 +83,7 @@ function MembershipMetric({
 export default function MyAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
+  const theme = useTheme();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoVersion,   setPhotoVersion]   = useState(0);
   const { show } = useSnackBar();
@@ -152,8 +127,10 @@ export default function MyAccountPage() {
   const activePlan  = plans.find((p) => p.status === 'A');
   const currentPlan = activePlan ?? plans.find((p) => p.status === 'I');
   const booked      = classes?.filter((c) => c.status === 'A').length ?? 0;
+  // Suma de clases restantes de todos los tipos del plan — esta tarjeta es
+  // un resumen a simple vista, el detalle por tipo vive en el dashboard.
   const disponibles = activePlan
-    ? activePlan.plan.classesCount - activePlan.scheduledClasses
+    ? activePlan.consumption.reduce((sum, c) => sum + (c.allocatedClasses - c.scheduledClasses), 0)
     : 0;
   const planDescription = currentPlan?.plan.description?.trim()
     || 'Tu plan se encuentra registrado en Curve Pilates.';
@@ -175,9 +152,6 @@ export default function MyAccountPage() {
       ? 'Estamos preparando tu plan. Cuando esté activo podrás reservar tus clases.'
       : 'Cuando tengas un plan, aquí verás tus reservas, clases disponibles y vigencia.';
   const availableValue = activePlan ? String(disponibles) : currentPlan ? 'Por activar' : 'Pendiente';
-  const availableColor: keyof typeof colors = activePlan
-    ? disponibles === 0 ? 'red300' : 'green200'
-    : currentPlan ? 'orange300' : 'red300';
   const membershipAccent = activePlan
     ? colors.green200
     : currentPlan
@@ -222,13 +196,13 @@ export default function MyAccountPage() {
                   style={styles.avatar}
                 />
               : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
+                <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: theme.brand200 }]}>
                   <CustomText size="2xl" weight="bold" color="white100">
                     {user.name[0]}{user.lastname[0]}
                   </CustomText>
                 </View>
               )}
-            <View style={styles.avatarEditBadge}>
+            <View style={[styles.avatarEditBadge, { backgroundColor: theme.brand200 }]}>
               {uploadingPhoto
                 ? <ActivityIndicator size="small" color={colors.white} />
                 : <Ionicons name="camera" size={rw(14)} color={colors.white} />}
@@ -240,8 +214,10 @@ export default function MyAccountPage() {
           <CustomText size="sm" color="grey100">{user.email}</CustomText>
         </View>
 
-        {/* Membership */}
-        <View style={[styles.membershipCard, { borderTopColor: membershipAccent }]}>
+        {/* Membership — tarjeta premium neutra: el color de estado
+            (verde/naranja/rojo) es la única fuente de color permitida aquí;
+            nunca el color de la sucursal activa. */}
+        <View style={styles.membershipCard}>
           <View style={styles.membershipTop}>
             <View style={styles.membershipHeaderLeft}>
               <View style={[styles.membershipIcon, { backgroundColor: membershipAccent }]}>
@@ -252,10 +228,10 @@ export default function MyAccountPage() {
                 />
               </View>
               <View style={styles.membershipHeaderCopy}>
-                <CustomText size="sm" weight="semibold" color="brown300">
+                <CustomText size="sm" weight="semibold" color="white100">
                   Tu membresía
                 </CustomText>
-                <CustomText size="xs" color="grey100">
+                <CustomText size="xs" color="whiteAlpha70">
                   {membershipStatusText}
                 </CustomText>
               </View>
@@ -267,57 +243,53 @@ export default function MyAccountPage() {
             </View>
           </View>
 
-          <View style={[styles.membershipHero, { borderColor: membershipAccent }]}>
-            <CustomText size="lg" weight="bold" color="black100" align="center">
+          <View style={styles.membershipHero}>
+            <CustomText size="lg" weight="bold" color="white100" align="center">
               {membershipTitle}
             </CustomText>
-            <CustomText size="sm" color="grey100" align="center" style={styles.membershipDescription}>
+            <CustomText size="sm" color="whiteAlpha70" align="center" style={styles.membershipDescription}>
               {membershipDescription}
             </CustomText>
-            <CustomText size="xs" color="brown300" align="center" style={styles.membershipHint}>
+            <CustomText size="xs" color="whiteAlpha70" align="center" style={styles.membershipHint}>
               {membershipHint}
             </CustomText>
           </View>
 
-          <View style={styles.membershipMetrics}>
-            <MembershipMetric
+          <View style={styles.membershipGrid}>
+            <MembershipCell
               icon="calendar-outline"
               label="Agendadas"
               value={String(booked)}
               accent={membershipAccent}
-              iconColor={membershipAccentText}
             />
-            <MembershipMetric
+            <MembershipCell
               icon="ticket-outline"
               label="Disponibles"
               value={availableValue}
-              color={availableColor}
               accent={membershipAccent}
-              iconColor={membershipAccentText}
             />
+            {currentPlan && (
+              <>
+                <MembershipCell
+                  icon="play-outline"
+                  label="Inicio"
+                  value={formatPlanDate(currentPlan.planStart)}
+                  accent={membershipAccent}
+                />
+                <MembershipCell
+                  icon="calendar-outline"
+                  label="Vigencia"
+                  value={formatPlanEndDate(currentPlan.planEnd)}
+                  accent={membershipAccent}
+                />
+              </>
+            )}
           </View>
 
-          {currentPlan ? (
-            <View style={styles.planDates}>
-              <PlanDateItem
-                icon="play-outline"
-                label="Inicio"
-                value={formatPlanDate(currentPlan.planStart)}
-                accent={membershipAccent}
-                iconColor={membershipAccentText}
-              />
-              <PlanDateItem
-                icon="calendar-outline"
-                label="Vigencia"
-                value={formatPlanEndDate(currentPlan.planEnd)}
-                accent={membershipAccent}
-                iconColor={membershipAccentText}
-              />
-            </View>
-          ) : (
+          {!currentPlan && (
             <View style={styles.noPlanInfo}>
               <Ionicons name="information-circle-outline" size={rw(16)} color={colors[membershipValueColor]} />
-              <CustomText size="xs" color="grey100" align="center" style={styles.noPlanInfoText}>
+              <CustomText size="xs" color="whiteAlpha70" align="center" style={styles.noPlanInfoText}>
                 Este espacio se actualizará automáticamente cuando tu membresía esté activa.
               </CustomText>
             </View>
@@ -326,7 +298,7 @@ export default function MyAccountPage() {
 
         {/* Info */}
         <View style={styles.infoCard}>
-          <CustomText size="sm" weight="semibold" color="brown300" style={styles.cardTitle}>
+          <CustomText size="sm" weight="semibold" color="brand300" style={styles.cardTitle}>
             Datos personales
           </CustomText>
           <InfoRow label="Cédula"        value={user.dniNumber} />
@@ -342,8 +314,8 @@ export default function MyAccountPage() {
             { icon: 'cube-outline',      label: 'Ver planes',             route: '/(client)/plans'      },
             { icon: 'nutrition-outline', label: 'Ficha nutricional',      route: '/(client)/nutritional-info' },
           ].map((item) => (
-            <TouchableOpacity key={item.label} style={styles.actionRow} onPress={() => router.push(item.route as any)}>
-              <Ionicons name={item.icon as any} size={rw(20)} color={colors.brown200} />
+            <TouchableOpacity key={item.label} style={[styles.actionRow, { borderBottomColor: theme.beige100 }]} onPress={() => router.push(item.route as any)}>
+              <Ionicons name={item.icon as any} size={rw(20)} color={theme.brand200} />
               <CustomText size="sm" color="black100" style={{ flex: 1 }}>{item.label}</CustomText>
               <Ionicons name="chevron-forward" size={rw(16)} color={colors.grey100} />
             </TouchableOpacity>
@@ -365,22 +337,20 @@ const styles = StyleSheet.create({
   avatarSection:  { alignItems: 'center', gap: rh(6), paddingTop: rh(8) },
   avatarWrapper:  { position: 'relative' },
   avatar:         { width: rw(90), height: rw(90), borderRadius: rw(45) },
-  avatarFallback: { backgroundColor: colors.brown200, justifyContent: 'center', alignItems: 'center' },
+  avatarFallback: { justifyContent: 'center', alignItems: 'center' },
   avatarEditBadge: {
     position: 'absolute', bottom: 0, right: 0,
     width: rw(28), height: rw(28), borderRadius: rw(14),
-    backgroundColor: colors.brown200,
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 2, borderColor: colors.white,
   },
   membershipCard: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.black200,
     borderRadius: borderRadius.lg,
-    borderTopWidth: rh(4),
-    padding: rw(16),
-    gap: rh(12),
-    elevation: 2,
-    shadowColor: colors.black, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3,
+    padding: rw(18),
+    gap: rh(14),
+    elevation: 3,
+    shadowColor: colors.black, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 8,
   },
   membershipTop: {
     width: '100%',
@@ -415,11 +385,10 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     gap: rh(7),
-    backgroundColor: colors.white200,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.whiteAlpha18,
     paddingVertical: rh(14),
-    paddingHorizontal: rw(14),
   },
   membershipDescription: {
     maxWidth: rw(310),
@@ -429,68 +398,34 @@ const styles = StyleSheet.create({
     maxWidth: rw(310),
     lineHeight: rh(16),
   },
-  membershipMetrics: {
+  membershipGrid: {
     width: '100%',
     flexDirection: 'row',
-    gap: rw(10),
+    flexWrap: 'wrap',
+    gap: rh(12),
   },
-  membershipMetric: {
-    flex: 1,
-    minHeight: rh(88),
-    backgroundColor: colors.white200,
-    borderRadius: borderRadius.md,
-    paddingVertical: rh(10),
-    paddingHorizontal: rw(8),
+  membershipCell: {
+    minWidth: '40%',
+    flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: rh(5),
   },
-  metricIcon: {
-    width: rw(26),
-    height: rw(26),
-    borderRadius: rw(13),
-    backgroundColor: colors.beige100,
+  cellIcon: {
+    width: rw(30),
+    height: rw(30),
+    borderRadius: rw(15),
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  planDates: {
-    width: '100%',
-    flexDirection: 'row',
-    gap: rw(10),
-    marginTop: rh(2),
-  },
-  planDateItem: {
-    flex: 1,
-    minHeight: rh(72),
-    backgroundColor: colors.white200,
-    borderRadius: borderRadius.md,
-    paddingVertical: rh(10),
-    paddingHorizontal: rw(8),
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rh(6),
-  },
-  planDateIcon: {
-    width: rw(26),
-    height: rw(26),
-    borderRadius: rw(13),
-    backgroundColor: colors.beige100,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  planDateText: {
-    alignItems: 'center',
-    gap: rh(3),
   },
   noPlanInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: rw(8),
-    backgroundColor: colors.white200,
     borderRadius: borderRadius.lg,
     paddingVertical: rh(10),
     paddingHorizontal: rw(12),
+    backgroundColor: colors.whiteAlpha10,
   },
   noPlanInfoText: {
     flex: 1,
@@ -509,7 +444,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
-    padding: rw(14), borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    padding: rw(14), borderBottomWidth: 1,
   },
   logoutBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',

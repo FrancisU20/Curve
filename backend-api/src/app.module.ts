@@ -15,6 +15,9 @@ import { HealthCheckModule } from './health-check/health-check.module';
 import { FileAssetModule } from './file-asset/file-asset.module';
 import { S3Module } from './s3/s3.module';
 import { AdminStatisticsModule } from './admin-statistics/admin-statistics.module';
+import { TenantsModule } from './tenants/tenants.module';
+import { BranchesModule } from './branches/branches.module';
+import { ExerciseTypesModule } from './exercise-types/exercise-types.module';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { AdminStatisticsModule } from './admin-statistics/admin-statistics.modul
     FileAssetModule,
     S3Module,
     AdminStatisticsModule,
+    TenantsModule,
+    BranchesModule,
+    ExerciseTypesModule,
   ],
 })
 export class AppModule {}

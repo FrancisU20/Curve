@@ -1,13 +1,17 @@
 import { Class } from 'src/classes/entities/class.entity';
 import { User } from 'src/users/entities/user.entity';
+import { UsersPlan } from 'src/users-plans/entities/users-plan.entity';
 import { UserClassStatus } from 'src/common/constants/status.enum';
+import { ClassAttendance } from './class-attendance.entity';
 import {
   Entity,
   Column,
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
   ManyToOne,
+  OneToOne,
   JoinColumn,
 } from 'typeorm';
 
@@ -30,6 +34,13 @@ export class UserClass {
   @JoinColumn({ name: 'class_id' })
   class: Class;
 
+  // Qué plan financió esta reserva. Nullable: reservas históricas de antes
+  // de esta columna quedan vinculadas por un backfill de mejor esfuerzo que
+  // no siempre puede resolverse; toda reserva nueva siempre la fija.
+  @ManyToOne(() => UsersPlan, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'users_plan_id' })
+  usersPlan: UsersPlan | null;
+
   @Column({
     type: 'char',
     length: 1,
@@ -38,20 +49,15 @@ export class UserClass {
   })
   status: UserClassStatus;
 
-  @Column({
-    type: 'varchar',
-    length: 12,
-    name: 'attendance_status',
-    default: 'UNKNOWN',
-  })
-  attendanceStatus: 'UNKNOWN' | 'ATTENDED' | 'NO_SHOW';
-
-  @Column({ type: 'timestamptz', name: 'attendance_marked_at', nullable: true })
-  attendanceMarkedAt: Date | null;
-
-  @Column({ type: 'uuid', name: 'attendance_marked_by', nullable: true })
-  attendanceMarkedBy: string | null;
+  // Asistencia: ver class-attendance.entity.ts — se marca después, por un
+  // actor distinto (admin), así que vive en su propia tabla. null = sin
+  // marcar (antes UNKNOWN explícito).
+  @OneToOne(() => ClassAttendance, (attendance) => attendance.usersClass)
+  attendance: ClassAttendance | null;
 
   @Column({ type: 'timestamptz', name: 'cancelled_at', nullable: true })
   cancelledAt: Date | null;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
 }

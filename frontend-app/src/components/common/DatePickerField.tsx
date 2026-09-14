@@ -3,6 +3,7 @@ import { View, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from './CustomText';
 import { colors, borderRadius, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -14,6 +15,8 @@ interface Props {
   maxDate?: Date;
   minDate?: Date;
   precision?: Mode;
+  /** Solo el ícono de calendario, sin campo de texto ni label — para barras compactas. */
+  compact?: boolean;
 }
 
 type Mode = 'day' | 'month' | 'year';
@@ -82,6 +85,7 @@ function DayGrid({
   year: number; month: number; selected: Date | null;
   maxDate?: Date; minDate?: Date; onSelect: (d: Date) => void;
 }) {
+  const theme  = useTheme();
   const today  = new Date();
   const total  = daysInMonth(year, month);
   const offset = firstDayOffset(year, month);
@@ -100,7 +104,7 @@ function DayGrid({
       <View style={day.row}>
         {DAYS.map((d, i) => (
           <View key={i} style={day.cell}>
-            <CustomText size="xs" weight="semibold" color="brown300" align="center">{d}</CustomText>
+            <CustomText size="xs" weight="semibold" color="brand300" align="center">{d}</CustomText>
           </View>
         ))}
       </View>
@@ -117,7 +121,7 @@ function DayGrid({
             return (
               <TouchableOpacity
                 key={ci}
-                style={[day.cell, isSelected && day.selectedCell]}
+                style={[day.cell, isSelected && [day.selectedCell, { backgroundColor: theme.brand200 }]]}
                 onPress={() => !disabled && onSelect(date)}
                 activeOpacity={0.7}
                 disabled={disabled}
@@ -125,7 +129,7 @@ function DayGrid({
                 <CustomText
                   size="sm"
                   weight={isSelected ? 'semibold' : 'normal'}
-                  color={isSelected ? 'white100' : disabled ? 'beige100' : isToday ? 'brown200' : 'black100'}
+                  color={isSelected ? 'white100' : disabled ? 'beige100' : isToday ? 'brand200' : 'black100'}
                   align="center"
                 >
                   {num}
@@ -147,7 +151,7 @@ const day = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     borderRadius: borderRadius.full,
   },
-  selectedCell: { backgroundColor: colors.brown200 },
+  selectedCell: {},
 });
 // ─── Month grid ───────────────────────────────────────────────────────────────
 
@@ -157,6 +161,7 @@ function MonthGrid({
   year: number; selectedMonth: number;
   maxDate?: Date; minDate?: Date; onSelect: (m: number) => void;
 }) {
+  const theme = useTheme();
   const rows = [0, 3, 6, 9].map((start) => [start, start + 1, start + 2]);
 
   return (
@@ -172,7 +177,7 @@ function MonthGrid({
             return (
               <TouchableOpacity
                 key={m}
-                style={[mth.cell, isSelected && mth.selectedCell, disabled && mth.disabledCell]}
+                style={[mth.cell, { backgroundColor: theme.beige100 }, isSelected && [mth.selectedCell, { backgroundColor: theme.brand200 }], disabled && mth.disabledCell]}
                 onPress={() => !disabled && onSelect(m)}
                 activeOpacity={0.7}
                 disabled={disabled}
@@ -198,10 +203,9 @@ const mth = StyleSheet.create({
   cell: {
     flex: 1, paddingVertical: rh(12),
     borderRadius: borderRadius.md,
-    backgroundColor: colors.white200,
     alignItems: 'center',
   },
-  selectedCell:  { backgroundColor: colors.brown200 },
+  selectedCell:  {},
   disabledCell:  { opacity: 0.4 },
 });
 
@@ -213,6 +217,7 @@ function YearGrid({
   selectedYear: number; pageStart: number;
   maxDate?: Date; minDate?: Date; onSelect: (y: number) => void;
 }) {
+  const theme = useTheme();
   const years = Array.from({ length: YEARS_PER_PAGE }, (_, i) => pageStart + i);
   const rows  = [0, 4, 8].map((s) => years.slice(s, s + 4));
 
@@ -227,7 +232,7 @@ function YearGrid({
             return (
               <TouchableOpacity
                 key={y}
-                style={[yr.cell, isSelected && yr.selectedCell, disabled && yr.disabledCell]}
+                style={[yr.cell, { backgroundColor: theme.beige100 }, isSelected && [yr.selectedCell, { backgroundColor: theme.brand200 }], disabled && yr.disabledCell]}
                 onPress={() => !disabled && onSelect(y)}
                 activeOpacity={0.7}
                 disabled={disabled}
@@ -253,16 +258,16 @@ const yr = StyleSheet.create({
   cell: {
     flex: 1, paddingVertical: rh(12),
     borderRadius: borderRadius.md,
-    backgroundColor: colors.white200,
     alignItems: 'center',
   },
-  selectedCell: { backgroundColor: colors.brown200 },
+  selectedCell: {},
   disabledCell: { opacity: 0.4 },
 });
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function DatePickerField({ label, value, onChange, error, maxDate, minDate, precision = 'day' }: Props) {
+export function DatePickerField({ label, value, onChange, error, maxDate, minDate, precision = 'day', compact = false }: Props) {
+  const theme    = useTheme();
   const parsed   = fromISO(value);
   const initDate = parsed ?? maxDate ?? new Date();
 
@@ -316,20 +321,20 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
           <TouchableOpacity onPress={goPrevMonth} disabled={!canPrevMonth} style={s.navBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Ionicons name="chevron-back" size={rw(20)}
-              color={canPrevMonth ? colors.brown200 : colors.beige100} />
+              color={canPrevMonth ? theme.brand200 : theme.beige100} />
           </TouchableOpacity>
 
           <TouchableOpacity style={s.headerTitle} onPress={() => setMode('month')} activeOpacity={0.7}>
             <CustomText size="md" weight="semibold" color="black100" align="center">
               {MONTHS[viewMonth]} {viewYear}
             </CustomText>
-            <Ionicons name="chevron-down" size={rw(14)} color={colors.brown300} style={{ marginLeft: rw(4) }} />
+            <Ionicons name="chevron-down" size={rw(14)} color={theme.brand300} style={{ marginLeft: rw(4) }} />
           </TouchableOpacity>
 
           <TouchableOpacity onPress={goNextMonth} disabled={!canNextMonth} style={s.navBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Ionicons name="chevron-forward" size={rw(20)}
-              color={canNextMonth ? colors.brown200 : colors.beige100} />
+              color={canNextMonth ? theme.brand200 : theme.beige100} />
           </TouchableOpacity>
         </View>
       );
@@ -342,7 +347,7 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
             <CustomText size="md" weight="semibold" color="black100" align="center">
               {viewYear}
             </CustomText>
-            <Ionicons name="chevron-down" size={rw(14)} color={colors.brown300} style={{ marginLeft: rw(4) }} />
+            <Ionicons name="chevron-down" size={rw(14)} color={theme.brand300} style={{ marginLeft: rw(4) }} />
           </TouchableOpacity>
         </View>
       );
@@ -355,7 +360,7 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
           disabled={!canPrevYearPage} style={s.navBtn}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="chevron-back" size={rw(20)}
-            color={canPrevYearPage ? colors.brown200 : colors.beige100} />
+            color={canPrevYearPage ? theme.brand200 : theme.beige100} />
         </TouchableOpacity>
 
         <View style={s.headerTitle}>
@@ -368,7 +373,7 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
           disabled={!canNextYearPage} style={s.navBtn}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="chevron-forward" size={rw(20)}
-            color={canNextYearPage ? colors.brown200 : colors.beige100} />
+            color={canNextYearPage ? theme.brand200 : theme.beige100} />
         </TouchableOpacity>
       </View>
     );
@@ -415,14 +420,30 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
+  if (compact) {
+    return (
+      <>
+        <TouchableOpacity
+          style={[s.compactField, { borderColor: theme.beige100 }]}
+          onPress={openModal}
+          activeOpacity={0.8}
+          accessibilityLabel={label ?? 'Seleccionar fecha'}
+        >
+          <Ionicons name="calendar-outline" size={rw(20)} color={theme.brand200} />
+        </TouchableOpacity>
+        {renderModal()}
+      </>
+    );
+  }
+
   return (
     <View style={s.container}>
       {!!label && (
-        <CustomText size="sm" weight="medium" color="brown300" style={s.label}>{label}</CustomText>
+        <CustomText size="sm" weight="medium" color="brand300" style={s.label}>{label}</CustomText>
       )}
 
       <TouchableOpacity
-        style={[s.field, !!error ? s.fieldError : s.fieldNormal]}
+        style={[s.field, !!error ? s.fieldError : { borderColor: theme.beige100 }]}
         onPress={openModal}
         activeOpacity={0.8}
       >
@@ -435,28 +456,34 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
                 ? 'Mes / AAAA'
                 : 'DD/MM/AAAA'}
         </CustomText>
-        <Ionicons name="calendar-outline" size={rw(18)} color={colors.brown200} />
+        <Ionicons name="calendar-outline" size={rw(18)} color={theme.brand200} />
       </TouchableOpacity>
 
       {!!error && (
         <CustomText size="xs" color="red300" style={s.errorText}>{error}</CustomText>
       )}
+      {renderModal()}
+    </View>
+  );
+
+  function renderModal() {
+    return (
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.overlay} onPress={() => setOpen(false)}>
           <Pressable style={s.card} onPress={() => {}}>
 
             {renderHeader()}
-            <View style={s.divider} />
+            <View style={[s.divider, { backgroundColor: theme.beige100 }]} />
             {renderBody()}
-            <View style={s.divider} />
+            <View style={[s.divider, { backgroundColor: theme.beige100 }]} />
 
             <View style={s.footer}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => setOpen(false)} activeOpacity={0.7}>
                 <CustomText size="sm" color="grey100">Cancelar</CustomText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.confirmBtn, !draft && s.confirmDisabled]}
+                style={[s.confirmBtn, { backgroundColor: theme.brand200 }, !draft && { backgroundColor: theme.beige100 }]}
                 onPress={confirm} disabled={!draft} activeOpacity={0.85}
               >
                 <CustomText size="sm" weight="semibold" color="white100">Confirmar</CustomText>
@@ -466,8 +493,8 @@ export function DatePickerField({ label, value, onChange, error, maxDate, minDat
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
-  );
+    );
+  }
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
@@ -481,10 +508,15 @@ const s = StyleSheet.create({
     borderWidth: 1.5, borderRadius: borderRadius.md,
     paddingHorizontal: rw(14), backgroundColor: colors.white, minHeight: rh(50),
   },
-  fieldNormal:  { borderColor: colors.beige100 },
   fieldError:   { borderColor: colors.red300 },
   fieldText:    { flex: 1, paddingVertical: rh(10) },
   errorText:    { marginTop: rh(2) },
+  compactField: {
+    width: rh(50), height: rh(50),
+    borderWidth: 1.5, borderRadius: borderRadius.md,
+    backgroundColor: colors.white,
+    justifyContent: 'center', alignItems: 'center',
+  },
 
   overlay: {
     flex: 1,
@@ -509,10 +541,9 @@ const s = StyleSheet.create({
   header:      { flexDirection: 'row', alignItems: 'center' },
   headerTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   navBtn:      { padding: rw(4) },
-  divider:     { height: 1, backgroundColor: colors.beige100 },
+  divider:     { height: 1 },
 
   footer:      { flexDirection: 'row', justifyContent: 'flex-end', gap: rw(10) },
   cancelBtn:   { paddingVertical: rh(10), paddingHorizontal: rw(16), borderRadius: borderRadius.md },
-  confirmBtn:  { paddingVertical: rh(10), paddingHorizontal: rw(20), borderRadius: borderRadius.md, backgroundColor: colors.brown200 },
-  confirmDisabled: { backgroundColor: colors.beige100 },
+  confirmBtn:  { paddingVertical: rh(10), paddingHorizontal: rw(20), borderRadius: borderRadius.md },
 });

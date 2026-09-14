@@ -1,9 +1,15 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { TENANT_ID } from '@/config/tenant';
+import { secureStorage } from '@/utils/secureStorage';
 
-export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.curvexperience.com';
-export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL ?? 'https://curvexperience.com';
+// || (no ??): Expo/Metro inlinea EXPO_PUBLIC_* en build. Si la variable no
+// se pasó o un build cacheado la inlineó como "", process.env.X es "" (no
+// undefined) — ?? no cae al fallback con "", y BASE_URL="" hace que axios
+// resuelva las rutas contra el propio origen (mismo dominio del frontend),
+// que "responde" 200 con el index.html de la SPA en vez de la API real.
+export const BASE_URL     = process.env.EXPO_PUBLIC_API_URL || 'https://api.curvexperience.com';
+export const FRONTEND_URL = process.env.EXPO_PUBLIC_FRONTEND_URL || 'https://curvexperience.com';
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -12,10 +18,11 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem('auth_token');
+  const token = await secureStorage.getItem('auth_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  config.headers['X-Tenant-Id'] = TENANT_ID;
   return config;
 });
 
@@ -76,7 +83,7 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const refreshToken = await AsyncStorage.getItem('refresh_token');
+      const refreshToken = await secureStorage.getItem('refresh_token');
 
       if (!refreshToken) {
         processQueue(error);

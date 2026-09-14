@@ -30,7 +30,14 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
 
     return this.usersClassesRepository.find({
       where,
-      relations: ['user', 'class', 'class.schedule'],
+      relations: [
+        'user',
+        'class',
+        'class.schedule',
+        'class.schedule.branch',
+        'class.schedule.exerciseType',
+        'attendance',
+      ],
       order: { class: { classDate: 'ASC', schedule: { startHour: 'ASC' } } },
     });
   }
@@ -38,7 +45,15 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
   findByIdWithRelations(id: string): Promise<UserClass | null> {
     return this.usersClassesRepository.findOne({
       where: { id },
-      relations: ['user', 'class', 'class.schedule'],
+      relations: [
+        'user',
+        'class',
+        'class.schedule',
+        'class.schedule.branch',
+        'class.schedule.exerciseType',
+        'usersPlan',
+        'attendance',
+      ],
     });
   }
 
@@ -47,6 +62,6 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.usersClassesRepository.delete(id);
+    await this.usersClassesRepository.softDelete(id);
   }
 }

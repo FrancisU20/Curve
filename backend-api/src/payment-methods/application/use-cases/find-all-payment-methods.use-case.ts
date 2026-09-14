@@ -17,9 +17,10 @@ export class FindAllPaymentMethodsUseCase {
     private readonly paymentMethodRepository: PaymentMethodRepositoryPort,
   ) {}
 
-  async execute(): Promise<StandardResponse<PaymentMethod[]>> {
+  async execute(tenantId?: string): Promise<StandardResponse<PaymentMethod[]>> {
     try {
-      const paymentMethods = await this.paymentMethodRepository.findAll();
+      const paymentMethods =
+        await this.paymentMethodRepository.findAll(tenantId);
 
       return new StandardResponse<PaymentMethod[]>(
         true,

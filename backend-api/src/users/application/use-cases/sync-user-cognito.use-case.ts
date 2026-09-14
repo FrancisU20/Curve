@@ -8,12 +8,11 @@ import {
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
+import { generateTemporaryPassword } from 'src/common/helpers/password.helper';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
-
-const TEMPORARY_PASSWORD = 'Curve1234#';
 
 @Injectable()
 export class SyncUserCognitoUseCase {
@@ -41,11 +40,12 @@ export class SyncUserCognitoUseCase {
     // User exists in DB but not in Cognito — create with temp password.
     // adminCreateUser leaves the account in FORCE_CHANGE_PASSWORD so the user
     // must set their own password on first login.
+    const temporaryPassword = generateTemporaryPassword();
     try {
       await this.cognito.adminCreateUser(
         user.email,
-        TEMPORARY_PASSWORD,
-        user.role,
+        temporaryPassword,
+        'client',
         user.dniNumber,
         user.phone,
       );
@@ -58,7 +58,7 @@ export class SyncUserCognitoUseCase {
 
     return new StandardResponse(
       true,
-      `Usuario sincronizado. Contraseña temporal: ${TEMPORARY_PASSWORD}. Deberá cambiarla al iniciar sesión.`,
+      `Usuario sincronizado. Contraseña temporal: ${temporaryPassword}. Deberá cambiarla al iniciar sesión.`,
       { synced: true },
       HttpStatus.OK,
     );

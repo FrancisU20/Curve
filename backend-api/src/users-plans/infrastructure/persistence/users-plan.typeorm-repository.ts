@@ -4,21 +4,36 @@ import { Between, FindOptionsWhere, Repository } from 'typeorm';
 import { Plan } from 'src/plans/entities/plan.entity';
 import { User } from 'src/users/entities/user.entity';
 import { UsersPlan } from '../../entities/users-plan.entity';
+import { UsersPlanTypeConsumption } from '../../entities/users-plan-type-consumption.entity';
 import {
+  ConsumptionAllocationInput,
+  CreateUsersPlanParams,
   UsersPlanFilters,
   UsersPlanRepositoryPort,
 } from '../../domain/ports/users-plan.repository.port';
+
+const USERS_PLAN_RELATIONS = [
+  'user',
+  'plan',
+  'tenant',
+  'grantedBy',
+  'consumption',
+  'consumption.exerciseType',
+];
 
 @Injectable()
 export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
   constructor(
     @InjectRepository(UsersPlan)
     private readonly usersPlansRepository: Repository<UsersPlan>,
+    @InjectRepository(UsersPlanTypeConsumption)
+    private readonly consumptionRepository: Repository<UsersPlanTypeConsumption>,
   ) {}
 
   findPlanById(planId: string): Promise<Plan | null> {
     return this.usersPlansRepository.manager.findOne(Plan, {
       where: { id: planId },
+      relations: ['tenant', 'allocations', 'allocations.exerciseType'],
     });
   }
 
@@ -31,28 +46,27 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
   findByUserIdAndStatus(
     userId: string,
     status: UsersPlan['status'],
+    tenantId: string,
   ): Promise<UsersPlan | null> {
     return this.usersPlansRepository.findOne({
       where: {
         user: { id: userId },
         status,
+        tenant: { id: tenantId },
       },
     });
   }
 
-  create(
-    user: User,
-    plan: Plan,
-    planStart: Date,
-    planEnd: Date,
-    paymentPhoto: string | null,
-  ): UsersPlan {
+  create(params: CreateUsersPlanParams): UsersPlan {
     return this.usersPlansRepository.create({
-      user,
-      plan,
-      planStart,
-      planEnd,
-      paymentPhoto,
+      user: params.user,
+      plan: params.plan,
+      tenant: params.plan.tenant,
+      planStart: params.planStart,
+      planEnd: params.planEnd,
+      paymentPhoto: params.paymentPhoto,
+      origin: params.origin,
+      grantedBy: params.grantedBy,
     });
   }
 
@@ -60,10 +74,33 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     return this.usersPlansRepository.save(usersPlan);
   }
 
+  async createConsumptionRows(
+    usersPlanId: string,
+    allocations: ConsumptionAllocationInput[],
+  ): Promise<UsersPlanTypeConsumption[]> {
+    const rows = allocations.map((allocation) =>
+      this.consumptionRepository.create({
+        usersPlan: { id: usersPlanId } as UsersPlan,
+        exerciseType: allocation.exerciseTypeId
+          ? ({ id: allocation.exerciseTypeId } as any)
+          : null,
+        allocatedClasses: allocation.classesCount,
+        scheduledClasses: 0,
+      }),
+    );
+    return this.consumptionRepository.save(rows);
+  }
+
+  async deleteConsumptionRows(usersPlanId: string): Promise<void> {
+    await this.consumptionRepository.delete({
+      usersPlan: { id: usersPlanId } as UsersPlan,
+    });
+  }
+
   findByIdWithRelations(id: string): Promise<UsersPlan | null> {
     return this.usersPlansRepository.findOne({
       where: { id },
-      relations: ['user', 'plan'],
+      relations: USERS_PLAN_RELATIONS,
     });
   }
 
@@ -71,6 +108,7 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     const where: FindOptionsWhere<UsersPlan> = {};
     if (filters.status) where.status = filters.status as any;
     if (filters.userId) where.user = { id: filters.userId };
+    if (filters.tenantId) where.tenant = { id: filters.tenantId };
     if (filters.planStartFrom && filters.planStartTo) {
       where.planStart = Between(
         filters.planStartFrom,
@@ -79,7 +117,7 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     }
     return this.usersPlansRepository.find({
       where,
-      relations: ['user', 'plan'],
+      relations: USERS_PLAN_RELATIONS,
       order: { updatedAt: 'DESC' },
     });
   }
@@ -95,7 +133,7 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  async deleteById(id: string): Promise<void> {
-    await this.usersPlansRepository.delete({ id });
+  async softDeleteById(id: string): Promise<void> {
+    await this.usersPlansRepository.softDelete({ id });
   }
 }

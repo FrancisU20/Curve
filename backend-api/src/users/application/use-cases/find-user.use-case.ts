@@ -18,8 +18,11 @@ export class FindUserUseCase {
     private readonly userRepository: UserRepositoryPort,
   ) {}
 
-  async execute(id: string): Promise<StandardResponse<User>> {
-    const user = await this.userRepository.findById(id);
+  async execute(
+    id: string,
+    tenantId?: string,
+  ): Promise<StandardResponse<User>> {
+    const user = await this.userRepository.findById(id, tenantId);
 
     if (!user) {
       throw new NotFoundException('Usuario no encontrado.');

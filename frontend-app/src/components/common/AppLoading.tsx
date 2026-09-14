@@ -1,20 +1,22 @@
 import React from 'react';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { colors } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 interface Props {
   fullScreen?: boolean;
 }
 
 export function AppLoading({ fullScreen = false }: Props) {
+  const theme = useTheme();
   if (fullScreen) {
     return (
       <View style={styles.fullScreen}>
-        <ActivityIndicator size="large" color={colors.beige200} />
+        <ActivityIndicator size="large" color={theme.brand200} />
       </View>
     );
   }
-  return <ActivityIndicator size="small" color={colors.beige200} />;
+  return <ActivityIndicator size="small" color={theme.brand200} />;
 }
 
 const styles = StyleSheet.create({

@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { ecuadorDate, shiftDate } from 'src/common/time/booking-time';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UserClassStatus } from 'src/common/constants/status.enum';
@@ -35,13 +36,9 @@ export class FindAllUsersClassesUseCase {
       if (classId) {
         filters.classId = classId;
       } else if (!startAt) {
-        const today = new Date();
-        const past30Days = new Date(today.setDate(today.getDate() - 30));
-        filters.classDateFrom = past30Days.toISOString().slice(0, 10);
+        filters.classDateFrom = shiftDate(ecuadorDate(), -30);
       } else {
-        const startBuffer = new Date(startAt);
-        startBuffer.setDate(startBuffer.getDate() - 1);
-        filters.classDateFrom = startBuffer.toISOString().slice(0, 10);
+        filters.classDateFrom = shiftDate(startAt.slice(0, 10), -1);
       }
 
       const usersClasses = await this.usersClassRepository.findAll(filters);

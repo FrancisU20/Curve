@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, ScrollView, StyleSheet, Share, Platform } from 'react-native';
+import { View, ScrollView, Image, StyleSheet, Share, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
-import { CustomAppBar } from '@/components/common/CustomAppBar';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { CustomText } from '@/components/common/CustomText';
 import { S3Image } from '@/components/common/S3Image';
 import { CustomButton } from '@/components/common/CustomButton';
@@ -11,23 +11,34 @@ import { AppLoading } from '@/components/common/AppLoading';
 import { DigitalIdSkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
 import { userPlanService } from '@/services/userPlan.service';
+import { tenantService } from '@/services/tenant.service';
 import { FRONTEND_URL } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
+import { assets } from '@/constants/assets';
 import { colors, spacing, borderRadius, rw, rh } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 export default function DigitalIdPage() {
   const { user } = useAuthStore();
   const { show } = useSnackBar();
+  const theme = useTheme();
+
+  const { data: tenant } = useQuery({
+    queryKey: ['currentTenant'],
+    queryFn: tenantService.getCurrent,
+    staleTime: 5 * 60 * 1000,
+  });
+  const tenantName = tenant?.name ?? '';
 
   const verifyUrl = user ? `${FRONTEND_URL}/verify/${user.id}` : '';
 
   const handleShare = async () => {
     if (!user) return;
-    const message = `Verificar membresía de ${user.name} ${user.lastname} en Curve Pilates Studio:\n${verifyUrl}`;
+    const message = `Verificar membresía de ${user.name} ${user.lastname} en ${tenantName}:\n${verifyUrl}`;
 
     if (Platform.OS === 'web') {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Identificación Digital – Curve Pilates', url: verifyUrl, text: message });
+        await navigator.share({ title: `Identificación Digital – ${tenantName}`, url: verifyUrl, text: message });
       } else {
         await navigator.clipboard.writeText(verifyUrl);
         show('Enlace copiado al portapapeles', 'info');
@@ -48,8 +59,7 @@ export default function DigitalIdPage() {
   if (!user) return <AppLoading fullScreen />;
 
   return (
-    <View style={styles.container}>
-      <CustomAppBar title="Identificación Digital" />
+    <ScreenHeader title="Identificación Digital" subtitle="Tu carnet digital de socio">
       {/* ScrollView evita que el botón quede detrás de la ClientNavBar */}
       <ScrollView
         contentContainerStyle={styles.content}
@@ -61,8 +71,7 @@ export default function DigitalIdPage() {
           <View style={styles.idCard}>
             {/* ── Header ── */}
             <View style={styles.cardHeader}>
-              <CustomText size="lg" weight="bold" color="white100" align="center">CURVE</CustomText>
-              <CustomText size="xs" color="white200" align="center">PILATES STUDIO</CustomText>
+              <Image source={assets.logoSquare} style={styles.cardLogo} resizeMode="contain" />
             </View>
 
             {/* ── Avatar ── */}
@@ -70,8 +79,8 @@ export default function DigitalIdPage() {
               {user.photo ? (
                 <S3Image uri={user.photo} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                  <CustomText size="3xl" weight="bold" color="white100">
+                <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: colors.black200 }]}>
+                  <CustomText size="4xl" weight="bold" color="white100">
                     {user.name.charAt(0)}{user.lastname.charAt(0)}
                   </CustomText>
                 </View>
@@ -85,7 +94,7 @@ export default function DigitalIdPage() {
               </CustomText>
               <CustomText size="sm" color="grey100" align="center">{user.email}</CustomText>
 
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.grey50 }]} />
 
               <View style={styles.infoGrid}>
                 {[
@@ -111,7 +120,7 @@ export default function DigitalIdPage() {
                   weight="semibold"
                   style={{ color: activePlan ? colors.green200 : colors.red300 }}
                 >
-                  {activePlan ? 'Miembro activa' : 'Sin membresía activa'}
+                  {activePlan ? 'Membresía activa' : 'Membresía inactiva'}
                 </CustomText>
               </View>
             </View>
@@ -122,7 +131,7 @@ export default function DigitalIdPage() {
                 <QRCode
                   value={verifyUrl}
                   size={rw(96)}
-                  color={colors.brown400}
+                  color={colors.black200}
                   backgroundColor={colors.white}
                 />
               </View>
@@ -130,7 +139,7 @@ export default function DigitalIdPage() {
                 <CustomText size="xs" weight="semibold" color="white100">
                   Verificación de membresía
                 </CustomText>
-                <CustomText size="xs" color="white200" style={styles.qrSubtext}>
+                <CustomText size="xs" color="whiteAlpha70" style={styles.qrSubtext}>
                   Escanea el QR para confirmar{'\n'}la membresía activa
                 </CustomText>
               </View>
@@ -142,15 +151,14 @@ export default function DigitalIdPage() {
           label="Compartir identificación"
           onPress={handleShare}
           variant="outline"
-          icon={<Ionicons name="share-outline" size={18} color={colors.beige200} />}
+          icon={<Ionicons name="share-outline" size={18} color={theme.brand200} />}
         />
       </ScrollView>
-    </View>
+    </ScreenHeader>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white100 },
   // paddingBottom: rh(90) cubre la ClientNavBar (rh(74)) + margen extra
   content:   { padding: spacing.lg, gap: spacing.lg, paddingBottom: rh(90) },
   idCard: {
@@ -164,29 +172,36 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
   },
   cardHeader: {
-    backgroundColor: colors.beige200,
-    padding: spacing.lg,
-    paddingBottom: 40,
+    backgroundColor: colors.black200,
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 64,
+    alignItems: 'center',
+  },
+  cardLogo: {
+    width: '82%',
+    maxWidth: rw(320),
+    height: rh(120),
+    tintColor: colors.white,
   },
   avatarSection: {
     alignItems: 'center',
-    marginTop: -36,
+    marginTop: -60,
     marginBottom: spacing.md,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 3,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    borderWidth: 4,
     borderColor: colors.white,
   },
   avatarPlaceholder: {
-    backgroundColor: colors.brown300,
     justifyContent: 'center',
     alignItems: 'center',
   },
   infoSection:  { padding: spacing.lg, gap: spacing.md },
-  divider:      { height: 1, backgroundColor: colors.beige100 },
+  divider:      { height: 1 },
   infoGrid:     { gap: spacing.md },
   infoCell:     { gap: 2 },
   statusBadge: {
@@ -205,9 +220,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rw(14),
-    backgroundColor: colors.brown400,
     paddingHorizontal: rw(20),
     paddingVertical: rh(16),
+    backgroundColor: colors.black200,
   },
   qrBox: {
     padding: rw(6),

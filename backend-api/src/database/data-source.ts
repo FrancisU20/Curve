@@ -13,5 +13,8 @@ export const AppDataSource = new DataSource({
       ? true
       : { rejectUnauthorized: false },
   entities: ['src/**/*.entity.ts'],
-  migrations: ['src/database/migrations/*.ts'],
+  // El patrón excluye migration-naming.spec.ts (no empieza con el timestamp
+  // de 13 dígitos que exige esa misma spec) — sin esto, el CLI de TypeORM
+  // intenta cargarlo como migración y falla con "describe is not defined".
+  migrations: ['src/database/migrations/[0-9]*.ts'],
 });

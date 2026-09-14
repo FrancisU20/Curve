@@ -17,15 +17,22 @@ LocaleConfig.locales['es'] = {
 LocaleConfig.defaultLocale = 'es';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomText } from '@/components/common/CustomText';
-import { CustomAppBar } from '@/components/common/CustomAppBar';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { AppLoading } from '@/components/common/AppLoading';
 import { ClassSlotsSkeleton, WeekStripSkeleton, DaySummarySkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
+import { BranchTypeSwitcher } from '@/components/common/BranchTypeSwitcher';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
+import { userPlanService } from '@/services/userPlan.service';
 import { guardClassAccess } from '@/services/middleware';
 import { useAuthStore } from '@/stores/auth.store';
+import { useBranchStore } from '@/stores/branch.store';
 import { borderRadius, colors, rh, rs, rw, useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
+import { withAlpha } from '@/theme/colorMath';
+import { useCurrentTime } from '@/hooks/useCurrentTime';
+import { ecuadorDate, formatClassDate, bookingAllowed, weekDates } from '@/utils/ecuadorTime';
 import type { ClassModel } from '@/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -44,60 +51,37 @@ function durationLabel(start: string, end: string): string {
   return diff > 0 ? `${diff} min` : '';
 }
 
-// Use LOCAL date to avoid UTC offset issues (Ecuador = UTC-5)
-function toLocalDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
 function fmtDate(dateStr: string): string {
-  // Parse as local time by appending T00:00:00 (no Z)
-  const d = new Date(dateStr + 'T00:00:00');
-  const s = d.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  const label = formatClassDate(dateStr, { weekday: 'long', day: 'numeric', month: 'long' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-const TODAY = toLocalDate(new Date());
-
-// Mon-Sat of the current week; if Sunday, show next week
-function getWeekDays(): string[] {
-  const now = new Date();
-  const dow = now.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
-  const delta = dow === 0 ? 1 : 1 - dow; // days to add to reach Monday
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + delta);
-  return Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return toLocalDate(d); // local date string, no UTC shift
-  });
-}
-
-const WEEK_DAYS = getWeekDays();
 const DAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S']; // Mon–Sat
 
 // ─── WeekStrip ────────────────────────────────────────────────────────────────
 
-function WeekStrip({ classes, selectedDate, onSelect }: {
-  classes: ClassModel[]; selectedDate: string; onSelect: (d: string) => void;
+function WeekStrip({ classes, selectedDate, onSelect, today }: {
+  classes: ClassModel[]; selectedDate: string; onSelect: (d: string) => void; today: string;
 }) {
+  const theme = useTheme();
   const classDates = new Set(classes.map((c) => c.classDate.split('T')[0]));
 
   return (
-    <View style={week.row}>
-      {WEEK_DAYS.map((d, i) => {
-        const dt      = new Date(d + 'T00:00:00');
-        const isPast  = d < TODAY;
-        const isToday = d === TODAY;
+    <View style={[week.row, { borderBottomColor: theme.beige100 }]}>
+      {weekDates(today).map((d, i) => {
+        const isPast  = d < today;
+        const isToday = d === today;
         const active  = d === selectedDate;
         const hasCls  = classDates.has(d);
 
         return (
           <TouchableOpacity
             key={d}
-            style={[week.item, active && week.itemActive, isPast && week.itemPast]}
+            style={[
+              week.item,
+              active && [week.itemActive, { backgroundColor: theme.brand200 }],
+              isPast && week.itemPast,
+            ]}
             onPress={() => !isPast && onSelect(d)}
             activeOpacity={isPast ? 1 : 0.75}
             disabled={isPast}
@@ -105,7 +89,7 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
             <CustomText
               size="xs"
               weight="semibold"
-              style={{ color: active ? colors.white100 : isPast ? colors.beige200 : colors.grey100 }}
+              style={{ color: active ? colors.white100 : isPast ? theme.beige200 : colors.grey100 }}
             >
               {DAY_LABELS[i]}
             </CustomText>
@@ -116,17 +100,17 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
                 color: active
                   ? colors.white100
                   : isPast
-                  ? colors.beige200
+                  ? theme.beige200
                   : isToday
-                  ? colors.brown200
+                  ? theme.brand200
                   : colors.black100,
               }}
             >
-              {dt.getDate()}
+              {Number(d.slice(8, 10))}
             </CustomText>
             <View style={[
               week.dot,
-              hasCls && !isPast && week.dotActive,
+              hasCls && !isPast && [week.dotActive, { backgroundColor: theme.brand300 }],
               active && week.dotWhite,
             ]} />
           </TouchableOpacity>
@@ -140,35 +124,35 @@ const week = StyleSheet.create({
   row: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
     backgroundColor: colors.white,
   },
   item: {
     flex: 1, alignItems: 'center', gap: rh(4),
     paddingVertical: rh(12), paddingHorizontal: rw(4),
   },
-  itemActive:  { backgroundColor: colors.brown200 },
+  itemActive:  { },
   itemPast:    { },
   dot:         { width: rw(5), height: rw(5), borderRadius: rw(3), backgroundColor: 'transparent' },
-  dotActive:   { backgroundColor: colors.brown300 },
+  dotActive:   { },
   dotWhite:    { backgroundColor: 'rgba(255,255,255,0.55)' },
 });
 
 // ─── DaySummary ───────────────────────────────────────────────────────────────
 
 function DaySummary({ dateStr, count, maxW }: { dateStr: string; count: number; maxW: number }) {
+  const theme = useTheme();
   return (
-    <View style={[day.row, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
+    <View style={[day.row, { borderBottomColor: theme.beige100, maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
       <View style={{ flex: 1 }}>
-        <CustomText size="lg" weight="bold" color="brown400">{fmtDate(dateStr)}</CustomText>
+        <CustomText size="lg" weight="bold" color="brand400">{fmtDate(dateStr)}</CustomText>
         <CustomText size="xs" color="grey100">
           {count === 0
             ? 'Sin horarios disponibles'
             : `${count} horario${count !== 1 ? 's' : ''} disponible${count !== 1 ? 's' : ''}`}
         </CustomText>
       </View>
-      <View style={day.badge}>
-        <CustomText size="xl" weight="bold" color="brown200">{count}</CustomText>
+      <View style={[day.badge, { backgroundColor: theme.beige100 }]}>
+        <CustomText size="xl" weight="bold" color="brand200">{count}</CustomText>
       </View>
     </View>
   );
@@ -179,11 +163,10 @@ const day = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
     paddingHorizontal: rw(20), paddingVertical: rh(16),
     backgroundColor: colors.white,
-    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    borderBottomWidth: 1,
   },
   badge: {
     width: rw(44), height: rw(44), borderRadius: rw(22),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
   },
 });
@@ -193,6 +176,7 @@ const day = StyleSheet.create({
 function SlotCard({ cls, onBook, isBooking }: {
   cls: ClassModel; onBook: (id: string) => void; isBooking: boolean;
 }) {
+  const theme = useTheme();
   const spots    = cls.availableClasses;
   const full     = spots === 0;
   const low      = spots > 0 && spots <= 3;
@@ -211,7 +195,7 @@ function SlotCard({ cls, onBook, isBooking }: {
   return (
     <View style={[s.card, full && s.cardFull]}>
       {/* Left: time */}
-      <View style={s.timeCol}>
+      <View style={[s.timeCol, { backgroundColor: withAlpha(theme.brand200, '12', colors.white200) }]}>
         <CustomText size="xl" weight="bold" color={full ? 'grey100' : 'black100'} numberOfLines={1}>
           {startFmt}
         </CustomText>
@@ -219,15 +203,15 @@ function SlotCard({ cls, onBook, isBooking }: {
       </View>
 
       {/* Accent bar */}
-      <View style={[s.bar, { backgroundColor: full ? colors.beige200 : colors.brown200 }]} />
+      <View style={[s.bar, { backgroundColor: full ? theme.beige200 : theme.brand200 }]} />
 
       {/* Right: meta + action */}
       <View style={s.metaCol}>
         <View style={s.topRow}>
           {!!duration && (
-            <View style={s.pill}>
-              <Ionicons name="time-outline" size={rw(11)} color={colors.brown300} />
-              <CustomText size="xs" weight="semibold" color="brown300">{duration}</CustomText>
+            <View style={[s.pill, { backgroundColor: theme.beige100 }]}>
+              <Ionicons name="time-outline" size={rw(11)} color={theme.brand300} />
+              <CustomText size="xs" weight="semibold" color="brand300">{duration}</CustomText>
             </View>
           )}
           {!!cls.schedule.dayCategory && cls.schedule.dayCategory.length > 1 && (
@@ -244,7 +228,7 @@ function SlotCard({ cls, onBook, isBooking }: {
 
         {!full && (
           <TouchableOpacity
-            style={s.bookBtn}
+            style={[s.bookBtn, { backgroundColor: theme.brand200 }]}
             onPress={() => onBook(cls.id)}
             disabled={isBooking}
             activeOpacity={0.85}
@@ -280,7 +264,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: rh(4),
     minWidth: rw(96),
-    backgroundColor: colors.white200,
   },
 
   bar: { width: 3 },
@@ -293,7 +276,6 @@ const s = StyleSheet.create({
   },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: rw(4),
-    backgroundColor: colors.beige100,
     paddingHorizontal: rw(8), paddingVertical: rh(3),
     borderRadius: borderRadius.full,
   },
@@ -306,12 +288,93 @@ const s = StyleSheet.create({
   spotDot: { width: rw(6), height: rw(6), borderRadius: rw(3) },
   bookBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(6),
-    backgroundColor: colors.brown200,
     paddingHorizontal: rw(14), paddingVertical: rh(8),
     borderRadius: borderRadius.lg,
     alignSelf: 'flex-start',
   },
 });
+
+// ─── BookingPreConfirmModal ────────────────────────────────────────────────────
+// Antes de reservar de verdad — "Agendar" ya no dispara la reserva
+// directo, primero pide confirmar qué se va a agendar.
+
+function BookingPreConfirmModal({
+  cls,
+  onConfirm,
+  onCancel,
+  loading,
+}: {
+  cls: ClassModel | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+  loading: boolean;
+}) {
+  const theme = useTheme();
+  if (!cls) return null;
+
+  const dayLabel = formatClassDate(cls.classDate, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateStr  = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+  const startFmt = formatTime(cls.schedule.startHour);
+  const endFmt   = formatTime(cls.schedule.endHour);
+
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onCancel}>
+      <Pressable style={cm.overlay} onPress={onCancel}>
+        <Pressable style={cm.card} onPress={() => {}}>
+
+          <View style={[cm.iconRing, { backgroundColor: withAlpha(theme.brand200, '20') }]}>
+            <View style={[cm.iconInner, { backgroundColor: theme.brand200 }]}>
+              <Ionicons name="calendar-outline" size={rw(32)} color={colors.white100} />
+            </View>
+          </View>
+
+          <CustomText size="xl" weight="bold" color="black100" align="center">
+            ¿Confirmar reserva?
+          </CustomText>
+          <CustomText size="sm" color="grey100" align="center">
+            Se descontará una clase de tu plan activo.
+          </CustomText>
+
+          <View style={cm.detail}>
+            <View style={cm.detailRow}>
+              <Ionicons name="body-outline" size={rw(16)} color={theme.brand200} />
+              <CustomText size="sm" weight="semibold" color="black100">
+                {cls.schedule.exerciseType.name}
+              </CustomText>
+            </View>
+            <View style={cm.detailRow}>
+              <Ionicons name="calendar-outline" size={rw(16)} color={theme.brand200} />
+              <CustomText size="sm" weight="semibold" color="black100">{dateStr}</CustomText>
+            </View>
+            <View style={cm.detailRow}>
+              <Ionicons name="time-outline" size={rw(16)} color={theme.brand200} />
+              <CustomText size="sm" weight="semibold" color="black100">
+                {startFmt} a {endFmt}
+              </CustomText>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[cm.btnPrimary, { backgroundColor: theme.brand200 }, loading && { opacity: 0.7 }]}
+            onPress={onConfirm}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="checkmark" size={rw(16)} color={colors.white100} />
+            <CustomText size="sm" weight="bold" color="white100">
+              {loading ? 'Reservando…' : 'Confirmar reserva'}
+            </CustomText>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={cm.btnSecondary} onPress={onCancel} disabled={loading} activeOpacity={0.8}>
+            <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
+          </TouchableOpacity>
+
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
 
 // ─── BookingConfirmModal ──────────────────────────────────────────────────────
 
@@ -324,10 +387,10 @@ function BookingConfirmModal({
   onViewClasses: () => void;
   onClose: () => void;
 }) {
+  const theme = useTheme();
   if (!cls) return null;
 
-  const dt        = new Date(cls.classDate + 'T00:00:00');
-  const dayLabel  = dt.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dayLabel = formatClassDate(cls.classDate, { weekday: 'long', day: 'numeric', month: 'long' });
   const dateStr   = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
   const startFmt  = formatTime(cls.schedule.startHour);
   const endFmt    = formatTime(cls.schedule.endHour);
@@ -355,11 +418,11 @@ function BookingConfirmModal({
           {/* Class detail card */}
           <View style={cm.detail}>
             <View style={cm.detailRow}>
-              <Ionicons name="calendar-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="calendar-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">{dateStr}</CustomText>
             </View>
             <View style={cm.detailRow}>
-              <Ionicons name="time-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="time-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">
                 {startFmt} a {endFmt}
               </CustomText>
@@ -367,13 +430,13 @@ function BookingConfirmModal({
           </View>
 
           {/* Actions */}
-          <TouchableOpacity style={cm.btnPrimary} onPress={onViewClasses} activeOpacity={0.85}>
+          <TouchableOpacity style={[cm.btnPrimary, { backgroundColor: theme.brand200 }]} onPress={onViewClasses} activeOpacity={0.85}>
             <Ionicons name="journal-outline" size={rw(16)} color={colors.white100} />
             <CustomText size="sm" weight="bold" color="white100">Ver mis clases</CustomText>
           </TouchableOpacity>
 
           <TouchableOpacity style={cm.btnSecondary} onPress={onClose} activeOpacity={0.8}>
-            <CustomText size="sm" weight="semibold" color="brown200">Agendar otra clase</CustomText>
+            <CustomText size="sm" weight="semibold" color="brand200">Agendar otra clase</CustomText>
           </TouchableOpacity>
 
         </Pressable>
@@ -417,7 +480,7 @@ const cm = StyleSheet.create({
   },
   detail: {
     width: '100%',
-    backgroundColor: colors.white200,
+    backgroundColor: colors.grey50,
     borderRadius: borderRadius.lg,
     padding: rw(16),
     gap: rh(10),
@@ -429,7 +492,6 @@ const cm = StyleSheet.create({
     width: '100%',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: rw(8),
-    backgroundColor: colors.brown200,
     paddingVertical: rh(14),
     borderRadius: borderRadius.lg,
   },
@@ -447,16 +509,23 @@ export default function ClassPage() {
   const { show }    = useSnackBar();
   const queryClient = useQueryClient();
   const { width }   = useResponsive();
+  const theme       = useTheme();
 
   // Max content width for web — center on wide screens
   const maxW = Math.min(width, 720);
 
   // Default selected: today if it's a weekday, else first weekday
-  const defaultDate = WEEK_DAYS.find((d) => d >= TODAY) ?? WEEK_DAYS[WEEK_DAYS.length - 1];
+  const now = useCurrentTime();
+  const today = ecuadorDate(now);
+  const defaultDate = weekDates(today).find((d) => d >= today)!;
   const [guardPassed, setGuardPassed]     = useState(false);
   const [selectedDate, setSelectedDate]   = useState(defaultDate);
+  useEffect(() => {
+    setSelectedDate((selected) => selected < today ? (weekDates(today).find((d) => d >= today) ?? today) : selected);
+  }, [today]);
   const [showCalendar, setShowCalendar]   = useState(false);
   const [confirmedClass, setConfirmedClass] = useState<ClassModel | null>(null);
+  const [pendingClass, setPendingClass]     = useState<ClassModel | null>(null);
 
   useEffect(() => {
     if (user) guardClassAccess(user.id, router).then(setGuardPassed);
@@ -468,43 +537,82 @@ export default function ClassPage() {
     enabled:  guardPassed,
   });
 
+  // Solo se puede agendar un tipo de ejercicio cubierto por el plan activo
+  // — impide ofrecer Aqua a quien solo pagó Tradicional. Un plan maestro
+  // tiene una fila de consumo con exerciseType null (pool compartido: cubre
+  // cualquier tipo), así que no filtra nada.
+  const { data: plans = [] } = useQuery({
+    queryKey: ['userPlans', user?.id],
+    queryFn:  () => userPlanService.getAll(user!.id),
+    enabled:  guardPassed && !!user?.id,
+  });
+  const activePlan = plans.find((p) => p.status === 'A');
+  const hasSharedPool = activePlan?.consumption.some((c) => c.exerciseType === null) ?? false;
+  const coveredTypeIds = new Set(
+    activePlan?.consumption.filter((c) => c.exerciseType !== null).map((c) => c.exerciseType!.id) ?? [],
+  );
+  const byPlan = !activePlan || hasSharedPool
+    ? classes
+    : classes.filter((c) => coveredTypeIds.has(c.schedule.exerciseType.id));
+
+  // Sucursal/tipo elegidos en el switcher — mientras el switcher no haya
+  // inicializado (branches aún cargando) no se filtra por sucursal, para
+  // no parpadear una lista vacía antes de tiempo.
+  const { selectedBranchId, selectedExerciseTypeId } = useBranchStore();
+  const bookableClasses = byPlan.filter((c) => {
+    if (selectedBranchId && c.schedule.branch.id !== selectedBranchId) return false;
+    if (selectedExerciseTypeId && c.schedule.exerciseType.id !== selectedExerciseTypeId) return false;
+    return true;
+  });
+
   const bookMutation = useMutation({
     mutationFn: (classId: string) =>
-      userClassService.book({ userId: user!.id, classId }),
+      {
+        const cls = classes.find((c) => c.id === classId);
+        if (!cls || !bookingAllowed(cls.classDate, cls.schedule.startHour, new Date())) {
+          throw new Error('Debes reservar con más de 2 horas de anticipación.');
+        }
+        return userClassService.book({ userId: user!.id, classId });
+      },
     onSuccess: (_data, classId) => {
       queryClient.invalidateQueries({ queryKey: ['classes'] });
       queryClient.invalidateQueries({ queryKey: ['userClasses'] });
+      queryClient.invalidateQueries({ queryKey: ['userPlans', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['branchSummary'] });
       const cls = classes.find((c) => c.id === classId) ?? null;
+      setPendingClass(null);
       setConfirmedClass(cls);
     },
-    onError: (e: Error) => show(e.message, 'error'),
+    onError: (e: Error) => {
+      setPendingClass(null);
+      show(e.message, 'error');
+    },
   });
 
+  // "Agendar" ya no reserva directo — abre el modal de confirmación; la
+  // reserva solo se dispara si la clienta confirma ahí.
   const handleBook = (classId: string) => {
-    bookMutation.mutate(classId);
+    const cls = bookableClasses.find((c) => c.id === classId) ?? null;
+    setPendingClass(cls);
   };
 
   // Calendar marked dates
   const markedDates: Record<string, any> = {};
-  classes.forEach((c) => {
+  bookableClasses.forEach((c) => {
     const d = c.classDate.split('T')[0];
     markedDates[d] = { marked: true, dotColor: c.availableClasses > 0 ? colors.green200 : colors.red300 };
   });
   if (selectedDate) {
     markedDates[selectedDate] = {
       ...(markedDates[selectedDate] ?? {}),
-      selected: true, selectedColor: colors.brown200,
+      selected: true, selectedColor: theme.brand200,
     };
   }
 
-  const now = new Date();
-  const classesForDay = classes
+  const classesForDay = bookableClasses
     .filter((c) => {
       if (!c.classDate.startsWith(selectedDate)) return false;
-      const [year, month, day] = selectedDate.split('-').map(Number);
-      const [h, m] = c.schedule.startHour.split(':').map(Number);
-      const classTime = new Date(year, month - 1, day, h, m ?? 0);
-      return (classTime.getTime() - now.getTime()) > 2 * 60 * 60 * 1000;
+      return bookingAllowed(c.classDate, c.schedule.startHour, now);
     })
     .sort((a, b) => parseMins(a.schedule.startHour) - parseMins(b.schedule.startHour));
 
@@ -512,6 +620,13 @@ export default function ClassPage() {
 
   return (
     <View style={[root.container, { paddingBottom: insets.bottom }]}>
+
+      <BookingPreConfirmModal
+        cls={pendingClass}
+        onConfirm={() => pendingClass && bookMutation.mutate(pendingClass.id)}
+        onCancel={() => setPendingClass(null)}
+        loading={bookMutation.isPending}
+      />
 
       <BookingConfirmModal
         cls={confirmedClass}
@@ -521,96 +636,102 @@ export default function ClassPage() {
         }}
         onClose={() => setConfirmedClass(null)}
       />
-      <CustomAppBar
+      <ScreenHeader
         title="Agendar Clase"
+        subtitle="Elige tu horario ideal"
+        icon="calendar-outline"
         rightAction={
           <TouchableOpacity
             onPress={() => setShowCalendar((v) => !v)}
-            style={root.calBtn}
+            style={[root.calBtn, { backgroundColor: theme.beige100 }]}
             activeOpacity={0.7}
           >
             <Ionicons
               name={showCalendar ? 'list-outline' : 'calendar-outline'}
               size={rw(20)}
-              color={colors.brown200}
+              color={theme.brand200}
             />
           </TouchableOpacity>
         }
-      />
+      >
+        {!!user && <BranchTypeSwitcher user={user} variant="compact" maxWidth={maxW} />}
 
-      {/* Full calendar or week strip */}
-      {isLoading ? (
-        <WeekStripSkeleton />
-      ) : showCalendar ? (
-        <Calendar
-          onDayPress={(d: DateData) => { setSelectedDate(d.dateString); setShowCalendar(false); }}
-          markedDates={markedDates}
-          theme={{
-            backgroundColor: colors.white100,
-            calendarBackground: colors.white100,
-            selectedDayBackgroundColor: colors.brown200,
-            selectedDayTextColor: colors.white,
-            todayTextColor: colors.brown200,
-            todayBackgroundColor: colors.beige100,
-            dayTextColor: colors.black100,
-            textDisabledColor: colors.beige200,
-            dotColor: colors.green200,
-            selectedDotColor: colors.white,
-            arrowColor: colors.brown200,
-            monthTextColor: colors.black100,
-            textMonthFontWeight: '700',
-            textDayFontSize: rs(13),
-            textMonthFontSize: rs(16),
-            textDayHeaderFontSize: rs(11),
-          }}
-          style={root.calendar}
-        />
-      ) : (
-        <WeekStrip classes={classes} selectedDate={selectedDate} onSelect={setSelectedDate} />
-      )}
+        {/* Full calendar or week strip */}
+        {isLoading ? (
+          <WeekStripSkeleton />
+        ) : showCalendar ? (
+          <Calendar
+            current={selectedDate}
+            minDate={today}
+            onDayPress={(d: DateData) => { setSelectedDate(d.dateString); setShowCalendar(false); }}
+            markedDates={markedDates}
+            theme={{
+              backgroundColor: colors.white100,
+              calendarBackground: colors.white100,
+              selectedDayBackgroundColor: theme.brand200,
+              selectedDayTextColor: colors.white,
+              todayTextColor: theme.brand200,
+              todayBackgroundColor: theme.beige100,
+              dayTextColor: colors.black100,
+              textDisabledColor: theme.beige200,
+              dotColor: colors.green200,
+              selectedDotColor: colors.white,
+              arrowColor: theme.brand200,
+              monthTextColor: colors.black100,
+              textMonthFontWeight: '700',
+              textDayFontSize: rs(13),
+              textMonthFontSize: rs(16),
+              textDayHeaderFontSize: rs(11),
+            }}
+            style={[root.calendar, { borderBottomColor: theme.beige100 }]}
+          />
+        ) : (
+          <WeekStrip today={today} classes={bookableClasses} selectedDate={selectedDate} onSelect={setSelectedDate} />
+        )}
 
-      {/* Day summary — only count classes with available spots */}
-      {isLoading ? (
-        <DaySummarySkeleton />
-      ) : (
-        <DaySummary
-          dateStr={selectedDate}
-          count={classesForDay.filter((c) => c.availableClasses > 0).length}
-          maxW={maxW}
-        />
-      )}
+        {/* Day summary — only count classes with available spots */}
+        {isLoading ? (
+          <DaySummarySkeleton />
+        ) : (
+          <DaySummary
+            dateStr={selectedDate}
+            count={classesForDay.filter((c) => c.availableClasses > 0).length}
+            maxW={maxW}
+          />
+        )}
 
-      {/* Slot list */}
-      {isLoading ? (
-        <ClassSlotsSkeleton />
-      ) : classesForDay.length === 0 ? (
-        <View style={root.emptyWrap}>
-          <View style={root.emptyIcon}>
-            <Ionicons name="calendar-outline" size={rw(32)} color={colors.beige200} />
+        {/* Slot list */}
+        {isLoading ? (
+          <ClassSlotsSkeleton />
+        ) : classesForDay.length === 0 ? (
+          <View style={root.emptyWrap}>
+            <View style={[root.emptyIcon, { backgroundColor: theme.beige100 }]}>
+              <Ionicons name="calendar-outline" size={rw(32)} color={theme.beige200} />
+            </View>
+            <CustomText size="md" weight="semibold" color="brand400" align="center">
+              Sin horarios este día
+            </CustomText>
+            <CustomText size="sm" color="grey100" align="center">
+              Selecciona otro día para ver los horarios disponibles.
+            </CustomText>
           </View>
-          <CustomText size="md" weight="semibold" color="brown400" align="center">
-            Sin horarios este día
-          </CustomText>
-          <CustomText size="sm" color="grey100" align="center">
-            Selecciona otro día para ver los horarios disponibles.
-          </CustomText>
-        </View>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[root.list, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}
-        >
-          {classesForDay.map((cls) => (
-            <SlotCard
-              key={cls.id}
-              cls={cls}
-              onBook={handleBook}
-              isBooking={bookMutation.isPending}
-            />
-          ))}
-          <View style={{ height: rh(16) }} />
-        </ScrollView>
-      )}
+        ) : (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[root.list, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}
+          >
+            {classesForDay.map((cls) => (
+              <SlotCard
+                key={cls.id}
+                cls={cls}
+                onBook={handleBook}
+                isBooking={bookMutation.isPending}
+              />
+            ))}
+            <View style={{ height: rh(16) }} />
+          </ScrollView>
+        )}
+      </ScreenHeader>
     </View>
   );
 }
@@ -619,12 +740,10 @@ const root = StyleSheet.create({
   container:  { flex: 1, backgroundColor: colors.white100 },
   calBtn: {
     padding: rw(6),
-    backgroundColor: colors.beige100,
     borderRadius: borderRadius.md,
   },
   calendar: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
   },
   list: {
     padding: rw(16), gap: rh(12),
@@ -635,7 +754,6 @@ const root = StyleSheet.create({
   },
   emptyIcon: {
     width: rw(72), height: rw(72), borderRadius: rw(36),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
     marginBottom: rh(4),
   },

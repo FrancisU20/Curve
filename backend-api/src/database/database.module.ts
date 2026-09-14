@@ -18,7 +18,12 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         synchronize:
           process.env.NODE_ENV !== 'production' &&
           configService.get<string>('DB_SYNCHRONIZE') === 'true',
-        migrations: [__dirname + '/migrations/*.{ts,js}'],
+        // [0-9]* excluye migration-naming.spec.ts (mismo patrón que
+        // data-source.ts) — con el glob *.{ts,js} anterior, correr la app
+        // vía ts-node desde el código fuente (ej. start:dev) intentaba
+        // cargar el spec como si fuera una migración y reventaba con
+        // "describe is not defined" al no existir el entorno de Jest.
+        migrations: [__dirname + '/migrations/[0-9]*.{ts,js}'],
         migrationsRun: true,
         ssl:
           process.env.NODE_ENV === 'production'

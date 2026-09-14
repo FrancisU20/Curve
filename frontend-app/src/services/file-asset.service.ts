@@ -1,6 +1,7 @@
-import { Platform }    from 'react-native';
-import AsyncStorage    from '@react-native-async-storage/async-storage';
-import { BASE_URL }    from './api';
+import { Platform }       from 'react-native';
+import { secureStorage }  from '@/utils/secureStorage';
+import { BASE_URL }       from './api';
+import { TENANT_ID }      from '@/config/tenant';
 
 /**
  * Sube un archivo ya recortado por ImagePickerCropper. El cropper es quien
@@ -14,7 +15,7 @@ export async function uploadFile(
   folderPath = 'clients-photos',
   identifier = '',
 ): Promise<string> {
-  const token    = await AsyncStorage.getItem('auth_token');
+  const token    = await secureStorage.getItem('auth_token');
   const formData = new FormData();
 
   if (Platform.OS === 'web') {
@@ -28,8 +29,11 @@ export async function uploadFile(
     } as unknown as Blob);
   }
 
+  // tenantId es obligatorio desde que file-asset se volvió multi-tenant: el
+  // backend lo usa para prefijar la ruta en S3 y aislar archivos por
+  // empresa. Sin esto, la subida falla con "El tenant indicado no existe."
   const s3Path = identifier ? `${folderPath}/${identifier}` : folderPath;
-  formData.append('data', JSON.stringify({ path: s3Path }));
+  formData.append('data', JSON.stringify({ path: s3Path, tenantId: TENANT_ID }));
 
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
