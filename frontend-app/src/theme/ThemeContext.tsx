@@ -1,8 +1,11 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import { usePathname } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { colors } from './colors';
 import { hexToHsl, hslToHex, contrastOn } from './colorMath';
 import { useBranchStore } from '@/stores/branch.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { branchService } from '@/services/branch.service';
 
 export interface DynamicTheme {
   brand200: string;
@@ -61,6 +64,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const branchColor = useBranchStore((s) => s.selectedBranchColor);
   const typeColor = useBranchStore((s) => s.selectedExerciseTypeColor);
+  const initFromUser = useBranchStore((s) => s.initFromUser);
+
+  // Inicializa la sucursal/tipo activos apenas hay sesión — antes esto solo
+  // pasaba si la pantalla actual montaba <BranchTypeSwitcher> (dashboard,
+  // agendar), así que entrar directo a otra pantalla (deep link, refresh)
+  // se quedaba en el tema default aunque la clienta ya tuviera sucursal
+  // guardada. Vive acá porque el theming depende de que esto corra siempre,
+  // no de qué pantalla esté montada.
+  const { user } = useAuthStore();
+  const { data: branches = [] } = useQuery({
+    queryKey: ['branchSummary'],
+    queryFn: branchService.getClientSummary,
+    enabled: !!user,
+  });
+  useEffect(() => {
+    if (user && branches.length) initFromUser(user.id, user.activeBranchId, branches);
+  }, [user, branches, initFromUser]);
 
   const source = usesExerciseTypeColor(pathname) ? (typeColor ?? branchColor) : branchColor;
 

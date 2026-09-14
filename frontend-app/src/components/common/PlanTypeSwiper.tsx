@@ -6,7 +6,8 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
-import { rh, rw, colors, borderRadius } from '@/theme';
+import { rh, rw, borderRadius } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 export interface PlanTypeConsumptionItem {
   id: string;
@@ -35,6 +36,7 @@ export function PlanTypeSwiper({
 }) {
   const [active, setActive] = useState(0);
   const listRef = useRef<FlatList<PlanTypeConsumptionItem>>(null);
+  const theme = useTheme();
 
   if (!consumption.length) return null;
 
@@ -65,9 +67,10 @@ export function PlanTypeSwiper({
               key={item.id}
               style={[
                 dotStyles.dot,
+                { backgroundColor: theme.beige200 },
                 i === active && [
                   dotStyles.dotActive,
-                  { backgroundColor: item.exerciseType?.color ?? colors.brand200 },
+                  { backgroundColor: item.exerciseType?.color ?? theme.brand200 },
                 ],
               ]}
             />
@@ -80,6 +83,6 @@ export function PlanTypeSwiper({
 
 const dotStyles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', gap: rw(6), marginTop: rh(8) },
-  dot: { width: rw(6), height: rw(6), borderRadius: rw(3), backgroundColor: colors.beige200 },
+  dot: { width: rw(6), height: rw(6), borderRadius: rw(3) },
   dotActive: { width: rw(18), borderRadius: borderRadius.full },
 });

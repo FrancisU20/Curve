@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { CustomText } from './CustomText';
 import { colors, rw, rh } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 interface Props {
   title: string;
@@ -16,11 +17,12 @@ interface Props {
 export function CustomAppBar({ title, showBack = true, onBack, rightAction }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
 
   const handleBack = onBack ?? (() => router.replace('/(client)/dashboard'));
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + rh(10) }]}>
+    <View style={[styles.container, { paddingTop: insets.top + rh(10), borderBottomColor: theme.beige100 }]}>
       <View style={styles.row}>
         {showBack ? (
           <TouchableOpacity
@@ -51,7 +53,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white100,
     paddingBottom: rh(10),
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
   },
   row: {
     flexDirection: 'row',

@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rs, rw, spacing } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -108,9 +109,10 @@ function buildHtml(info: NutritionalInfo, tenantName: string): string {
 }
 
 function SectionBlock({ title, rows }: { title: string; rows: [string, string][] }) {
+  const theme = useTheme();
   return (
     <View style={styles.sectionBlock}>
-      <CustomText size="md" weight="semibold" color="brand300" style={styles.sectionBlockTitle}>
+      <CustomText size="md" weight="semibold" color="brand300" style={{ ...styles.sectionBlockTitle, borderBottomColor: theme.beige100 }}>
         {title}
       </CustomText>
       {rows.map(([label, value]) => (
@@ -129,6 +131,7 @@ const FEMALE_GENDERS = ['F', 'Femenino', 'femenino', 'female'];
 
 export default function NutritionalPdfPage() {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const { user } = useAuthStore();
   const { show } = useSnackBar();
   const [exporting, setExporting] = useState(false);
@@ -237,7 +240,7 @@ export default function NutritionalPdfPage() {
               ]}
             />
           </ScrollView>
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: theme.beige100 }]}>
             <CustomButton
               label="Exportar / Compartir PDF"
               onPress={handleExport}
@@ -265,9 +268,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 3,
   },
-  sectionBlockTitle: { marginBottom: rh(4), borderBottomWidth: 1, borderBottomColor: colors.beige100, paddingBottom: rh(6) },
+  sectionBlockTitle: { marginBottom: rh(4), borderBottomWidth: 1, paddingBottom: rh(6) },
   infoRow: { flexDirection: 'row', gap: rw(8) },
   infoLabel: { width: '42%' },
   infoValue: { flex: 1 },
-  footer: { padding: rw(16), paddingTop: rh(8), borderTopWidth: 1, borderTopColor: colors.beige100 },
+  footer: { padding: rw(16), paddingTop: rh(8), borderTopWidth: 1 },
 });

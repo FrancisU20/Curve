@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React, { useState } from 'react';
 import {
   View,
@@ -55,6 +56,7 @@ export function CustomTextField({
   ...props
 }: Props) {
   const { fs } = useResponsive();
+  const theme = useTheme();
   const [showPassword, setShowPassword] = useState(false);
   const isPassword  = type === 'password';
   const isMultiline = type === 'multiline';
@@ -86,7 +88,7 @@ export function CustomTextField({
           {label}
         </CustomText>
       )}
-      <View style={[styles.inputRow, !!error ? styles.inputError : styles.inputNormal]}>
+      <View style={[styles.inputRow, !!error ? styles.inputError : { borderColor: theme.beige100 }]}>
         <TextInput
           {...props}
           onChangeText={handleChange}
@@ -129,7 +131,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     minHeight: rh(50),
   },
-  inputNormal: { borderColor: colors.beige100 },
   inputError:  { borderColor: colors.red300 },
   input: {
     flex: 1,

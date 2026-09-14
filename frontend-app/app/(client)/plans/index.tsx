@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -14,6 +15,7 @@ import type { Plan } from '@/types';
 
 function PlanCard({ plan }: { plan: Plan }) {
   const router = useRouter();
+  const theme = useTheme();
   return (
     <TouchableOpacity
       style={styles.card}
@@ -27,7 +29,7 @@ function PlanCard({ plan }: { plan: Plan }) {
       <CustomText size="md" weight="semibold" color="black100" align="center" numberOfLines={2}>
         {plan.name}
       </CustomText>
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: theme.beige100 }]} />
       <CustomText size="xl" weight="bold" color="brand200" align="center">
         ${plan.basePrice.toFixed(2)}
       </CustomText>
@@ -97,7 +99,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardTop:  { alignItems: 'center' },
-  divider:  { width: '80%', height: 1, backgroundColor: colors.beige100, marginVertical: rh(4) },
+  divider:  { width: '80%', height: 1, marginVertical: rh(4) },
   empty: {
     flex: 1,
     justifyContent: 'center',

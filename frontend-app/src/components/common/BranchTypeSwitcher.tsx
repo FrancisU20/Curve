@@ -9,6 +9,7 @@ import { branchService } from '@/services/branch.service';
 import { userPlanService } from '@/services/userPlan.service';
 import { useBranchStore } from '@/stores/branch.store';
 import { withAlpha } from '@/theme/colorMath';
+import { useTheme } from '@/theme/ThemeContext';
 import { borderRadius, colors, rh, rw } from '@/theme';
 import type { User, ClientBranchSummary } from '@/types';
 
@@ -30,6 +31,7 @@ interface Props {
 export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Props) {
   const router = useRouter();
   const { show } = useSnackBar();
+  const theme = useTheme();
   const compact = variant === 'compact';
 
   const { data: branches = [], isLoading } = useQuery({
@@ -112,7 +114,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
       >
         {branches.map((branch: ClientBranchSummary) => {
           const active = branch.id === selectedBranchId;
-          const accent = branch.color ?? colors.brand200;
+          const accent = branch.color ?? theme.brand200;
           const reservable = branch.exerciseTypes.some((t) => t.hasUpcomingClasses);
 
           return (
@@ -122,8 +124,8 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
               onPress={() => handleSelectBranch(branch)}
               style={[
                 compact ? cardStyles.compact : cardStyles.card,
-                { borderColor: active ? accent : colors.beige100 },
-                active && { backgroundColor: withAlpha(accent, '14', colors.beige100) },
+                { borderColor: active ? accent : theme.beige100 },
+                active && { backgroundColor: withAlpha(accent, '14', theme.beige100) },
               ]}
             >
               {active && compact && (
@@ -147,7 +149,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
                   <View
                     style={[
                       cardStyles.statusDot,
-                      { backgroundColor: reservable ? colors.green200 : colors.beige200 },
+                      { backgroundColor: reservable ? colors.green200 : theme.beige200 },
                     ]}
                   />
                   <CustomText size="xs" color="grey100">
@@ -171,7 +173,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
           {selectedBranch.exerciseTypes.map((type) => {
             const active = type.id === selectedExerciseTypeId;
             const covered = !restrictByPlan || coveredTypeIds.has(type.id);
-            const accent = type.color ?? colors.brand200;
+            const accent = type.color ?? theme.brand200;
 
             return (
               <TouchableOpacity
@@ -182,7 +184,7 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
                   compact ? chipStyles.compact : chipStyles.chip,
                   active && covered
                     ? { backgroundColor: accent, borderColor: accent }
-                    : { borderColor: covered ? withAlpha(accent, '55', colors.beige200) : colors.beige200 },
+                    : { borderColor: covered ? withAlpha(accent, '55', theme.beige200) : theme.beige200 },
                   !covered && { opacity: 0.5 },
                 ]}
               >
@@ -213,13 +215,13 @@ export function BranchTypeSwitcher({ user, variant = 'expanded', maxWidth }: Pro
           <View
             style={[
               chipStyles.staticChip,
-              { borderColor: withAlpha(selectedBranch.exerciseTypes[0].color ?? colors.brand200, '55', colors.beige200) },
+              { borderColor: withAlpha(selectedBranch.exerciseTypes[0].color ?? theme.brand200, '55', theme.beige200) },
             ]}
           >
             <View
               style={[
                 chipStyles.dot,
-                { backgroundColor: selectedBranch.exerciseTypes[0].color ?? colors.brand200 },
+                { backgroundColor: selectedBranch.exerciseTypes[0].color ?? theme.brand200 },
               ]}
             />
             <CustomText size="xs" weight="semibold" color="brand400">

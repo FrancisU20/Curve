@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React, { useRef, useState } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -109,6 +110,7 @@ function MembershipMetric({
 export default function MyAccountPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
+  const theme = useTheme();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoVersion,   setPhotoVersion]   = useState(0);
   const { show } = useSnackBar();
@@ -224,13 +226,13 @@ export default function MyAccountPage() {
                   style={styles.avatar}
                 />
               : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
+                <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: theme.brand200 }]}>
                   <CustomText size="2xl" weight="bold" color="white100">
                     {user.name[0]}{user.lastname[0]}
                   </CustomText>
                 </View>
               )}
-            <View style={styles.avatarEditBadge}>
+            <View style={[styles.avatarEditBadge, { backgroundColor: theme.brand200 }]}>
               {uploadingPhoto
                 ? <ActivityIndicator size="small" color={colors.white} />
                 : <Ionicons name="camera" size={rw(14)} color={colors.white} />}
@@ -344,8 +346,8 @@ export default function MyAccountPage() {
             { icon: 'cube-outline',      label: 'Ver planes',             route: '/(client)/plans'      },
             { icon: 'nutrition-outline', label: 'Ficha nutricional',      route: '/(client)/nutritional-info' },
           ].map((item) => (
-            <TouchableOpacity key={item.label} style={styles.actionRow} onPress={() => router.push(item.route as any)}>
-              <Ionicons name={item.icon as any} size={rw(20)} color={colors.brand200} />
+            <TouchableOpacity key={item.label} style={[styles.actionRow, { borderBottomColor: theme.beige100 }]} onPress={() => router.push(item.route as any)}>
+              <Ionicons name={item.icon as any} size={rw(20)} color={theme.brand200} />
               <CustomText size="sm" color="black100" style={{ flex: 1 }}>{item.label}</CustomText>
               <Ionicons name="chevron-forward" size={rw(16)} color={colors.grey100} />
             </TouchableOpacity>
@@ -367,11 +369,10 @@ const styles = StyleSheet.create({
   avatarSection:  { alignItems: 'center', gap: rh(6), paddingTop: rh(8) },
   avatarWrapper:  { position: 'relative' },
   avatar:         { width: rw(90), height: rw(90), borderRadius: rw(45) },
-  avatarFallback: { backgroundColor: colors.brand200, justifyContent: 'center', alignItems: 'center' },
+  avatarFallback: { justifyContent: 'center', alignItems: 'center' },
   avatarEditBadge: {
     position: 'absolute', bottom: 0, right: 0,
     width: rw(28), height: rw(28), borderRadius: rw(14),
-    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 2, borderColor: colors.white,
   },
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
-    padding: rw(14), borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    padding: rw(14), borderBottomWidth: 1,
   },
   logoutBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',

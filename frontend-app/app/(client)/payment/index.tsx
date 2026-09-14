@@ -22,6 +22,7 @@ import type { PaymentMethod } from '@/services/paymentMethod.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { buildWhatsAppUrl } from '@/constants/contact';
 import { colors, borderRadius, rw, rh } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 // ─── Bank data ────────────────────────────────────────────────────────────────
 // Viene de GET /payment-methods (tenant activo) — dejó de ser un literal
@@ -42,6 +43,7 @@ function bankRows(pm: PaymentMethod): { label: string; value: string; copyable?:
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data']> }) {
+  const theme = useTheme();
   const now   = new Date();
   const end   = new Date(now);
   end.setDate(end.getDate() + (plan.classesValidityPeriod ?? 30));
@@ -61,7 +63,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
   return (
     <View style={s.planCard}>
       {/* Price hero */}
-      <View style={s.planHero}>
+      <View style={[s.planHero, { backgroundColor: theme.brand200 }]}>
         <View>
           <CustomText size="xl" weight="bold" color="white100">{plan.name}</CustomText>
           <CustomText size="sm" color="white200">{plan.description}</CustomText>
@@ -145,6 +147,7 @@ function usePlan(planId: string | undefined) {
 
 export default function PaymentPage() {
   const router       = useRouter();
+  const theme        = useTheme();
   const insets       = useSafeAreaInsets();
   const { planId }   = useLocalSearchParams<{ planId: string }>();
   const { user }     = useAuthStore();
@@ -223,7 +226,7 @@ export default function PaymentPage() {
     return (
       <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
         <View style={s.blockWrap}>
-          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={colors.brand200} />
+          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={theme.brand200} />
           <CustomText size="lg" weight="semibold" color="brand400" align="center">
             {hasActivePlan ? 'Ya tienes un plan activo' : 'Ya tienes un plan en proceso'}
           </CustomText>
@@ -233,7 +236,7 @@ export default function PaymentPage() {
               : 'Tu plan está siendo verificado. Una vez activado podrás adquirir uno nuevo.'}
           </CustomText>
           <TouchableOpacity
-            style={s.backBtn}
+            style={[s.backBtn, { backgroundColor: theme.brand200 }]}
             onPress={() => router.replace('/(client)/dashboard')}
             activeOpacity={0.85}
           >
@@ -326,20 +329,20 @@ export default function PaymentPage() {
                     </CustomText>
                   </View>
                   <TouchableOpacity
-                    style={s.changeBtn}
+                    style={[s.changeBtn, { borderColor: theme.beige200 }]}
                     onPress={pickPhoto}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="refresh-outline" size={rw(14)} color={colors.brand200} />
+                    <Ionicons name="refresh-outline" size={rw(14)} color={theme.brand200} />
                     <CustomText size="xs" weight="semibold" color="brand200">Cambiar</CustomText>
                   </TouchableOpacity>
                 </View>
               ) : (
                 /* ── Empty upload zone ── */
-                <TouchableOpacity style={s.uploadBtn} onPress={pickPhoto} activeOpacity={0.8}>
+                <TouchableOpacity style={[s.uploadBtn, { borderColor: theme.beige100 }]} onPress={pickPhoto} activeOpacity={0.8}>
                   <View style={s.uploadPlaceholder}>
-                    <View style={s.uploadIconBg}>
-                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={colors.brand200} />
+                    <View style={[s.uploadIconBg, { backgroundColor: theme.beige100 }]}>
+                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={theme.brand200} />
                     </View>
                     <CustomText size="sm" weight="medium" color="black100">
                       Subir comprobante
@@ -357,7 +360,7 @@ export default function PaymentPage() {
               label="Enviar comprobante"
               onPress={handleSubmit}
               loading={uploading || createPlanMutation.isPending}
-              style={{ backgroundColor: colors.brand200 }}
+              style={{ backgroundColor: theme.brand200 }}
             />
 
             {/* Pre-submission info */}
@@ -393,7 +396,6 @@ const s = StyleSheet.create({
     shadowRadius: 6,
   },
   planHero: {
-    backgroundColor: colors.brand200,
     padding: rw(18),
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -427,7 +429,7 @@ const s = StyleSheet.create({
   // Upload — empty state
   uploadSection: { gap: rh(8) },
   uploadBtn: {
-    borderWidth: 2, borderColor: colors.beige100, borderStyle: 'dashed',
+    borderWidth: 2, borderStyle: 'dashed',
     borderRadius: borderRadius.lg, overflow: 'hidden',
   },
   uploadPlaceholder: {
@@ -437,7 +439,6 @@ const s = StyleSheet.create({
   },
   uploadIconBg: {
     width: rw(56), height: rw(56), borderRadius: rw(28),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
   },
 
@@ -463,7 +464,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: rw(4),
     paddingVertical: rh(6), paddingHorizontal: rw(10),
     borderRadius: borderRadius.md,
-    borderWidth: 1, borderColor: colors.beige200,
+    borderWidth: 1,
   },
 
   // Post-submission
@@ -502,7 +503,6 @@ const s = StyleSheet.create({
     padding: rw(32), gap: rh(16),
   },
   backBtn: {
-    backgroundColor: colors.brand200,
     paddingVertical: rh(12), paddingHorizontal: rw(32),
     borderRadius: borderRadius.lg,
     marginTop: rh(8),

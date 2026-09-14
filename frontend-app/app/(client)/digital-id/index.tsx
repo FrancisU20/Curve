@@ -15,10 +15,12 @@ import { tenantService } from '@/services/tenant.service';
 import { FRONTEND_URL } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { colors, spacing, borderRadius, rw, rh } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 export default function DigitalIdPage() {
   const { user } = useAuthStore();
   const { show } = useSnackBar();
+  const theme = useTheme();
 
   const { data: tenant } = useQuery({
     queryKey: ['currentTenant'],
@@ -68,7 +70,7 @@ export default function DigitalIdPage() {
         ) : (
           <View style={styles.idCard}>
             {/* ── Header ── */}
-            <View style={styles.cardHeader}>
+            <View style={[styles.cardHeader, { backgroundColor: theme.beige200 }]}>
               <CustomText size="lg" weight="bold" color="white100" align="center">
                 {tenantName.toUpperCase()}
               </CustomText>
@@ -79,7 +81,7 @@ export default function DigitalIdPage() {
               {user.photo ? (
                 <S3Image uri={user.photo} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.brand300 }]}>
                   <CustomText size="3xl" weight="bold" color="white100">
                     {user.name.charAt(0)}{user.lastname.charAt(0)}
                   </CustomText>
@@ -94,7 +96,7 @@ export default function DigitalIdPage() {
               </CustomText>
               <CustomText size="sm" color="grey100" align="center">{user.email}</CustomText>
 
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: theme.beige100 }]} />
 
               <View style={styles.infoGrid}>
                 {[
@@ -126,12 +128,12 @@ export default function DigitalIdPage() {
             </View>
 
             {/* ── QR Footer ── */}
-            <View style={styles.qrFooter}>
+            <View style={[styles.qrFooter, { backgroundColor: theme.brand400 }]}>
               <View style={styles.qrBox}>
                 <QRCode
                   value={verifyUrl}
                   size={rw(96)}
-                  color={colors.brand400}
+                  color={theme.brand400}
                   backgroundColor={colors.white}
                 />
               </View>
@@ -151,7 +153,7 @@ export default function DigitalIdPage() {
           label="Compartir identificación"
           onPress={handleShare}
           variant="outline"
-          icon={<Ionicons name="share-outline" size={18} color={colors.beige200} />}
+          icon={<Ionicons name="share-outline" size={18} color={theme.beige200} />}
         />
       </ScrollView>
     </View>
@@ -173,7 +175,6 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
   },
   cardHeader: {
-    backgroundColor: colors.beige200,
     padding: spacing.lg,
     paddingBottom: 40,
   },
@@ -190,12 +191,11 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
   },
   avatarPlaceholder: {
-    backgroundColor: colors.brand300,
     justifyContent: 'center',
     alignItems: 'center',
   },
   infoSection:  { padding: spacing.lg, gap: spacing.md },
-  divider:      { height: 1, backgroundColor: colors.beige100 },
+  divider:      { height: 1 },
   infoGrid:     { gap: spacing.md },
   infoCell:     { gap: 2 },
   statusBadge: {
@@ -214,7 +214,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rw(14),
-    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20),
     paddingVertical: rh(16),
   },
