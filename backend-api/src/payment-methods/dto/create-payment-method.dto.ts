@@ -1,26 +1,18 @@
 import {
   IsNotEmpty,
   IsString,
-  IsIn,
   IsEnum,
   IsOptional,
   IsUUID,
+  ValidateNested,
 } from 'class-validator';
-import { PaymentMethodStatus } from 'src/common/constants/status.enum';
+import { Type } from 'class-transformer';
+import {
+  PaymentMethodStatus,
+  PaymentMethodType,
+} from 'src/common/constants/status.enum';
 
-export class CreatePaymentMethodDto {
-  @IsNotEmpty()
-  @IsUUID()
-  tenantId: string;
-
-  @IsNotEmpty()
-  @IsString()
-  @IsIn(['Transferencia', 'Tarjeta de Crédito', 'Efectivo'], {
-    message:
-      'El tipo de pago debe ser: Transferencia, Tarjeta de Crédito o Efectivo.',
-  })
-  paymentType: 'Transferencia' | 'Tarjeta de Crédito' | 'Efectivo'; // Tipo de pago
-
+export class BankDetailsDto {
   @IsOptional()
   @IsString()
   bankName?: string;
@@ -40,6 +32,23 @@ export class CreatePaymentMethodDto {
   @IsOptional()
   @IsString()
   instructions?: string;
+}
+
+export class CreatePaymentMethodDto {
+  @IsNotEmpty()
+  @IsUUID()
+  tenantId: string;
+
+  @IsNotEmpty()
+  @IsEnum(PaymentMethodType, {
+    message: 'El tipo de pago debe ser: TRANSFER, CARD o CASH.',
+  })
+  typeCode: PaymentMethodType;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BankDetailsDto)
+  bankDetails?: BankDetailsDto;
 
   @IsNotEmpty()
   @IsEnum(PaymentMethodStatus, {

@@ -1,14 +1,18 @@
 import { api } from './api';
 import { TENANT_ID } from '@/config/tenant';
 
-export interface PaymentMethod {
-  id: string;
-  paymentType: 'Transferencia' | 'Tarjeta de Crédito' | 'Efectivo';
+export interface PaymentMethodBankDetails {
   bankName: string | null;
   accountNumber: string | null;
   accountHolder: string | null;
   taxId: string | null;
   instructions: string | null;
+}
+
+export interface PaymentMethod {
+  id: string;
+  typeCode: 'TRANSFER' | 'CARD' | 'CASH';
+  bankDetails: PaymentMethodBankDetails | null;
   status: 'A' | 'I';
 }
 

@@ -24,14 +24,14 @@ export class PaymentMethodTypeOrmRepository
   findAll(tenantId?: string): Promise<PaymentMethod[]> {
     return this.repository.find({
       where: tenantId ? { tenant: { id: tenantId } } : {},
-      relations: ['tenant'],
+      relations: ['tenant', 'bankDetails'],
     });
   }
 
   findById(id: string): Promise<PaymentMethod | null> {
     return this.repository.findOne({
       where: { id },
-      relations: ['tenant'],
+      relations: ['tenant', 'bankDetails'],
     });
   }
 

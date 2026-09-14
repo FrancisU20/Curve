@@ -29,11 +29,13 @@ import { colors, borderRadius, rw, rh } from '@/theme';
 
 function bankRows(pm: PaymentMethod): { label: string; value: string; copyable?: boolean }[] {
   const rows: { label: string; value: string; copyable?: boolean }[] = [];
-  if (pm.bankName)      rows.push({ label: 'Banco',        value: pm.bankName });
-  if (pm.accountNumber) rows.push({ label: 'Cuenta',       value: pm.accountNumber, copyable: true });
-  if (pm.accountHolder) rows.push({ label: 'Razón social', value: pm.accountHolder });
-  if (pm.taxId)         rows.push({ label: 'RUC',          value: pm.taxId, copyable: true });
-  if (pm.instructions)  rows.push({ label: 'Instrucciones', value: pm.instructions });
+  const d = pm.bankDetails;
+  if (!d) return rows;
+  if (d.bankName)      rows.push({ label: 'Banco',        value: d.bankName });
+  if (d.accountNumber) rows.push({ label: 'Cuenta',       value: d.accountNumber, copyable: true });
+  if (d.accountHolder) rows.push({ label: 'Razón social', value: d.accountHolder });
+  if (d.taxId)         rows.push({ label: 'RUC',          value: d.taxId, copyable: true });
+  if (d.instructions)  rows.push({ label: 'Instrucciones', value: d.instructions });
   return rows;
 }
 
@@ -168,7 +170,7 @@ export default function PaymentPage() {
     queryFn: paymentMethodService.getAll,
     staleTime: 60000,
   });
-  const bankMethod = paymentMethods.find((m) => m.paymentType === 'Transferencia' && m.status === 'A');
+  const bankMethod = paymentMethods.find((m) => m.typeCode === 'TRANSFER' && m.status === 'A');
 
   const isLoading = planLoading || plansLoading || paymentMethodsLoading;
 

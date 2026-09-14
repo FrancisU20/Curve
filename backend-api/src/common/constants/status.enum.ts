@@ -20,6 +20,12 @@ export enum PaymentMethodStatus {
   INACTIVE = 'I',
 }
 
+export enum PaymentMethodType {
+  TRANSFER = 'TRANSFER',
+  CARD = 'CARD',
+  CASH = 'CASH',
+}
+
 export enum PlanStatus {
   ACTIVE = 'A',
   INACTIVE = 'I',
