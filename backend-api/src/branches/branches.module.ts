@@ -16,6 +16,7 @@ import {
   AddBranchExerciseTypeUseCase,
   RemoveBranchExerciseTypeUseCase,
   FindBranchExerciseTypesUseCase,
+  FindClientBranchesUseCase,
 } from './application/use-cases';
 
 @Module({
@@ -31,6 +32,7 @@ import {
     AddBranchExerciseTypeUseCase,
     RemoveBranchExerciseTypeUseCase,
     FindBranchExerciseTypesUseCase,
+    FindClientBranchesUseCase,
     TenantContextService,
     {
       provide: BRANCH_REPOSITORY,

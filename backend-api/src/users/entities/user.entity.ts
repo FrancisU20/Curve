@@ -61,6 +61,13 @@ export class User {
   })
   status: UserStatus;
 
+  // Sucursal que la clienta eligió como activa en el switcher de la app.
+  // Columna suelta (no relation TypeORM) para no arrastrar BranchesModule
+  // dentro de UsersModule; la integridad referencial la da la FK real en la
+  // migración (ON DELETE SET NULL).
+  @Column({ name: 'active_branch_id', type: 'uuid', nullable: true })
+  activeBranchId: string | null;
+
   @CreateDateColumn({ name: 'created_at' }) // Marca la fecha de creación
   createdAt: Date;
 

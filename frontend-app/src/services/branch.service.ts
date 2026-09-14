@@ -1,6 +1,6 @@
 import { api } from './api';
 import { TENANT_ID } from '@/config/tenant';
-import type { Branch, BranchExerciseType } from '@/types';
+import type { Branch, BranchExerciseType, ClientBranchSummary } from '@/types';
 
 export interface BranchUpsertRequest {
   name: string;
@@ -38,5 +38,12 @@ export const branchService = {
 
   disableExerciseType: async (branchId: string, exerciseTypeId: string): Promise<void> => {
     await api.delete(`/branches/${branchId}/exercise-types/${exerciseTypeId}`);
+  },
+
+  // GET /branches/for-client — lectura abierta para cualquier clienta
+  // autenticada (ver branches.controller.ts), no /branches a secas (admin).
+  getClientSummary: async (): Promise<ClientBranchSummary[]> => {
+    const res = await api.get('/branches/for-client', { params: { tenantId: TENANT_ID } });
+    return res.data.data ?? res.data;
   },
 };

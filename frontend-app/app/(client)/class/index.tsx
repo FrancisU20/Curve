@@ -21,11 +21,13 @@ import { CustomAppBar } from '@/components/common/CustomAppBar';
 import { AppLoading } from '@/components/common/AppLoading';
 import { ClassSlotsSkeleton, WeekStripSkeleton, DaySummarySkeleton } from '@/components/common/Skeleton';
 import { useSnackBar } from '@/components/common/CustomSnackBar';
+import { BranchTypeSwitcher } from '@/components/common/BranchTypeSwitcher';
 import { classService } from '@/services/class.service';
 import { userClassService } from '@/services/userClass.service';
 import { userPlanService } from '@/services/userPlan.service';
 import { guardClassAccess } from '@/services/middleware';
 import { useAuthStore } from '@/stores/auth.store';
+import { useBranchStore } from '@/stores/branch.store';
 import { borderRadius, colors, rh, rs, rw, useResponsive } from '@/theme';
 import type { ClassModel } from '@/types';
 
@@ -566,9 +568,19 @@ export default function ClassPage() {
   const coveredTypeIds = new Set(
     activePlan?.consumption.filter((c) => c.exerciseType !== null).map((c) => c.exerciseType!.id) ?? [],
   );
-  const bookableClasses = !activePlan || hasSharedPool
+  const byPlan = !activePlan || hasSharedPool
     ? classes
     : classes.filter((c) => coveredTypeIds.has(c.schedule.exerciseType.id));
+
+  // Sucursal/tipo elegidos en el switcher — mientras el switcher no haya
+  // inicializado (branches aún cargando) no se filtra por sucursal, para
+  // no parpadear una lista vacía antes de tiempo.
+  const { selectedBranchId, selectedExerciseTypeId } = useBranchStore();
+  const bookableClasses = byPlan.filter((c) => {
+    if (selectedBranchId && c.schedule.branch.id !== selectedBranchId) return false;
+    if (selectedExerciseTypeId && c.schedule.exerciseType.id !== selectedExerciseTypeId) return false;
+    return true;
+  });
 
   const bookMutation = useMutation({
     mutationFn: (classId: string) =>
@@ -653,6 +665,8 @@ export default function ClassPage() {
           </TouchableOpacity>
         }
       />
+
+      {!!user && <BranchTypeSwitcher user={user} variant="compact" />}
 
       {/* Full calendar or week strip */}
       {isLoading ? (

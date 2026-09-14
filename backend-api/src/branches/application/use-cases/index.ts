@@ -6,3 +6,7 @@ export { RemoveBranchUseCase } from './remove-branch.use-case';
 export { AddBranchExerciseTypeUseCase } from './add-branch-exercise-type.use-case';
 export { RemoveBranchExerciseTypeUseCase } from './remove-branch-exercise-type.use-case';
 export { FindBranchExerciseTypesUseCase } from './find-branch-exercise-types.use-case';
+export {
+  FindClientBranchesUseCase,
+  ClientBranchSummary,
+} from './find-client-branches.use-case';

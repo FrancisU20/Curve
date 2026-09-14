@@ -35,6 +35,19 @@ export class BranchesController {
     return this.branchesService.findAll(tenantId);
   }
 
+  // Lectura abierta para cualquier clienta autenticada: necesita ver
+  // sucursales/tipos activos para elegir dónde reservar, no es un dato
+  // administrativo. @Roles() sin argumentos sobreescribe el @Roles('admin')
+  // de la clase (RolesGuard trata un array vacío como "sin rol requerido").
+  // Debe declararse ANTES de @Get(':id') — Express matchea rutas en el
+  // orden en que se registran, y ':id' capturaría "for-client" si fuera
+  // primero.
+  @Get('for-client')
+  @Roles()
+  findForClient(@Query('tenantId') tenantId: string) {
+    return this.branchesService.findForClient(tenantId);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.branchesService.findOne(id);

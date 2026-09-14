@@ -62,6 +62,7 @@ export interface User {
   photo: string | null;
   roles: UserRole[];
   status: UserStatus;
+  activeBranchId: string | null;
 }
 
 export interface LoginRequest {
@@ -128,6 +129,7 @@ export interface UserUpdateRequest {
   birthdate?: string;
   gender?: string;
   photo?: string;
+  activeBranchId?: string;
 }
 
 export interface UserPasswordUpdate {
@@ -212,6 +214,25 @@ export interface Schedule {
   dayCategory: string;
   startHour: string;
   endHour: string;
+}
+
+// ─── Client branch/type switcher ───────────────────────────────────────────────
+
+// hasUpcomingClasses: si false, la sucursal/tipo está activo pero sin Class
+// con fecha cargada todavía (la carga es manual) — se muestra "Próximamente".
+export interface ClientBranchExerciseType {
+  id: string;
+  code: string;
+  name: string;
+  color: string | null;
+  hasUpcomingClasses: boolean;
+}
+
+export interface ClientBranchSummary {
+  id: string;
+  name: string;
+  color: string | null;
+  exerciseTypes: ClientBranchExerciseType[];
 }
 
 // ─── Class ───────────────────────────────────────────────────────────────────

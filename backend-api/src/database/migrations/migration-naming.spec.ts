@@ -21,6 +21,7 @@ import { SplitClassAttendanceFromUsersClasses1789348676185 } from './17893486761
 import { ConvertNutritionalDataToJsonb1789349063757 } from './1789349063757-ConvertNutritionalDataToJsonb';
 import { AddSecondaryForeignKeyIndexes1789350915661 } from './1789350915661-AddSecondaryForeignKeyIndexes';
 import { AddSharedPoolPlanSupport1789360000000 } from './1789360000000-AddSharedPoolPlanSupport';
+import { AddActiveBranchToUsers1789370000000 } from './1789370000000-AddActiveBranchToUsers';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -49,6 +50,7 @@ describe('database migrations', () => {
       new ConvertNutritionalDataToJsonb1789349063757(),
       new AddSecondaryForeignKeyIndexes1789350915661(),
       new AddSharedPoolPlanSupport1789360000000(),
+      new AddActiveBranchToUsers1789370000000(),
     ];
 
     for (const migration of migrations) {

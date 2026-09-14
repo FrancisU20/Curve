@@ -13,6 +13,8 @@ import {
   AddBranchExerciseTypeUseCase,
   RemoveBranchExerciseTypeUseCase,
   FindBranchExerciseTypesUseCase,
+  FindClientBranchesUseCase,
+  ClientBranchSummary,
 } from './application/use-cases';
 
 @Injectable()
@@ -26,6 +28,7 @@ export class BranchesService {
     private readonly addBranchExerciseTypeUseCase: AddBranchExerciseTypeUseCase,
     private readonly removeBranchExerciseTypeUseCase: RemoveBranchExerciseTypeUseCase,
     private readonly findBranchExerciseTypesUseCase: FindBranchExerciseTypesUseCase,
+    private readonly findClientBranchesUseCase: FindClientBranchesUseCase,
   ) {}
 
   create(dto: CreateBranchDto): Promise<StandardResponse<Branch>> {
@@ -52,6 +55,12 @@ export class BranchesService {
     branchId: string,
   ): Promise<StandardResponse<BranchExerciseType[]>> {
     return this.findBranchExerciseTypesUseCase.execute(branchId);
+  }
+
+  findForClient(
+    tenantId: string,
+  ): Promise<StandardResponse<ClientBranchSummary[]>> {
+    return this.findClientBranchesUseCase.execute(tenantId);
   }
 
   addExerciseType(

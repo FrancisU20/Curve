@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { Branch } from '../../entities/branch.entity';
 import { BranchExerciseType } from '../../entities/branch-exercise-type.entity';
-import { BranchRepositoryPort } from '../../domain/ports/branch.repository.port';
+import {
+  BranchExerciseTypeAvailability,
+  BranchRepositoryPort,
+} from '../../domain/ports/branch.repository.port';
 import { cascadeSoftDeleteBranch } from 'src/common/persistence/tenancy-cascade-soft-delete.util';
 
 @Injectable()
@@ -60,6 +63,32 @@ export class BranchTypeOrmRepository implements BranchRepositoryPort {
       where: { branch: { id: branchId }, isActive: true },
       relations: ['exerciseType'],
     });
+  }
+
+  findActiveExerciseTypesForBranches(
+    branchIds: string[],
+  ): Promise<BranchExerciseType[]> {
+    if (!branchIds.length) return Promise.resolve([]);
+    return this.branchExerciseTypeRepository.find({
+      where: { branch: { id: In(branchIds) }, isActive: true },
+      relations: ['branch', 'exerciseType'],
+    });
+  }
+
+  async findUpcomingAvailability(
+    branchIds: string[],
+  ): Promise<BranchExerciseTypeAvailability[]> {
+    if (!branchIds.length) return [];
+    const rows = await this.dataSource.query(
+      `SELECT DISTINCT s.branch_id AS "branchId", s.exercise_type_id AS "exerciseTypeId"
+       FROM classes cl
+       JOIN schedules s ON s.id = cl.schedule_id
+       WHERE cl.deleted_at IS NULL AND s.deleted_at IS NULL
+         AND cl.class_date >= CURRENT_DATE AND cl.available_classes > 0
+         AND s.branch_id = ANY($1)`,
+      [branchIds],
+    );
+    return rows;
   }
 
   findCapability(

@@ -125,6 +125,37 @@ const modal = StyleSheet.create({
   btnLoading: { opacity: 0.6 },
 });
 
+// ─── FilterChip ───────────────────────────────────────────────────────────────
+
+function FilterChip({
+  label, color, active, onPress,
+}: { label: string; color?: string | null; active: boolean; onPress: () => void }) {
+  const accent = color ?? colors.brown200;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.85}
+      style={[
+        chip.base,
+        active ? { backgroundColor: accent, borderColor: accent } : { borderColor: accent + '40' },
+      ]}
+    >
+      <CustomText size="xs" weight={active ? 'bold' : 'medium'} color={active ? 'white100' : 'brown400'}>
+        {label}
+      </CustomText>
+    </TouchableOpacity>
+  );
+}
+
+const chip = StyleSheet.create({
+  base: {
+    borderWidth: 1.5,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: rw(12),
+    paddingVertical: rh(6),
+  },
+});
+
 // ─── ClassItem ────────────────────────────────────────────────────────────────
 
 function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void }) {
@@ -176,6 +207,19 @@ function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void 
         </CustomText>
       </View>
 
+      {/* Sucursal + tipo — relevante ahora que una clienta puede tener
+          reservas en más de una sucursal */}
+      <View style={styles.placeRow}>
+        <View style={styles.placeBadge}>
+          <Ionicons name="location-outline" size={rw(11)} color={colors.grey100} />
+          <CustomText size="xs" color="grey100">{item.classModel.schedule.branch.name}</CustomText>
+        </View>
+        <View style={styles.placeBadge}>
+          <View style={[styles.statusDot, { backgroundColor: item.classModel.schedule.exerciseType.color ?? colors.brown200, width: rw(6), height: rw(6) }]} />
+          <CustomText size="xs" color="grey100">{item.classModel.schedule.exerciseType.name}</CustomText>
+        </View>
+      </View>
+
       {/* Cancel */}
       {item.status === 'A' && onCancel && (
         <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} activeOpacity={0.8}>
@@ -195,6 +239,8 @@ export default function UserClassPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [cancelTarget, setCancelTarget] = useState<UserClass | null>(null);
+  const [filterBranchId, setFilterBranchId] = useState<string | null>(null);
+  const [filterTypeId, setFilterTypeId] = useState<string | null>(null);
 
   const { data: classes, isLoading, refetch } = useQuery({
     queryKey: ['userClasses', user?.id],
@@ -231,7 +277,25 @@ export default function UserClassPage() {
   };
   const upcoming = valid.filter((c) => c.status === 'A' && classStart(c) >= now);
   const history  = valid.filter((c) => c.status !== 'A' || classStart(c) < now);
-  const displayed = tab === 'upcoming' ? upcoming : history;
+  const byTab = tab === 'upcoming' ? upcoming : history;
+
+  // Filtros de sucursal/tipo — con "Todas" por defecto (una clienta puede
+  // tener reservas en más de una sucursal y no debe perder ninguna de
+  // vista). Las opciones salen de sus propias reservas, no del catálogo, así
+  // no aparecen filtros vacíos para sucursales/tipos donde nunca reservó.
+  const uniqueBy = <T extends { id: string }>(items: T[]): T[] => {
+    const map = new Map<string, T>();
+    items.forEach((item) => map.set(item.id, item));
+    return Array.from(map.values());
+  };
+  const branchOptions = uniqueBy(valid.map((c) => c.classModel.schedule.branch));
+  const typeOptions   = uniqueBy(valid.map((c) => c.classModel.schedule.exerciseType));
+
+  const displayed = byTab.filter((c) => {
+    if (filterBranchId && c.classModel.schedule.branch.id !== filterBranchId) return false;
+    if (filterTypeId && c.classModel.schedule.exerciseType.id !== filterTypeId) return false;
+    return true;
+  });
 
   const cancelDateLabel = cancelTarget?.classModel
     ? new Date(cancelTarget.classModel.classDate.split('T')[0] + 'T00:00:00').toLocaleDateString('es-EC', {
@@ -270,6 +334,40 @@ export default function UserClassPage() {
         ))}
       </View>
 
+      {/* Filtros de sucursal / tipo — solo si hay más de una opción real */}
+      {(branchOptions.length > 1 || typeOptions.length > 1) && (
+        <View style={styles.filters}>
+          {branchOptions.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              <FilterChip label="Todas" active={!filterBranchId} onPress={() => setFilterBranchId(null)} />
+              {branchOptions.map((b) => (
+                <FilterChip
+                  key={b.id}
+                  label={b.name}
+                  color={b.color}
+                  active={filterBranchId === b.id}
+                  onPress={() => setFilterBranchId(b.id)}
+                />
+              ))}
+            </ScrollView>
+          )}
+          {typeOptions.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              <FilterChip label="Todos los tipos" active={!filterTypeId} onPress={() => setFilterTypeId(null)} />
+              {typeOptions.map((t) => (
+                <FilterChip
+                  key={t.id}
+                  label={t.name}
+                  color={t.color}
+                  active={filterTypeId === t.id}
+                  onPress={() => setFilterTypeId(t.id)}
+                />
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
+
       {isLoading ? (
         <UserClassListSkeleton />
       ) : displayed.length === 0 ? (
@@ -295,6 +393,8 @@ const styles = StyleSheet.create({
   tabs:      { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.beige100 },
   tabBtn:    { flex: 1, paddingVertical: rh(14), alignItems: 'center' },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.brown200 },
+  filters:   { gap: rh(8), paddingHorizontal: rw(16), paddingTop: rh(12) },
+  filterRow: { gap: rw(8), paddingRight: rw(16) },
   list:      { padding: rw(16), gap: rh(12), paddingBottom: rh(24) },
 
   card: {
@@ -327,6 +427,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.beige100 },
 
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: rw(6) },
+  placeRow: { flexDirection: 'row', gap: rw(12) },
+  placeBadge: { flexDirection: 'row', alignItems: 'center', gap: rw(5) },
 
   cancelBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(5),

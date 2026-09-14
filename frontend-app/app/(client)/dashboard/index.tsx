@@ -12,6 +12,7 @@ import { CustomText } from '@/components/common/CustomText';
 import { AppLoading } from '@/components/common/AppLoading';
 import { PlanStatusSkeleton } from '@/components/common/Skeleton';
 import { PlanTypeSwiper } from '@/components/common/PlanTypeSwiper';
+import { BranchTypeSwitcher } from '@/components/common/BranchTypeSwitcher';
 import { useAuthStore } from '@/stores/auth.store';
 import { performLogout } from '@/utils/logout';
 import { userPlanService } from '@/services/userPlan.service';
@@ -532,6 +533,13 @@ export default function DashboardPage() {
           </CustomText>
         </View>
 
+        {/* Sucursal / tipo de ejercicio */}
+        {!!user && (
+          <View style={styles.branchSection}>
+            <BranchTypeSwitcher user={user} variant="expanded" />
+          </View>
+        )}
+
         {/* Carousel */}
         <View style={styles.carouselSection}>
           <MenuCarousel />
@@ -571,6 +579,7 @@ const styles = StyleSheet.create({
     gap: rh(2),
   },
   greetingRow:    { flexDirection: 'row', alignItems: 'center' },
+  branchSection:   { paddingTop: rh(10) },
   carouselSection: { paddingTop: rh(12), paddingBottom: rh(4) },
   errorRow: {
     alignItems: 'center', paddingVertical: rh(20), gap: rh(10),
