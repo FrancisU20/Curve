@@ -115,9 +115,9 @@ export function ImageCropModal({
     ensureReactCropCss();
   }, [visible, imageUri, aspect]);
 
-  const onImageLoad = useCallback(
-    (e: React.SyntheticEvent<HTMLImageElement>) => {
-      const { width, height } = e.currentTarget;
+  const initCropFromImage = useCallback(
+    (img: HTMLImageElement) => {
+      const { width, height } = img;
       const initialCrop: Crop = aspectRatio !== undefined
         ? centerCrop(
             makeAspectCrop({ unit: '%', width: 90 }, aspectRatio, width, height),
@@ -131,6 +131,27 @@ export function ImageCropModal({
     [aspectRatio],
   );
 
+  const onImageLoad = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => initCropFromImage(e.currentTarget),
+    [initCropFromImage],
+  );
+
+  // Si la imagen (típicamente un URI blob: local) ya terminó de decodificar
+  // antes de que React alcanzara a conectar onLoad, ese evento ya disparó y
+  // se perdió — nunca vuelve a disparar. Sin este chequeo, completedCrop se
+  // queda vacío para siempre y "Listo" queda deshabilitado en silencio,
+  // sin ningún indicio de por qué (así se reprodujo: solo arrastrar el
+  // dedo, que sí dispara onComplete, lo desbloqueaba).
+  const setImgRef = useCallback(
+    (el: HTMLImageElement | null) => {
+      imgRef.current = el;
+      if (el && el.complete && el.naturalWidth > 0) {
+        initCropFromImage(el);
+      }
+    },
+    [initCropFromImage],
+  );
+
   const onImageError = useCallback(
     () => {
       const error = new Error('No pudimos cargar esta imagen. Intenta con una foto en formato JPG o PNG.');
@@ -142,17 +163,24 @@ export function ImageCropModal({
 
   const handleConfirm = async () => {
     const img = imgRef.current;
-    if (!img || !completedCrop?.width || !completedCrop?.height) return;
+    if (!img) return;
+    // Respaldo: si por lo que sea completedCrop nunca se llegó a fijar
+    // (no debería, ver setImgRef, pero un botón "Listo" que no hace nada
+    // sin explicación es peor que recortar de más) usa la imagen completa
+    // tal cual en vez de dejar el tap sin efecto.
+    const cropToUse = completedCrop?.width && completedCrop?.height
+      ? completedCrop
+      : { x: 0, y: 0, width: img.width, height: img.height };
     setConfirming(true);
     try {
       const scaleX = img.naturalWidth  / img.width;
       const scaleY = img.naturalHeight / img.height;
       const blobUri = await cropToBlob(imageUri, {
         unit:   'px',
-        x:      Math.round(completedCrop.x      * scaleX),
-        y:      Math.round(completedCrop.y      * scaleY),
-        width:  Math.round(completedCrop.width  * scaleX),
-        height: Math.round(completedCrop.height * scaleY),
+        x:      Math.round(cropToUse.x      * scaleX),
+        y:      Math.round(cropToUse.y      * scaleY),
+        width:  Math.round(cropToUse.width  * scaleX),
+        height: Math.round(cropToUse.height * scaleY),
       });
       onCrop(blobUri);
     } catch {
@@ -183,7 +211,7 @@ export function ImageCropModal({
           <TouchableOpacity
             onPress={handleConfirm}
             style={s.hBtn}
-            disabled={confirming || !completedCrop?.width}
+            disabled={confirming}
           >
             {confirming
               ? <ActivityIndicator color={colors.white100} size="small" />
@@ -206,7 +234,7 @@ export function ImageCropModal({
             minHeight={40}
           >
             {React.createElement('img', {
-              ref:    imgRef,
+              ref:    setImgRef,
               src:    imageUri,
               onLoad: onImageLoad,
               onError: onImageError,
