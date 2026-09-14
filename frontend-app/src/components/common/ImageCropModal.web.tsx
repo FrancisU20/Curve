@@ -39,6 +39,24 @@ function ensureReactCropCss() {
  */
 async function cropToBlob(src: string, crop: PixelCrop): Promise<string> {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    // canvas.toBlob() puede no invocar nunca su callback en algunos
+    // WebViews embebidos de terceros (ej. el navegador interno de WhatsApp
+    // Business) — sin este timeout, esa clienta se queda con el spinner de
+    // "Listo" girando para siempre, sin ningún error que le permita
+    // reintentar con otra foto.
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('crop timeout'));
+    }, 15000);
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+
     const img = new window.Image();
     img.onload = () => {
       const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(crop.width, crop.height));
@@ -49,15 +67,15 @@ async function cropToBlob(src: string, crop: PixelCrop): Promise<string> {
       canvas.width  = outWidth;
       canvas.height = outHeight;
       const ctx = canvas.getContext('2d');
-      if (!ctx) { reject(new Error('no 2d context')); return; }
+      if (!ctx) { finish(() => reject(new Error('no 2d context'))); return; }
       ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, outWidth, outHeight);
       canvas.toBlob(
-        (blob) => blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('canvas empty')),
+        (blob) => finish(() => blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('canvas empty'))),
         'image/jpeg',
         IMAGE_JPEG_QUALITY,
       );
     };
-    img.onerror = () => reject(new Error('image load failed'));
+    img.onerror = () => finish(() => reject(new Error('image load failed')));
     img.src = src;
   });
 }
