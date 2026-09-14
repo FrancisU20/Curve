@@ -7,6 +7,7 @@ import {
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { TenantContextService } from 'src/auth/tenant-context.service';
+import { resolveLegacyRole } from 'src/auth/legacy-role-compat.util';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
@@ -59,6 +60,12 @@ export class LoginUserUseCase {
       const resolved = tenantId
         ? await this.tenantContext.resolve(email, tenantId)
         : null;
+      // COMPAT TEMPORAL — ver legacy-role-compat.util.ts para cuándo borrar.
+      const role = await resolveLegacyRole(
+        this.tenantContext,
+        email,
+        resolved?.roles,
+      );
 
       return new StandardResponse(
         true,
@@ -66,6 +73,7 @@ export class LoginUserUseCase {
         {
           ...user,
           roles: resolved?.roles ?? [],
+          role,
           accessToken: result.accessToken,
           refreshToken: result.refreshToken,
         },
