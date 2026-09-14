@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Brackets, DataSource, ILike, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
+import { UserOtpChallenge } from '../../entities/user-otp-challenge.entity';
 import {
   PaginatedUsers,
   UserRepositoryPort,
@@ -14,6 +15,8 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(UserOtpChallenge)
+    private readonly otpChallengeRepository: Repository<UserOtpChallenge>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
   ) {}
@@ -151,5 +154,36 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
 
   async deleteById(id: string): Promise<void> {
     await this.userRepository.softDelete({ id });
+  }
+
+  // Upsert manual por SQL (no Repository.upsert): user_id es único, y así
+  // se evita depender de cómo TypeORM resuelve conflictPaths sobre una
+  // relación en vez de una columna simple.
+  async setOtpChallenge(
+    userId: string,
+    hashedCode: string,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.dataSource.query(
+      `INSERT INTO user_otp_challenges (user_id, code, expires_at)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET code = $2, expires_at = $3`,
+      [userId, hashedCode, expiresAt],
+    );
+  }
+
+  async findOtpChallenge(
+    userId: string,
+  ): Promise<{ code: string; expiresAt: Date } | null> {
+    const challenge = await this.otpChallengeRepository.findOne({
+      where: { user: { id: userId } },
+    });
+    return challenge
+      ? { code: challenge.code, expiresAt: challenge.expiresAt }
+      : null;
+  }
+
+  async clearOtpChallenge(userId: string): Promise<void> {
+    await this.otpChallengeRepository.delete({ user: { id: userId } as User });
   }
 }

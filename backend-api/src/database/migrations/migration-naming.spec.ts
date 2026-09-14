@@ -15,6 +15,7 @@ import { AddSoftDeleteToPaymentsFilesAndNutrition1789284561104 } from './1789284
 import { RenameFileAssetToFileAssets1789284661451 } from './1789284661451-RenameFileAssetToFileAssets';
 import { AddCurrencyToPlans1789284753623 } from './1789284753623-AddCurrencyToPlans';
 import { ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852 } from './1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps';
+import { SplitOtpChallengeFromUsers1789347771884 } from './1789347771884-SplitOtpChallengeFromUsers';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -37,6 +38,7 @@ describe('database migrations', () => {
       new RenameFileAssetToFileAssets1789284661451(),
       new AddCurrencyToPlans1789284753623(),
       new ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852(),
+      new SplitOtpChallengeFromUsers1789347771884(),
     ];
 
     for (const migration of migrations) {

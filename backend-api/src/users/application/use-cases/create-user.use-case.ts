@@ -73,9 +73,8 @@ export class CreateUserUseCase {
         existingUser.birthdate = createUserDto.birthdate;
         existingUser.gender = createUserDto.gender;
         existingUser.photo = createUserDto.photo ?? existingUser.photo;
-        existingUser.smsOtp = null;
-        existingUser.smsOtpExpiresAt = null;
         const savedUser = await this.userRepository.save(existingUser);
+        await this.userRepository.clearOtpChallenge(savedUser.id);
 
         try {
           await this.cognito.adminDeleteUser(savedUser.email);

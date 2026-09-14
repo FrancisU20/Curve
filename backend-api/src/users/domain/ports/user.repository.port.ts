@@ -33,4 +33,15 @@ export interface UserRepositoryPort {
   findByPhone(phone: string): Promise<User | null>;
   updateById(id: string, changes: Partial<User>): Promise<void>;
   deleteById(id: string): Promise<void>;
+
+  // A lo sumo un desafío OTP vigente por usuario — ver user-otp-challenge.entity.ts.
+  setOtpChallenge(
+    userId: string,
+    hashedCode: string,
+    expiresAt: Date,
+  ): Promise<void>;
+  findOtpChallenge(
+    userId: string,
+  ): Promise<{ code: string; expiresAt: Date } | null>;
+  clearOtpChallenge(userId: string): Promise<void>;
 }

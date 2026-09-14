@@ -11,9 +11,15 @@ objetos.
 
 |`User` / `users`
 |UUID; cédula, teléfono y email únicos (parciales, `WHERE deleted_at IS NULL`)
-|Identidad, rol, estado, foto, OTP/expiración
+|Identidad, rol, estado, foto
 |CRUD con borrado lógico; registro compensa BD si falla Cognito nuevo
 |`users/entities/user.entity.ts`, `users/infrastructure/persistence/`
+
+|`UserOtpChallenge` / `user_otp_challenges`
+|UUID; FK User CASCADE; `user_id` único (a lo sumo un desafío vigente)
+|Código OTP hasheado (argon2) y su vencimiento
+|Upsert al enviar código; delete al confirmar o expirar
+|`users/entities/user-otp-challenge.entity.ts`, `users/infrastructure/persistence/user.typeorm-repository.ts`
 
 |`Plan` / `plans`
 |UUID
