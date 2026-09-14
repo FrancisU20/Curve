@@ -23,18 +23,26 @@ export async function cascadeSoftDeleteClassesForSchedules(
   );
 }
 
+// SELECT primero, UPDATE después (por id) en vez de UPDATE...RETURNING: el
+// shape que devuelve queryRunner.query() para RETURNING no es confiable en
+// todos los entornos (verificado: local da [rows, affected], el Lambda
+// desplegado no siempre) — un SELECT plano no tiene esa ambigüedad.
 export async function cascadeSoftDeleteSchedulesByBranch(
   queryRunner: QueryRunner,
   branchId: string,
 ): Promise<void> {
   const schedules: { id: string }[] = await queryRunner.query(
-    `UPDATE schedules SET deleted_at = now() WHERE branch_id = $1 AND deleted_at IS NULL RETURNING id`,
+    `SELECT id FROM schedules WHERE branch_id = $1 AND deleted_at IS NULL`,
     [branchId],
   );
-  await cascadeSoftDeleteClassesForSchedules(
-    queryRunner,
-    schedules.map((s) => s.id),
-  );
+  const scheduleIds = schedules.map((s) => s.id);
+  if (scheduleIds.length > 0) {
+    await queryRunner.query(
+      `UPDATE schedules SET deleted_at = now() WHERE id = ANY($1)`,
+      [scheduleIds],
+    );
+  }
+  await cascadeSoftDeleteClassesForSchedules(queryRunner, scheduleIds);
 }
 
 export async function cascadeSoftDeleteSchedulesByExerciseType(
@@ -42,13 +50,17 @@ export async function cascadeSoftDeleteSchedulesByExerciseType(
   exerciseTypeId: string,
 ): Promise<void> {
   const schedules: { id: string }[] = await queryRunner.query(
-    `UPDATE schedules SET deleted_at = now() WHERE exercise_type_id = $1 AND deleted_at IS NULL RETURNING id`,
+    `SELECT id FROM schedules WHERE exercise_type_id = $1 AND deleted_at IS NULL`,
     [exerciseTypeId],
   );
-  await cascadeSoftDeleteClassesForSchedules(
-    queryRunner,
-    schedules.map((s) => s.id),
-  );
+  const scheduleIds = schedules.map((s) => s.id);
+  if (scheduleIds.length > 0) {
+    await queryRunner.query(
+      `UPDATE schedules SET deleted_at = now() WHERE id = ANY($1)`,
+      [scheduleIds],
+    );
+  }
+  await cascadeSoftDeleteClassesForSchedules(queryRunner, scheduleIds);
 }
 
 export async function cascadeSoftDeleteBranch(
@@ -85,18 +97,32 @@ export async function cascadeSoftDeleteTenant(
   tenantId: string,
 ): Promise<void> {
   const branches: { id: string }[] = await queryRunner.query(
-    `UPDATE branches SET deleted_at = now() WHERE tenant_id = $1 AND deleted_at IS NULL RETURNING id`,
+    `SELECT id FROM branches WHERE tenant_id = $1 AND deleted_at IS NULL`,
     [tenantId],
   );
-  for (const branch of branches) {
-    await cascadeSoftDeleteBranch(queryRunner, branch.id);
+  const branchIds = branches.map((b) => b.id);
+  if (branchIds.length > 0) {
+    await queryRunner.query(
+      `UPDATE branches SET deleted_at = now() WHERE id = ANY($1)`,
+      [branchIds],
+    );
+  }
+  for (const branchId of branchIds) {
+    await cascadeSoftDeleteBranch(queryRunner, branchId);
   }
 
   const exerciseTypes: { id: string }[] = await queryRunner.query(
-    `UPDATE exercise_types SET deleted_at = now() WHERE tenant_id = $1 AND deleted_at IS NULL RETURNING id`,
+    `SELECT id FROM exercise_types WHERE tenant_id = $1 AND deleted_at IS NULL`,
     [tenantId],
   );
-  for (const exerciseType of exerciseTypes) {
-    await cascadeSoftDeleteExerciseType(queryRunner, exerciseType.id);
+  const exerciseTypeIds = exerciseTypes.map((e) => e.id);
+  if (exerciseTypeIds.length > 0) {
+    await queryRunner.query(
+      `UPDATE exercise_types SET deleted_at = now() WHERE id = ANY($1)`,
+      [exerciseTypeIds],
+    );
+  }
+  for (const exerciseTypeId of exerciseTypeIds) {
+    await cascadeSoftDeleteExerciseType(queryRunner, exerciseTypeId);
   }
 }

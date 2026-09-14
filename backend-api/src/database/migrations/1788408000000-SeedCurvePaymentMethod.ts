@@ -18,34 +18,42 @@ export class SeedCurvePaymentMethod1788408000000 implements MigrationInterface {
   name = 'SeedCurvePaymentMethod1788408000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    const updated = await queryRunner.query(
-      `UPDATE payment_methods
-       SET bank_name = $2, account_number = $3, account_holder = $4,
-           tax_id = $5, instructions = $6
-       WHERE tenant_id = $1 AND payment_type = 'Transferencia' AND bank_name IS NULL
-       RETURNING id`,
-      [
-        CURVE_TENANT_ID,
-        'Produbanco',
-        '02005333063',
-        'Curve Experience S.A.S.',
-        '1091798469001',
-        'Cuenta Corriente. Tel: 0985972177. Email: curvexperiencegomlop@gmail.com',
-      ],
-    );
-
-    if (updated.length) return;
-
-    // Ningún registro 'Transferencia' para Curve (ni siquiera el de fábrica
-    // sin datos) — se crea uno nuevo.
+    // SELECT primero, decide después — no UPDATE...RETURNING: el shape que
+    // devuelve queryRunner.query() ahí no es confiable en todos los
+    // entornos (verificado contra dev: local da [rows, affected], el
+    // Lambda desplegado no siempre), y `if (updated.length)` sobre esa
+    // tupla es truthy SIEMPRE — habría saltado el INSERT de más abajo
+    // incluso cuando de verdad hacía falta uno, en cualquier base donde el
+    // UPDATE no encontrara la fila de fábrica (ej. producción).
     const existing = await queryRunner.query(
-      `SELECT id FROM payment_methods
+      `SELECT id, bank_name FROM payment_methods
        WHERE tenant_id = $1 AND payment_type = 'Transferencia'
        LIMIT 1`,
       [CURVE_TENANT_ID],
     );
-    if (existing.length) return;
 
+    if (existing.length && existing[0].bank_name === null) {
+      await queryRunner.query(
+        `UPDATE payment_methods
+         SET bank_name = $2, account_number = $3, account_holder = $4,
+             tax_id = $5, instructions = $6
+         WHERE id = $1`,
+        [
+          existing[0].id,
+          'Produbanco',
+          '02005333063',
+          'Curve Experience S.A.S.',
+          '1091798469001',
+          'Cuenta Corriente. Tel: 0985972177. Email: curvexperiencegomlop@gmail.com',
+        ],
+      );
+      return;
+    }
+
+    if (existing.length) return; // ya sembrado (bank_name no nulo)
+
+    // Ningún registro 'Transferencia' para Curve (ni siquiera el de fábrica
+    // sin datos) — se crea uno nuevo.
     await queryRunner.query(
       `INSERT INTO payment_methods
          (tenant_id, payment_type, bank_name, account_number, account_holder, tax_id, instructions, status)

@@ -85,14 +85,23 @@ export class SetUserRolesUseCase {
       for (const roleId of toAdd) {
         // Reactiva una fila desactivada si existe (el índice único es
         // condicional a deleted_at IS NULL) en vez de insertar una nueva.
-        const reactivated = await queryRunner.manager.query(
-          `UPDATE user_tenant_roles
-           SET deleted_at = NULL
-           WHERE user_id = $1 AND tenant_id = $2 AND role_id = $3 AND deleted_at IS NOT NULL
-           RETURNING id`,
+        // Se decide con un SELECT previo, no con el resultado del UPDATE:
+        // queryRunner.query()/manager.query() para UPDATE...RETURNING no
+        // tiene un shape confiable en todos los entornos (verificado contra
+        // dev: local devuelve [rows, affected], el Lambda desplegado no
+        // siempre) — confiar en `.length` ahí dejaba este INSERT sin
+        // ejecutarse nunca cuando de verdad hacía falta uno nuevo.
+        const deactivated: { id: string }[] = await queryRunner.manager.query(
+          `SELECT id FROM user_tenant_roles
+           WHERE user_id = $1 AND tenant_id = $2 AND role_id = $3 AND deleted_at IS NOT NULL`,
           [userId, tenantId, roleId],
         );
-        if (!reactivated.length) {
+        if (deactivated.length) {
+          await queryRunner.manager.query(
+            `UPDATE user_tenant_roles SET deleted_at = NULL WHERE id = $1`,
+            [deactivated[0].id],
+          );
+        } else {
           await queryRunner.manager.query(
             `INSERT INTO user_tenant_roles (user_id, tenant_id, role_id)
              VALUES ($1, $2, $3)`,
