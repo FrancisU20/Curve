@@ -119,13 +119,14 @@ export class ClientStatisticsService extends StatisticsServiceBase {
           SELECT uc.user_id,
                  COUNT(*) FILTER (WHERE uc.status <> 'X')::int AS bookings,
                  COUNT(*) FILTER (WHERE uc.status = 'C')::int AS completed,
-                 COUNT(*) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
+                 COUNT(*) FILTER (WHERE ca.status = 'ATTENDED')::int AS attended,
                  COUNT(*) FILTER (WHERE uc.status = 'X')::int AS cancelled,
                  MAX(c.class_date) FILTER (WHERE uc.status <> 'X') AS last_class
           FROM users_classes uc
           JOIN classes c ON c.id = uc.class_id AND c.deleted_at IS NULL
           JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
           JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
+          LEFT JOIN class_attendances ca ON ca.users_class_id = uc.id
           WHERE c.class_date BETWEEN $1::date AND $2::date
             AND uc.deleted_at IS NULL
           GROUP BY uc.user_id

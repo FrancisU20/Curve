@@ -36,6 +36,7 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
         'class.schedule',
         'class.schedule.branch',
         'class.schedule.exerciseType',
+        'attendance',
       ],
       order: { class: { classDate: 'ASC', schedule: { startHour: 'ASC' } } },
     });
@@ -51,6 +52,7 @@ export class UsersClassTypeOrmRepository implements UsersClassRepositoryPort {
         'class.schedule.branch',
         'class.schedule.exerciseType',
         'usersPlan',
+        'attendance',
       ],
     });
   }

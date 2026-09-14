@@ -39,13 +39,14 @@ export class ClassStatisticsService extends StatisticsServiceBase {
             c.available_classes,
             COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::int AS booked,
             COUNT(uc.id) FILTER (WHERE uc.status = 'C')::int AS completed,
-            COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
-            COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS no_show,
+            COUNT(uc.id) FILTER (WHERE ca.status = 'ATTENDED')::int AS attended,
+            COUNT(uc.id) FILTER (WHERE ca.status = 'NO_SHOW')::int AS no_show,
             COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled
           FROM classes c
           JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
           JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
           LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
+          LEFT JOIN class_attendances ca ON ca.users_class_id = uc.id
           WHERE c.class_date BETWEEN $1::date AND $2::date
             AND c.deleted_at IS NULL
             ${this.branchFilter(branchId)}
@@ -108,13 +109,14 @@ export class ClassStatisticsService extends StatisticsServiceBase {
           date_trunc('${period.granularity}', c.class_date::timestamp)::date AS period,
           COUNT(DISTINCT c.id)::int AS classes,
           COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::int AS bookings,
-          COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
-          COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS "noShow",
+          COUNT(uc.id) FILTER (WHERE ca.status = 'ATTENDED')::int AS attended,
+          COUNT(uc.id) FILTER (WHERE ca.status = 'NO_SHOW')::int AS "noShow",
           COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled
         FROM classes c
         JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
         JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
         LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
+        LEFT JOIN class_attendances ca ON ca.users_class_id = uc.id
         WHERE c.class_date BETWEEN $1::date AND $2::date
           AND c.deleted_at IS NULL
           ${this.branchFilter(query.branchId)}
@@ -160,8 +162,8 @@ export class ClassStatisticsService extends StatisticsServiceBase {
           s.day_category AS "dayCategory",
           COUNT(uc.id) FILTER (WHERE uc.status <> 'X')::int AS booked,
           COUNT(uc.id) FILTER (WHERE uc.status = 'C')::int AS "completedReservations",
-          COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'ATTENDED')::int AS attended,
-          COUNT(uc.id) FILTER (WHERE uc.attendance_status = 'NO_SHOW')::int AS "noShow",
+          COUNT(uc.id) FILTER (WHERE ca.status = 'ATTENDED')::int AS attended,
+          COUNT(uc.id) FILTER (WHERE ca.status = 'NO_SHOW')::int AS "noShow",
           COUNT(uc.id) FILTER (WHERE uc.status = 'X')::int AS cancelled,
           (c.available_classes + COUNT(uc.id) FILTER (WHERE uc.status <> 'X'))::int AS "calculatedCapacity",
           COALESCE(
@@ -173,6 +175,7 @@ export class ClassStatisticsService extends StatisticsServiceBase {
         JOIN schedules s ON s.id = c.schedule_id AND s.deleted_at IS NULL
         JOIN branches b ON b.id = s.branch_id AND b.tenant_id = $3
         LEFT JOIN users_classes uc ON uc.class_id = c.id AND uc.deleted_at IS NULL
+        LEFT JOIN class_attendances ca ON ca.users_class_id = uc.id
         WHERE c.class_date BETWEEN $1::date AND $2::date
           AND c.deleted_at IS NULL
           ${this.branchFilter(branchId)}

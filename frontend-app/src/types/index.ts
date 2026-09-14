@@ -225,6 +225,11 @@ export interface ClassModel {
 
 export type UserClassStatus = "A" | "C" | "X"; // A=booked, C=completed, X=cancelled
 
+export interface ClassAttendance {
+  status: "ATTENDED" | "NO_SHOW";
+  markedAt: string;
+}
+
 export interface UserClass {
   id: string;
   createdAt: string;
@@ -232,8 +237,7 @@ export interface UserClass {
   status: UserClassStatus;
   user: User;
   classModel: ClassModel;
-  attendanceStatus?: "UNKNOWN" | "ATTENDED" | "NO_SHOW";
-  attendanceMarkedAt?: string | null;
+  attendance?: ClassAttendance | null;
 }
 
 export interface UserClassCreateRequest {

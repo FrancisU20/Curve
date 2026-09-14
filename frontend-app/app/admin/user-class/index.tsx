@@ -121,14 +121,15 @@ function AttendeeRow({ item, last, onMark, loading }: {
   loading?: boolean;
 }) {
   const sc = STATUS_COLOR[item.status];
-  const attendanceLabel = item.attendanceStatus === 'ATTENDED'
+  const attendanceStatus = item.attendance?.status;
+  const attendanceLabel = attendanceStatus === 'ATTENDED'
     ? 'Asistió'
-    : item.attendanceStatus === 'NO_SHOW'
+    : attendanceStatus === 'NO_SHOW'
       ? 'No asistió'
       : STATUS_LABEL[item.status];
-  const attendanceColor = item.attendanceStatus === 'ATTENDED'
+  const attendanceColor = attendanceStatus === 'ATTENDED'
     ? colors.green200
-    : item.attendanceStatus === 'NO_SHOW'
+    : attendanceStatus === 'NO_SHOW'
       ? colors.red300
       : sc;
   return (
@@ -153,14 +154,14 @@ function AttendeeRow({ item, last, onMark, loading }: {
         {item.status !== 'X' && (
           <View style={ar.attendanceActions}>
             <TouchableOpacity
-              style={[ar.markButton, item.attendanceStatus === 'ATTENDED' && ar.markAttended]}
+              style={[ar.markButton, attendanceStatus === 'ATTENDED' && ar.markAttended]}
               onPress={() => onMark('ATTENDED')}
               disabled={loading}
             >
               <Ionicons name="checkmark" size={rw(13)} color={colors.green200} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[ar.markButton, item.attendanceStatus === 'NO_SHOW' && ar.markNoShow]}
+              style={[ar.markButton, attendanceStatus === 'NO_SHOW' && ar.markNoShow]}
               onPress={() => onMark('NO_SHOW')}
               disabled={loading}
             >

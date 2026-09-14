@@ -17,6 +17,7 @@ import { AddCurrencyToPlans1789284753623 } from './1789284753623-AddCurrencyToPl
 import { ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852 } from './1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps';
 import { SplitOtpChallengeFromUsers1789347771884 } from './1789347771884-SplitOtpChallengeFromUsers';
 import { SplitPaymentMethodBankDetails1789348382899 } from './1789348382899-SplitPaymentMethodBankDetails';
+import { SplitClassAttendanceFromUsersClasses1789348676185 } from './1789348676185-SplitClassAttendanceFromUsersClasses';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -41,6 +42,7 @@ describe('database migrations', () => {
       new ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852(),
       new SplitOtpChallengeFromUsers1789347771884(),
       new SplitPaymentMethodBankDetails1789348382899(),
+      new SplitClassAttendanceFromUsersClasses1789348676185(),
     ];
 
     for (const migration of migrations) {
