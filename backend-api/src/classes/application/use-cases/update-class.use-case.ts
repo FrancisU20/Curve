@@ -82,6 +82,12 @@ export class UpdateClassUseCase {
         error instanceof BadRequestException
       )
         throw error;
+      // Respaldo de UQ_class_schedule_date (1789396000000), ver create-class.use-case.ts.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Ya existe una clase en esa fecha y horario! 😱',
+        );
+      }
       AppLogger.error('Error al actualizar la clase', error);
       throw new InternalServerErrorException(
         '¡Ha ocurrido un error al actualizar la clase! 😱',

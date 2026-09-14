@@ -125,6 +125,19 @@ export class UpdateUsersPlanUseCase {
         error instanceof BadRequestException
       )
         throw error;
+      // La lectura findByUserIdAndStatus(ACTIVE) de más arriba no está
+      // dentro de una transacción con lock — dos activaciones concurrentes
+      // para la misma clienta pueden pasarla ambas. UQ_one_active_plan_per_user_tenant
+      // (1788404000000) es el respaldo real; sin este catch, la que pierde
+      // la carrera caía en un 500 genérico en vez de un mensaje claro.
+      if (
+        error?.code === '23505' &&
+        error?.constraint === 'UQ_one_active_plan_per_user_tenant'
+      ) {
+        throw new BadRequestException(
+          'Esta clienta ya tiene un plan activo. Debe completarse antes de activar uno nuevo.',
+        );
+      }
       AppLogger.error('Error al actualizar el UsersPlan', error);
       throw new InternalServerErrorException(
         '¡Hubo un error al actualizar el plan del usuario! 😓',

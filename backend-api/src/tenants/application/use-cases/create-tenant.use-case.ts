@@ -38,6 +38,13 @@ export class CreateTenantUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      // Respaldo del unique de Tenant.code contra el mismo chequeo sin lock
+      // de más arriba.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Ya existe un tenant con ese código! 😱',
+        );
+      }
       throw new InternalServerErrorException(
         '¡Ha ocurrido un error al crear el tenant! 😱',
       );
