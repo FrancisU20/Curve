@@ -8,7 +8,11 @@ FRONTEND_DIR = frontend-app
 BACKEND_DIR  = backend-api
 IOS_SCHEME            = CurvePilatesStudio
 APPLE_TEAM_ID        ?= 45DSVBXLVW
-JAVA_HOME              ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
+# El JBR embebido en Android Studio pasó a JDK 25, que Gradle 8.14.3 (el
+# wrapper de este proyecto) todavía no soporta para correr el build script
+# ("Unsupported class file major version 69") — usar JDK 21 vía Homebrew
+# (`brew install openjdk@21`) en su lugar.
+JAVA_HOME              ?= $(shell brew --prefix openjdk@21 2>/dev/null)/libexec/openjdk.jdk/Contents/Home
 ANDROID_HOME           ?= $(HOME)/Library/Android/sdk
 ANDROID_STORE_PASSWORD ?= Studiopilates2024
 ANDROID_KEY_ALIAS      ?= curvepilateskey
