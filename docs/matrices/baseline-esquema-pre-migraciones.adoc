@@ -1,0 +1,587 @@
+= Baseline del esquema (introspección de dev)
+:toc: left
+
+Generado el 2026-09-14 consultando directamente
+`information_schema` de la base de dev — no es un `pg_dump` (no había el
+binario disponible en este entorno), es una introspección estructurada
+equivalente: todas las tablas, columnas, tipos, constraints e índices tal
+como existen hoy. Sirve como referencia de qué existía antes de que hubiera
+migraciones versionadas para todo el esquema (ver `CLAUDE.md` y
+`context/BACKEND.md`: buena parte de las tablas base nacieron por
+`synchronize` y no tienen un `CREATE TABLE` en ninguna migración).
+
+No reemplaza a las migraciones — es una fotografía de un punto en el tiempo,
+no se vuelve a regenerar automáticamente.
+
+Total de tablas: 21
+
+== `branch_exercise_types`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|branch_id |uuid |NO |
+|exercise_type_id |uuid |NO |
+|is_active |boolean |NO |`true`
+|created_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `branch_exercise_types_branch_id_fkey`: FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
+* `branch_exercise_types_exercise_type_id_fkey`: FOREIGN KEY (exercise_type_id) REFERENCES exercise_types(id) ON DELETE CASCADE
+* `branch_exercise_types_pkey`: PRIMARY KEY (id)
+* `UQ_branch_exercise_type`: UNIQUE (branch_id, exercise_type_id)
+
+Índices:
+
+* `UQ_branch_exercise_type`: CREATE UNIQUE INDEX "UQ_branch_exercise_type" ON public.branch_exercise_types USING btree (branch_id, exercise_type_id)
+* `branch_exercise_types_pkey`: CREATE UNIQUE INDEX branch_exercise_types_pkey ON public.branch_exercise_types USING btree (id)
+
+== `branches`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|tenant_id |uuid |NO |
+|name |varchar(100) |NO |
+|color |varchar(7) |YES |
+|created_at |timestamp with time zone |NO |`now()`
+|updated_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `branches_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `branches_pkey`: PRIMARY KEY (id)
+
+Índices:
+
+* `UQ_branches_tenant_name`: CREATE UNIQUE INDEX "UQ_branches_tenant_name" ON public.branches USING btree (tenant_id, name) WHERE (deleted_at IS NULL)
+* `branches_pkey`: CREATE UNIQUE INDEX branches_pkey ON public.branches USING btree (id)
+
+== `class_attendances`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|users_class_id |uuid |NO |
+|status |varchar(12) |NO |
+|marked_at |timestamp with time zone |NO |`now()`
+|marked_by |uuid |YES |
+|===
+
+Constraints:
+
+* `class_attendances_status_check`: CHECK (((status)::text = ANY ((ARRAY['ATTENDED'::character varying, 'NO_SHOW'::character varying])::text[])))
+* `class_attendances_marked_by_fkey`: FOREIGN KEY (marked_by) REFERENCES users(id) ON DELETE SET NULL
+* `class_attendances_users_class_id_fkey`: FOREIGN KEY (users_class_id) REFERENCES users_classes(id) ON DELETE CASCADE
+* `class_attendances_pkey`: PRIMARY KEY (id)
+* `class_attendances_users_class_id_key`: UNIQUE (users_class_id)
+
+Índices:
+
+* `class_attendances_pkey`: CREATE UNIQUE INDEX class_attendances_pkey ON public.class_attendances USING btree (id)
+* `class_attendances_users_class_id_key`: CREATE UNIQUE INDEX class_attendances_users_class_id_key ON public.class_attendances USING btree (users_class_id)
+
+== `classes`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|available_classes |integer |NO |`8`
+|schedule_id |uuid |NO |
+|class_date |date |NO |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `FK_8e0354060f14f685fb5b2c133f5`: FOREIGN KEY (schedule_id) REFERENCES schedules(id) ON DELETE CASCADE
+* `PK_e207aa15404e9b2ce35910f9f7f`: PRIMARY KEY (id)
+
+Índices:
+
+* `PK_e207aa15404e9b2ce35910f9f7f`: CREATE UNIQUE INDEX "PK_e207aa15404e9b2ce35910f9f7f" ON public.classes USING btree (id)
+* `idx_classes_statistics`: CREATE INDEX idx_classes_statistics ON public.classes USING btree (class_date, schedule_id)
+
+== `exercise_types`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|tenant_id |uuid |NO |
+|code |varchar(50) |NO |
+|name |varchar(100) |NO |
+|color |varchar(7) |YES |
+|created_at |timestamp with time zone |NO |`now()`
+|updated_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `exercise_types_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `exercise_types_pkey`: PRIMARY KEY (id)
+
+Índices:
+
+* `UQ_exercise_type_tenant_code`: CREATE UNIQUE INDEX "UQ_exercise_type_tenant_code" ON public.exercise_types USING btree (tenant_id, code) WHERE (deleted_at IS NULL)
+* `exercise_types_pkey`: CREATE UNIQUE INDEX exercise_types_pkey ON public.exercise_types USING btree (id)
+
+== `file_assets`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|path |text |NO |
+|tenant_id |uuid |NO |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `file_asset_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `PK_4cc6688b434b7f95a9788fa5f4c`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_file_asset_tenant`: CREATE INDEX "IDX_file_asset_tenant" ON public.file_assets USING btree (tenant_id)
+* `PK_4cc6688b434b7f95a9788fa5f4c`: CREATE UNIQUE INDEX "PK_4cc6688b434b7f95a9788fa5f4c" ON public.file_assets USING btree (id)
+
+== `migrations`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |integer |NO |`nextval('migrations_id_seq'::regclass)`
+|timestamp |bigint |NO |
+|name |character varying |NO |
+|===
+
+Constraints:
+
+* `PK_8c82d7f526340ab734260ea46be`: PRIMARY KEY (id)
+
+Índices:
+
+* `PK_8c82d7f526340ab734260ea46be`: CREATE UNIQUE INDEX "PK_8c82d7f526340ab734260ea46be" ON public.migrations USING btree (id)
+
+== `payment_method_bank_details`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|payment_method_id |uuid |NO |
+|bank_name |varchar(100) |YES |
+|account_number |varchar(50) |YES |
+|account_holder |varchar(150) |YES |
+|tax_id |varchar(50) |YES |
+|instructions |text |YES |
+|===
+
+Constraints:
+
+* `payment_method_bank_details_payment_method_id_fkey`: FOREIGN KEY (payment_method_id) REFERENCES payment_methods(id) ON DELETE CASCADE
+* `payment_method_bank_details_pkey`: PRIMARY KEY (id)
+* `payment_method_bank_details_payment_method_id_key`: UNIQUE (payment_method_id)
+
+Índices:
+
+* `payment_method_bank_details_payment_method_id_key`: CREATE UNIQUE INDEX payment_method_bank_details_payment_method_id_key ON public.payment_method_bank_details USING btree (payment_method_id)
+* `payment_method_bank_details_pkey`: CREATE UNIQUE INDEX payment_method_bank_details_pkey ON public.payment_method_bank_details USING btree (id)
+
+== `payment_methods`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|status |payment_methods_status_enum |NO |
+|tenant_id |uuid |NO |
+|deleted_at |timestamp with time zone |YES |
+|type_code |payment_methods_type_code_enum |NO |
+|===
+
+Constraints:
+
+* `payment_methods_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `PK_34f9b8c6dfb4ac3559f7e2820d1`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_payment_methods_tenant`: CREATE INDEX "IDX_payment_methods_tenant" ON public.payment_methods USING btree (tenant_id)
+* `PK_34f9b8c6dfb4ac3559f7e2820d1`: CREATE UNIQUE INDEX "PK_34f9b8c6dfb4ac3559f7e2820d1" ON public.payment_methods USING btree (id)
+
+== `plan_type_allocations`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|plan_id |uuid |NO |
+|exercise_type_id |uuid |NO |
+|classes_count |integer |NO |
+|created_at |timestamp with time zone |NO |`now()`
+|===
+
+Constraints:
+
+* `plan_type_allocations_exercise_type_id_fkey`: FOREIGN KEY (exercise_type_id) REFERENCES exercise_types(id) ON DELETE CASCADE
+* `plan_type_allocations_plan_id_fkey`: FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE
+* `plan_type_allocations_pkey`: PRIMARY KEY (id)
+* `UQ_plan_type_allocation`: UNIQUE (plan_id, exercise_type_id)
+
+Índices:
+
+* `UQ_plan_type_allocation`: CREATE UNIQUE INDEX "UQ_plan_type_allocation" ON public.plan_type_allocations USING btree (plan_id, exercise_type_id)
+* `plan_type_allocations_pkey`: CREATE UNIQUE INDEX plan_type_allocations_pkey ON public.plan_type_allocations USING btree (id)
+
+== `plans`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|name |varchar(255) |NO |
+|description |text |YES |
+|base_price |numeric(10,2) |NO |
+|price_per_class |numeric(10,2) |YES |
+|classes_validity_period |integer |YES |
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|tenant_id |uuid |NO |
+|status |char(1) |NO |`'A'::bpchar`
+|deleted_at |timestamp with time zone |YES |
+|currency |char(3) |NO |`'USD'::bpchar`
+|===
+
+Constraints:
+
+* `CK_plans_status`: CHECK ((status = ANY (ARRAY['A'::bpchar, 'I'::bpchar])))
+* `plans_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `PK_3720521a81c7c24fe9b7202ba61`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_plans_tenant`: CREATE INDEX "IDX_plans_tenant" ON public.plans USING btree (tenant_id) WHERE (deleted_at IS NULL)
+* `PK_3720521a81c7c24fe9b7202ba61`: CREATE UNIQUE INDEX "PK_3720521a81c7c24fe9b7202ba61" ON public.plans USING btree (id)
+* `UQ_plans_tenant_name`: CREATE UNIQUE INDEX "UQ_plans_tenant_name" ON public.plans USING btree (tenant_id, name) WHERE (deleted_at IS NULL)
+
+== `roles`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|code |varchar(30) |NO |
+|name |varchar(100) |NO |
+|created_at |timestamp with time zone |NO |`now()`
+|updated_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `roles_pkey`: PRIMARY KEY (id)
+* `roles_code_key`: UNIQUE (code)
+
+Índices:
+
+* `roles_code_key`: CREATE UNIQUE INDEX roles_code_key ON public.roles USING btree (code)
+* `roles_pkey`: CREATE UNIQUE INDEX roles_pkey ON public.roles USING btree (id)
+
+== `schedules`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|start_hour |time without time zone |NO |
+|end_hour |time without time zone |NO |
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|day_category |char(1) |NO |
+|branch_id |uuid |NO |
+|exercise_type_id |uuid |NO |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `CK_schedules_day_category`: CHECK ((day_category = ANY (ARRAY['H'::bpchar, 'W'::bpchar, 'S'::bpchar])))
+* `FK_schedules_branch_exercise_type`: FOREIGN KEY (branch_id, exercise_type_id) REFERENCES branch_exercise_types(branch_id, exercise_type_id)
+* `schedules_branch_id_fkey`: FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
+* `schedules_exercise_type_id_fkey`: FOREIGN KEY (exercise_type_id) REFERENCES exercise_types(id) ON DELETE CASCADE
+* `PK_7e33fc2ea755a5765e3564e66dd`: PRIMARY KEY (id)
+
+Índices:
+
+* `PK_7e33fc2ea755a5765e3564e66dd`: CREATE UNIQUE INDEX "PK_7e33fc2ea755a5765e3564e66dd" ON public.schedules USING btree (id)
+
+== `tenants`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|code |varchar(50) |NO |
+|name |varchar(100) |NO |
+|color |varchar(7) |YES |
+|country_code |varchar(2) |NO |
+|timezone |varchar(50) |NO |
+|created_at |timestamp with time zone |NO |`now()`
+|updated_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `tenants_pkey`: PRIMARY KEY (id)
+* `tenants_code_key`: UNIQUE (code)
+
+Índices:
+
+* `tenants_code_key`: CREATE UNIQUE INDEX tenants_code_key ON public.tenants USING btree (code)
+* `tenants_pkey`: CREATE UNIQUE INDEX tenants_pkey ON public.tenants USING btree (id)
+
+== `user_otp_challenges`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|user_id |uuid |NO |
+|code |varchar(255) |NO |
+|expires_at |timestamp with time zone |NO |
+|created_at |timestamp with time zone |NO |`now()`
+|===
+
+Constraints:
+
+* `user_otp_challenges_user_id_fkey`: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+* `user_otp_challenges_pkey`: PRIMARY KEY (id)
+* `user_otp_challenges_user_id_key`: UNIQUE (user_id)
+
+Índices:
+
+* `user_otp_challenges_pkey`: CREATE UNIQUE INDEX user_otp_challenges_pkey ON public.user_otp_challenges USING btree (id)
+* `user_otp_challenges_user_id_key`: CREATE UNIQUE INDEX user_otp_challenges_user_id_key ON public.user_otp_challenges USING btree (user_id)
+
+== `user_tenant_roles`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|user_id |uuid |NO |
+|tenant_id |uuid |NO |
+|role_id |uuid |NO |
+|created_at |timestamp with time zone |NO |`now()`
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `user_tenant_roles_role_id_fkey`: FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+* `user_tenant_roles_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `user_tenant_roles_user_id_fkey`: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+* `user_tenant_roles_pkey`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_user_tenant_roles_tenant`: CREATE INDEX "IDX_user_tenant_roles_tenant" ON public.user_tenant_roles USING btree (tenant_id) WHERE (deleted_at IS NULL)
+* `UQ_user_tenant_role`: CREATE UNIQUE INDEX "UQ_user_tenant_role" ON public.user_tenant_roles USING btree (user_id, tenant_id, role_id) WHERE (deleted_at IS NULL)
+* `user_tenant_roles_pkey`: CREATE UNIQUE INDEX user_tenant_roles_pkey ON public.user_tenant_roles USING btree (id)
+
+== `users`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|dni_number |varchar(50) |NO |
+|name |varchar(100) |NO |
+|lastname |varchar(100) |NO |
+|birthdate |date |NO |
+|phone |varchar(20) |NO |
+|gender |varchar(1) |NO |
+|photo |text |YES |
+|email |varchar(255) |NO |
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|status |users_status_enum |NO |`'A'::users_status_enum`
+|deviceId |varchar(255) |YES |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `CK_users_gender`: CHECK (((gender)::text = ANY ((ARRAY['M'::character varying, 'F'::character varying, 'X'::character varying])::text[])))
+* `PK_a3ffb1c0c8416b9fc6f907b7433`: PRIMARY KEY (id)
+
+Índices:
+
+* `PK_a3ffb1c0c8416b9fc6f907b7433`: CREATE UNIQUE INDEX "PK_a3ffb1c0c8416b9fc6f907b7433" ON public.users USING btree (id)
+* `UQ_users_dni_number_active`: CREATE UNIQUE INDEX "UQ_users_dni_number_active" ON public.users USING btree (dni_number) WHERE (deleted_at IS NULL)
+* `UQ_users_email_active`: CREATE UNIQUE INDEX "UQ_users_email_active" ON public.users USING btree (email) WHERE (deleted_at IS NULL)
+* `UQ_users_phone_active`: CREATE UNIQUE INDEX "UQ_users_phone_active" ON public.users USING btree (phone) WHERE (deleted_at IS NULL)
+
+== `users_classes`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|status |char(1) |NO |
+|user_id |uuid |NO |
+|class_id |uuid |NO |
+|cancelled_at |timestamp with time zone |YES |
+|users_plan_id |uuid |YES |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `CK_users_classes_status`: CHECK ((status = ANY (ARRAY['A'::bpchar, 'C'::bpchar, 'X'::bpchar])))
+* `FK_2a8b762e02fc37c83a7b9ea8383`: FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+* `FK_82f1c8540340853a0a2cfc92262`: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+* `users_classes_users_plan_id_fkey`: FOREIGN KEY (users_plan_id) REFERENCES users_plans(id) ON DELETE SET NULL
+* `PK_c2cd91a5817eb49fc520b1bc198`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_users_classes_user`: CREATE INDEX "IDX_users_classes_user" ON public.users_classes USING btree (user_id) WHERE (deleted_at IS NULL)
+* `IDX_users_classes_users_plan`: CREATE INDEX "IDX_users_classes_users_plan" ON public.users_classes USING btree (users_plan_id) WHERE (users_plan_id IS NOT NULL)
+* `PK_c2cd91a5817eb49fc520b1bc198`: CREATE UNIQUE INDEX "PK_c2cd91a5817eb49fc520b1bc198" ON public.users_classes USING btree (id)
+* `idx_users_classes_statistics`: CREATE INDEX idx_users_classes_statistics ON public.users_classes USING btree (class_id, status, created_at)
+
+== `users_nutritional_sheets`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|user_nutritional_data |jsonb |NO |
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|user_id |uuid |NO |
+|tenant_id |uuid |NO |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `FK_15e221c8852241e6ac48277c445`: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+* `users_nutritional_sheets_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `PK_1e46e5bcadc38063e7e1c5b83de`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_users_nutritional_sheets_tenant`: CREATE INDEX "IDX_users_nutritional_sheets_tenant" ON public.users_nutritional_sheets USING btree (tenant_id)
+* `IDX_users_nutritional_sheets_user`: CREATE INDEX "IDX_users_nutritional_sheets_user" ON public.users_nutritional_sheets USING btree (user_id)
+* `PK_1e46e5bcadc38063e7e1c5b83de`: CREATE UNIQUE INDEX "PK_1e46e5bcadc38063e7e1c5b83de" ON public.users_nutritional_sheets USING btree (id)
+
+== `users_plan_type_consumption`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|users_plan_id |uuid |NO |
+|exercise_type_id |uuid |NO |
+|allocated_classes |integer |NO |
+|scheduled_classes |integer |NO |`0`
+|created_at |timestamp with time zone |NO |`now()`
+|updated_at |timestamp with time zone |NO |`now()`
+|===
+
+Constraints:
+
+* `users_plan_type_consumption_exercise_type_id_fkey`: FOREIGN KEY (exercise_type_id) REFERENCES exercise_types(id) ON DELETE CASCADE
+* `users_plan_type_consumption_users_plan_id_fkey`: FOREIGN KEY (users_plan_id) REFERENCES users_plans(id) ON DELETE CASCADE
+* `users_plan_type_consumption_pkey`: PRIMARY KEY (id)
+* `UQ_users_plan_type_consumption`: UNIQUE (users_plan_id, exercise_type_id)
+
+Índices:
+
+* `UQ_users_plan_type_consumption`: CREATE UNIQUE INDEX "UQ_users_plan_type_consumption" ON public.users_plan_type_consumption USING btree (users_plan_id, exercise_type_id)
+* `users_plan_type_consumption_pkey`: CREATE UNIQUE INDEX users_plan_type_consumption_pkey ON public.users_plan_type_consumption USING btree (id)
+
+== `users_plans`
+
+[cols="3,3,2,4",options="header"]
+|===
+|Columna |Tipo |Nullable |Default
+
+|id |uuid |NO |`uuid_generate_v4()`
+|plan_start |date |NO |
+|plan_end |date |NO |
+|status |char(1) |NO |`'I'::bpchar`
+|created_at |timestamp without time zone |NO |`now()`
+|updated_at |timestamp without time zone |NO |`now()`
+|user_id |uuid |NO |
+|plan_id |uuid |NO |
+|payment_photo |varchar(255) |YES |
+|tenant_id |uuid |NO |
+|origin |varchar(20) |NO |`'PAID'::character varying`
+|granted_by_user_id |uuid |YES |
+|deleted_at |timestamp with time zone |YES |
+|===
+
+Constraints:
+
+* `CK_users_plans_paid_requires_photo`: CHECK ((((origin)::text <> 'PAID'::text) OR (payment_photo IS NOT NULL)))
+* `CK_users_plans_status`: CHECK ((status = ANY (ARRAY['A'::bpchar, 'I'::bpchar, 'C'::bpchar])))
+* `FK_0d68633c9c17c234eb4c09382ad`: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+* `FK_56809222b2e55ab4e12c28f9915`: FOREIGN KEY (plan_id) REFERENCES plans(id) ON DELETE CASCADE
+* `users_plans_granted_by_user_id_fkey`: FOREIGN KEY (granted_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+* `users_plans_tenant_id_fkey`: FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+* `PK_59430564cae2953c280d8e387a2`: PRIMARY KEY (id)
+
+Índices:
+
+* `IDX_users_plans_granted_by`: CREATE INDEX "IDX_users_plans_granted_by" ON public.users_plans USING btree (granted_by_user_id) WHERE (granted_by_user_id IS NOT NULL)
+* `IDX_users_plans_tenant`: CREATE INDEX "IDX_users_plans_tenant" ON public.users_plans USING btree (tenant_id) WHERE (deleted_at IS NULL)
+* `PK_59430564cae2953c280d8e387a2`: CREATE UNIQUE INDEX "PK_59430564cae2953c280d8e387a2" ON public.users_plans USING btree (id)
+* `UQ_one_active_plan_per_user_tenant`: CREATE UNIQUE INDEX "UQ_one_active_plan_per_user_tenant" ON public.users_plans USING btree (user_id, tenant_id) WHERE ((status = 'A'::bpchar) AND (deleted_at IS NULL))
+* `idx_users_plans_sales_statistics`: CREATE INDEX idx_users_plans_sales_statistics ON public.users_plans USING btree (created_at, plan_id, user_id)
+* `idx_users_plans_statistics`: CREATE INDEX idx_users_plans_statistics ON public.users_plans USING btree (status, plan_start, plan_id)
+
