@@ -14,6 +14,7 @@ import { AddMissingForeignKeyIndexes1789284511180 } from './1789284511180-AddMis
 import { AddSoftDeleteToPaymentsFilesAndNutrition1789284561104 } from './1789284561104-AddSoftDeleteToPaymentsFilesAndNutrition';
 import { RenameFileAssetToFileAssets1789284661451 } from './1789284661451-RenameFileAssetToFileAssets';
 import { AddCurrencyToPlans1789284753623 } from './1789284753623-AddCurrencyToPlans';
+import { ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852 } from './1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -35,6 +36,7 @@ describe('database migrations', () => {
       new AddSoftDeleteToPaymentsFilesAndNutrition1789284561104(),
       new RenameFileAssetToFileAssets1789284661451(),
       new AddCurrencyToPlans1789284753623(),
+      new ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852(),
     ];
 
     for (const migration of migrations) {

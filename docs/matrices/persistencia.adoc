@@ -10,9 +10,9 @@ objetos.
 |Entidad/tabla |Clave y relaciones |Campos de negocio |Operaciones/transaction |Fuente
 
 |`User` / `users`
-|UUID; cédula, teléfono y email únicos
+|UUID; cédula, teléfono y email únicos (parciales, `WHERE deleted_at IS NULL`)
 |Identidad, rol, estado, foto, OTP/expiración
-|CRUD hard delete; registro compensa BD si falla Cognito nuevo
+|CRUD con borrado lógico; registro compensa BD si falla Cognito nuevo
 |`users/entities/user.entity.ts`, `users/infrastructure/persistence/`
 
 |`Plan` / `plans`
@@ -63,22 +63,15 @@ objetos.
 |Insert antes de upload; delete compensatorio si falla S3
 |`file-asset/entities/file-asset.entity.ts`, repositorio
 
-|Historial de venta / `membership_sales`
-|`bigserial`; `user_plan_id` único; ids de negocio sin FK deliberadamente
-|Snapshots auxiliares de plan/precio, importes, moneda, estado y fechas
-|Backfill idempotente y captura por trigger de `users_plans`; no alimenta las métricas comerciales vigentes
-|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`, `1788282500000-UseUsersPlansAsSalesSource.ts`
-
-|Evento de plan / `users_plan_events`
-|`bigserial`; ids de plan de usuario, usuario y plan sin FK deliberadamente
-|Tipo, transición de estado, fecha, actor y metadata JSONB
-|Append por backfill/trigger; lectura analítica
-|`database/migrations/1788236859982-CreateAdminStatisticsHistory.ts`
 |===
 
-Las dos tablas analíticas omiten FK para que una eliminación hard delete de las tablas
-operativas no borre el historial. Los identificadores siguen permitiendo correlación,
-pero ya no garantizan integridad referencial hacia filas vigentes.
+`membership_sales` y `users_plan_events` (histórico de ventas y eventos de plan,
+creadas por `1788236859982-CreateAdminStatisticsHistory.ts`) dejaron de recibir
+escritura al retirarse su trigger (`1788401000000-RetireUsersPlanAnalyticsTrigger.ts`)
+y las estadísticas comerciales ya leen directo de `users_plans`. Confirmado que ningún
+código las consulta más. Se exportó su contenido completo fuera de la base y se
+eliminaron las tablas en
+`1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps.ts`.
 
 == Almacenamiento de objetos
 

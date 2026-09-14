@@ -58,6 +58,10 @@ export class UserClass {
   @Column({ type: 'timestamptz', name: 'attendance_marked_at', nullable: true })
   attendanceMarkedAt: Date | null;
 
+  // FK real a users(id) ON DELETE SET NULL a nivel de base (ver
+  // ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852); se mantiene como
+  // uuid plano aquí porque este bloque de asistencia se va a extraer a
+  // class_attendances (Fase 2), donde sí se modelará como relación.
   @Column({ type: 'uuid', name: 'attendance_marked_by', nullable: true })
   attendanceMarkedBy: string | null;
 

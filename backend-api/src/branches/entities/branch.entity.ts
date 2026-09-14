@@ -7,9 +7,14 @@ import {
   DeleteDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Tenant } from 'src/tenants/entities/tenant.entity';
 
+@Index('UQ_branches_tenant_name', ['tenant', 'name'], {
+  unique: true,
+  where: 'deleted_at IS NULL',
+})
 @Entity('branches')
 export class Branch {
   @PrimaryGeneratedColumn('uuid')
