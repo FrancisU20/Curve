@@ -52,6 +52,14 @@ export class CreateClassUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      // Respaldo de UQ_class_schedule_date (1789396000000) contra el mismo
+      // chequeo sin lock de más arriba — dos altas concurrentes para la
+      // misma fecha+horario ya no pueden colar dos clases.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Ya existe una clase en esa fecha y horario! 😱',
+        );
+      }
       const errorMessage = handleUniqueConstraintError(error);
       throw new InternalServerErrorException(errorMessage);
     }

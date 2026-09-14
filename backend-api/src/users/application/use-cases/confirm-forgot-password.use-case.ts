@@ -4,6 +4,8 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
@@ -13,6 +15,7 @@ import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
+import { verifyAndConsumeOtp } from '../otp-challenge.util';
 
 export interface ForgotPasswordResult {
   channel: 'email' | 'sms';
@@ -26,6 +29,7 @@ export class ConfirmForgotPasswordUseCase {
     private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
     private readonly sms: SmsService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   /** Step 1: trigger OTP — channel is chosen explicitly by the user */
@@ -127,26 +131,21 @@ export class ConfirmForgotPasswordUseCase {
         if (!user) {
           throw new BadRequestException('Solicita un código nuevo.');
         }
-        const challenge = await this.userRepository.findOtpChallenge(user.id);
-        if (!challenge) {
-          throw new BadRequestException('Solicita un código nuevo.');
-        }
-
-        if (new Date() > challenge.expiresAt) {
-          throw new BadRequestException(
-            'El código ha expirado. Solicita uno nuevo.',
-          );
-        }
-        const otpValid = await argon2.verify(challenge.code, code);
-        if (!otpValid) {
-          throw new BadRequestException(
-            'Código incorrecto. Verifica e intenta de nuevo.',
-          );
+        const result = await verifyAndConsumeOtp(
+          this.dataSource,
+          user.id,
+          code,
+        );
+        if (!result.ok) {
+          const messages = {
+            not_found: 'Solicita un código nuevo.',
+            expired: 'El código ha expirado. Solicita uno nuevo.',
+            invalid: 'Código incorrecto. Verifica e intenta de nuevo.',
+          };
+          throw new BadRequestException(messages[result.reason ?? 'invalid']);
         }
 
         await this.cognito.adminSetPermanentPassword(user.email, newPassword);
-
-        await this.userRepository.clearOtpChallenge(user.id);
 
         return new StandardResponse(
           true,

@@ -6,6 +6,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
@@ -15,6 +17,7 @@ import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
+import { verifyAndConsumeOtp } from '../otp-challenge.util';
 
 @Injectable()
 export class ConfirmEmailUseCase {
@@ -23,6 +26,7 @@ export class ConfirmEmailUseCase {
     private readonly userRepository: UserRepositoryPort,
     private readonly cognito: CognitoService,
     private readonly sms: SmsService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async execute(email: string, code: string): Promise<StandardResponse<null>> {
@@ -151,26 +155,18 @@ export class ConfirmEmailUseCase {
       if (!user) {
         throw new NotFoundException('Usuario no encontrado.');
       }
-      const challenge = await this.userRepository.findOtpChallenge(user.id);
-      if (!challenge) {
-        throw new BadRequestException('Solicita un código nuevo.');
-      }
-      if (new Date() > challenge.expiresAt) {
-        throw new BadRequestException(
-          'El código ha expirado. Solicita uno nuevo.',
-        );
-      }
-      const otpValid = await argon2.verify(challenge.code, code);
-      if (!otpValid) {
-        throw new BadRequestException(
-          'Código incorrecto. Verifica e intenta de nuevo.',
-        );
+      const result = await verifyAndConsumeOtp(this.dataSource, user.id, code);
+      if (!result.ok) {
+        const messages = {
+          not_found: 'Solicita un código nuevo.',
+          expired: 'El código ha expirado. Solicita uno nuevo.',
+          invalid: 'Código incorrecto. Verifica e intenta de nuevo.',
+        };
+        throw new BadRequestException(messages[result.reason ?? 'invalid']);
       }
 
       await this.cognito.adminConfirmSignUp(user.email);
       await this.cognito.adminMarkEmailAndPhoneVerified(user.email, user.phone);
-
-      await this.userRepository.clearOtpChallenge(user.id);
 
       return new StandardResponse(
         true,

@@ -1,5 +1,6 @@
 import * as argon2 from 'argon2';
 import { BadRequestException } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import { ConfirmEmailUseCase } from './confirm-email.use-case';
 import { UserRepositoryPort } from '../../domain/ports/user.repository.port';
 import { User } from '../../entities/user.entity';
@@ -12,14 +13,41 @@ const USER: User = {
   phone: '0999999999',
 } as User;
 
+function buildDataSource(
+  otpChallenge: { code: string; expiresAt: Date } | null,
+) {
+  const challengeRepo = {
+    findOne: jest.fn().mockResolvedValue(
+      otpChallenge
+        ? {
+            id: 'challenge-1',
+            code: otpChallenge.code,
+            expiresAt: otpChallenge.expiresAt,
+          }
+        : null,
+    ),
+    delete: jest.fn().mockResolvedValue(undefined),
+  };
+  const queryRunner = {
+    connect: jest.fn().mockResolvedValue(undefined),
+    startTransaction: jest.fn().mockResolvedValue(undefined),
+    commitTransaction: jest.fn().mockResolvedValue(undefined),
+    rollbackTransaction: jest.fn().mockResolvedValue(undefined),
+    release: jest.fn().mockResolvedValue(undefined),
+    manager: { getRepository: jest.fn().mockReturnValue(challengeRepo) },
+  };
+  const dataSource = {
+    createQueryRunner: jest.fn().mockReturnValue(queryRunner),
+  };
+  return { dataSource, challengeRepo, queryRunner };
+}
+
 function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
   const repository: Partial<jest.Mocked<UserRepositoryPort>> = {
     findByEmail: jest.fn().mockResolvedValue(USER),
     findByPhone: jest.fn().mockResolvedValue(USER),
     save: jest.fn().mockResolvedValue(USER),
     setOtpChallenge: jest.fn().mockResolvedValue(undefined),
-    findOtpChallenge: jest.fn().mockResolvedValue(otpChallenge),
-    clearOtpChallenge: jest.fn().mockResolvedValue(undefined),
   };
   const cognito: Partial<jest.Mocked<CognitoService>> = {
     adminGetUserStatus: jest.fn().mockResolvedValue('UNCONFIRMED'),
@@ -31,12 +59,14 @@ function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
     maskPhone: jest.fn().mockReturnValue('****9999'),
     sendSms: jest.fn().mockResolvedValue(undefined),
   };
+  const { dataSource, challengeRepo } = buildDataSource(otpChallenge);
   const useCase = new ConfirmEmailUseCase(
     repository as UserRepositoryPort,
     cognito as unknown as CognitoService,
     sms as unknown as SmsService,
+    dataSource as unknown as DataSource,
   );
-  return { useCase, repository, cognito, sms };
+  return { useCase, repository, cognito, sms, challengeRepo };
 }
 
 describe('ConfirmEmailUseCase — desafío OTP por teléfono', () => {
@@ -57,9 +87,9 @@ describe('ConfirmEmailUseCase — desafío OTP por teléfono', () => {
     expect(await argon2.verify(hashedCode, '123456')).toBe(true);
   });
 
-  it('confirma con el código correcto y limpia el desafío', async () => {
+  it('confirma con el código correcto y consume (borra) el desafío', async () => {
     const hashedCode = await argon2.hash('123456');
-    const { useCase, repository, cognito } = buildUseCase({
+    const { useCase, cognito, challengeRepo } = buildUseCase({
       code: hashedCode,
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -68,12 +98,12 @@ describe('ConfirmEmailUseCase — desafío OTP por teléfono', () => {
 
     expect(result.success).toBe(true);
     expect(cognito.adminConfirmSignUp).toHaveBeenCalledWith(USER.email);
-    expect(repository.clearOtpChallenge).toHaveBeenCalledWith(USER.id);
+    expect(challengeRepo.delete).toHaveBeenCalledWith({ id: 'challenge-1' });
   });
 
-  it('rechaza un código incorrecto sin limpiar el desafío', async () => {
+  it('rechaza un código incorrecto sin consumir el desafío', async () => {
     const hashedCode = await argon2.hash('123456');
-    const { useCase, repository } = buildUseCase({
+    const { useCase, challengeRepo } = buildUseCase({
       code: hashedCode,
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -81,7 +111,7 @@ describe('ConfirmEmailUseCase — desafío OTP por teléfono', () => {
     await expect(useCase.confirmPhone(USER.email, '000000')).rejects.toThrow(
       BadRequestException,
     );
-    expect(repository.clearOtpChallenge).not.toHaveBeenCalled();
+    expect(challengeRepo.delete).not.toHaveBeenCalled();
   });
 
   it('rechaza un desafío expirado', async () => {

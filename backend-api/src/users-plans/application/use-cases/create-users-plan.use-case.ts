@@ -127,13 +127,21 @@ export class CreateUsersPlanUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      if (
-        error?.code === '23505' &&
-        error?.constraint === 'UQ_one_active_plan_per_user_tenant'
-      ) {
-        throw new BadRequestException(
-          '¡La clienta ya tiene un plan activo! No puede adquirir otro hasta completarlo.',
-        );
+      if (error?.code === '23505') {
+        if (error?.constraint === 'UQ_one_active_plan_per_user_tenant') {
+          throw new BadRequestException(
+            '¡La clienta ya tiene un plan activo! No puede adquirir otro hasta completarlo.',
+          );
+        }
+        // Mismo chequeo que ya hacía este caso de uso más arriba
+        // (findByUserIdAndStatus INACTIVE), ahora también respaldado por
+        // UQ_one_pending_plan_per_user_tenant — dos altas concurrentes para
+        // la misma clienta ya no pueden colarse ambas.
+        if (error?.constraint === 'UQ_one_pending_plan_per_user_tenant') {
+          throw new BadRequestException(
+            '¡El usuario tiene un plan en proceso de activación, no se puede crear otro! 😅',
+          );
+        }
       }
       AppLogger.error('Error al crear el UsersPlan', error);
       throw new InternalServerErrorException(

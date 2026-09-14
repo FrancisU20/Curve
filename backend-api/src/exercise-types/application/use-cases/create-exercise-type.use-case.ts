@@ -48,6 +48,13 @@ export class CreateExerciseTypeUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      // Respaldo de UQ_exercise_type_tenant_code (1788400000000) contra el
+      // mismo chequeo sin lock de más arriba.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Este tenant ya tiene un tipo de ejercicio con ese código! 😱',
+        );
+      }
       throw new InternalServerErrorException(
         '¡Ha ocurrido un error al crear el tipo de ejercicio! 😱',
       );

@@ -92,6 +92,13 @@ export class UpdateScheduleUseCase {
         error instanceof BadRequestException
       )
         throw error;
+      // Respaldo de UQ_schedule_branch_type_day_hour (1789396000000), ver
+      // create-schedule.use-case.ts.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Ya existe un horario con esa hora de inicio y categoría de día para esa sucursal y tipo! 😱',
+        );
+      }
       throw new InternalServerErrorException(
         'Error interno al actualizar el horario.',
       );

@@ -69,6 +69,14 @@ export class CreateScheduleUseCase {
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
+      // Respaldo de UQ_schedule_branch_type_day_hour (1789396000000) contra
+      // el mismo chequeo sin lock de más arriba — dos altas concurrentes
+      // para el mismo horario ya no pueden colar dos filas.
+      if (error?.code === '23505') {
+        throw new BadRequestException(
+          '¡Ya existe un horario con esa hora de inicio y categoría de día para esa sucursal y tipo! 😱',
+        );
+      }
       throw new InternalServerErrorException(
         '¡Ha ocurrido un error al crear el horario! 😱',
       );

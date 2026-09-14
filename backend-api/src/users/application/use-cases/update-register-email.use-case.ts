@@ -75,6 +75,11 @@ export class UpdateRegisterEmailUseCase {
         error instanceof ConflictException
       )
         throw error;
+      // Respaldo de UQ_users_email_active contra el mismo chequeo sin lock
+      // de más arriba.
+      if (error?.code === '23505') {
+        throw new ConflictException('Este correo ya está en uso.');
+      }
       throw new InternalServerErrorException(
         'Error interno al actualizar el correo. Intenta de nuevo.',
       );

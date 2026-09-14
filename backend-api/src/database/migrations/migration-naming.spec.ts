@@ -25,6 +25,7 @@ import { AddActiveBranchToUsers1789370000000 } from './1789370000000-AddActiveBr
 import { ActivateAquaPilatesAtTriana1789380000000 } from './1789380000000-ActivateAquaPilatesAtTriana';
 import { SeedAquaPilatesAtTriana1789385000000 } from './1789385000000-SeedAquaPilatesAtTriana';
 import { ConvertLegacyPlansToMasterPlans1789390000000 } from './1789390000000-ConvertLegacyPlansToMasterPlans';
+import { AddUniquePendingPlanIndex1789395000000 } from './1789395000000-AddUniquePendingPlanIndex';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -57,6 +58,7 @@ describe('database migrations', () => {
       new ActivateAquaPilatesAtTriana1789380000000(),
       new SeedAquaPilatesAtTriana1789385000000(),
       new ConvertLegacyPlansToMasterPlans1789390000000(),
+      new AddUniquePendingPlanIndex1789395000000(),
     ];
 
     for (const migration of migrations) {
