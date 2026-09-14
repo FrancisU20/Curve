@@ -19,7 +19,10 @@ export function bookingAllowed(
   now = new Date(),
   timeZone = ECUADOR_TIME_ZONE,
 ): boolean {
-  const day = typeof date === 'string' ? date.slice(0, 10) : date.toISOString().slice(0, 10);
+  const day =
+    typeof date === 'string'
+      ? date.slice(0, 10)
+      : date.toISOString().slice(0, 10);
   const start = fromZonedTime(`${day}T${time.slice(0, 5)}:00`, timeZone);
   return start.getTime() - now.getTime() > BOOKING_NOTICE_MS;
 }

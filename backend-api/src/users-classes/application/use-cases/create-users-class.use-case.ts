@@ -76,13 +76,17 @@ export class CreateUsersClassUseCase {
         ],
       });
 
-      if (!bookingAllowed(
-        classToBook.classDate,
-        classToBook.schedule.startHour,
-        new Date(),
-        classToBook.schedule.branch.tenant.timezone,
-      )) {
-        throw new BadRequestException('Debes reservar con más de 2 horas de anticipación.');
+      if (
+        !bookingAllowed(
+          classToBook.classDate,
+          classToBook.schedule.startHour,
+          new Date(),
+          classToBook.schedule.branch.tenant.timezone,
+        )
+      ) {
+        throw new BadRequestException(
+          'Debes reservar con más de 2 horas de anticipación.',
+        );
       }
 
       const tenantId = classToBook.schedule.branch.tenant.id;

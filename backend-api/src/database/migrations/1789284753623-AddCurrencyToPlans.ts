@@ -23,8 +23,6 @@ export class AddCurrencyToPlans1789284753623 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `ALTER TABLE plans DROP COLUMN IF EXISTS currency`,
-    );
+    await queryRunner.query(`ALTER TABLE plans DROP COLUMN IF EXISTS currency`);
   }
 }
