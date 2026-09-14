@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.codelabs.app.curve",
-      "buildNumber": "18"
+      "buildNumber": "20"
     },
     "android": {
       "versionCode": 20,
