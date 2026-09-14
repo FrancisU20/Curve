@@ -19,6 +19,7 @@ import { SplitOtpChallengeFromUsers1789347771884 } from './1789347771884-SplitOt
 import { SplitPaymentMethodBankDetails1789348382899 } from './1789348382899-SplitPaymentMethodBankDetails';
 import { SplitClassAttendanceFromUsersClasses1789348676185 } from './1789348676185-SplitClassAttendanceFromUsersClasses';
 import { ConvertNutritionalDataToJsonb1789349063757 } from './1789349063757-ConvertNutritionalDataToJsonb';
+import { AddSecondaryForeignKeyIndexes1789350915661 } from './1789350915661-AddSecondaryForeignKeyIndexes';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -45,6 +46,7 @@ describe('database migrations', () => {
       new SplitPaymentMethodBankDetails1789348382899(),
       new SplitClassAttendanceFromUsersClasses1789348676185(),
       new ConvertNutritionalDataToJsonb1789349063757(),
+      new AddSecondaryForeignKeyIndexes1789350915661(),
     ];
 
     for (const migration of migrations) {
