@@ -1,5 +1,6 @@
 import * as argon2 from 'argon2';
 import { BadRequestException } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import { ConfirmForgotPasswordUseCase } from './confirm-forgot-password.use-case';
 import { UserRepositoryPort } from '../../domain/ports/user.repository.port';
 import { User } from '../../entities/user.entity';
@@ -12,12 +13,39 @@ const USER: User = {
   phone: '0999999999',
 } as User;
 
+function buildDataSource(
+  otpChallenge: { code: string; expiresAt: Date } | null,
+) {
+  const challengeRepo = {
+    findOne: jest.fn().mockResolvedValue(
+      otpChallenge
+        ? {
+            id: 'challenge-1',
+            code: otpChallenge.code,
+            expiresAt: otpChallenge.expiresAt,
+          }
+        : null,
+    ),
+    delete: jest.fn().mockResolvedValue(undefined),
+  };
+  const queryRunner = {
+    connect: jest.fn().mockResolvedValue(undefined),
+    startTransaction: jest.fn().mockResolvedValue(undefined),
+    commitTransaction: jest.fn().mockResolvedValue(undefined),
+    rollbackTransaction: jest.fn().mockResolvedValue(undefined),
+    release: jest.fn().mockResolvedValue(undefined),
+    manager: { getRepository: jest.fn().mockReturnValue(challengeRepo) },
+  };
+  const dataSource = {
+    createQueryRunner: jest.fn().mockReturnValue(queryRunner),
+  };
+  return { dataSource, challengeRepo, queryRunner };
+}
+
 function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
   const repository: Partial<jest.Mocked<UserRepositoryPort>> = {
     findByPhone: jest.fn().mockResolvedValue(USER),
     setOtpChallenge: jest.fn().mockResolvedValue(undefined),
-    findOtpChallenge: jest.fn().mockResolvedValue(otpChallenge),
-    clearOtpChallenge: jest.fn().mockResolvedValue(undefined),
   };
   const cognito: Partial<jest.Mocked<CognitoService>> = {
     adminSetPermanentPassword: jest.fn().mockResolvedValue(undefined),
@@ -27,12 +55,14 @@ function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
     maskPhone: jest.fn().mockReturnValue('****9999'),
     sendSms: jest.fn().mockResolvedValue(undefined),
   };
+  const { dataSource, challengeRepo } = buildDataSource(otpChallenge);
   const useCase = new ConfirmForgotPasswordUseCase(
     repository as UserRepositoryPort,
     cognito as unknown as CognitoService,
     sms as unknown as SmsService,
+    dataSource as unknown as DataSource,
   );
-  return { useCase, repository, cognito, sms };
+  return { useCase, repository, cognito, sms, challengeRepo };
 }
 
 describe('ConfirmForgotPasswordUseCase — desafío OTP por SMS', () => {
@@ -51,9 +81,9 @@ describe('ConfirmForgotPasswordUseCase — desafío OTP por SMS', () => {
     expect(await argon2.verify(hashedCode, '654321')).toBe(true);
   });
 
-  it('restablece la contraseña con el código correcto y limpia el desafío', async () => {
+  it('restablece la contraseña con el código correcto y consume (borra) el desafío', async () => {
     const hashedCode = await argon2.hash('654321');
-    const { useCase, repository, cognito } = buildUseCase({
+    const { useCase, cognito, challengeRepo } = buildUseCase({
       code: hashedCode,
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -71,7 +101,7 @@ describe('ConfirmForgotPasswordUseCase — desafío OTP por SMS', () => {
       USER.email,
       'NuevaClave123!',
     );
-    expect(repository.clearOtpChallenge).toHaveBeenCalledWith(USER.id);
+    expect(challengeRepo.delete).toHaveBeenCalledWith({ id: 'challenge-1' });
   });
 
   it('rechaza un desafío expirado', async () => {
