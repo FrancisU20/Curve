@@ -139,9 +139,10 @@ export interface UserPasswordUpdate {
 
 // Cupo de clases que otorga un plan para un tipo de ejercicio puntual.
 // Reemplaza Plan.classesCount: una fila = plan de un solo tipo, 2+ = mix.
+// exerciseType null = plan maestro (pool compartido entre cualquier tipo).
 export interface PlanTypeAllocation {
   id: string;
-  exerciseType: ExerciseType;
+  exerciseType: ExerciseType | null;
   classesCount: number;
 }
 
@@ -168,9 +169,10 @@ export type UserPlanOrigin = "PAID" | "COMPLIMENTARY";
 
 // Espeja plan_type_allocations al momento de la compra — allocatedClasses es
 // una foto fija, no se relee del catálogo si el plan cambia después.
+// exerciseType null = plan maestro (pool compartido entre cualquier tipo).
 export interface UsersPlanTypeConsumption {
   id: string;
-  exerciseType: ExerciseType;
+  exerciseType: ExerciseType | null;
   allocatedClasses: number;
   scheduledClasses: number;
 }

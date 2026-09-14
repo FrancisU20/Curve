@@ -332,7 +332,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
           const remaining = row.allocatedClasses - row.scheduledClasses;
           const ratio     = row.allocatedClasses > 0 ? remaining / row.allocatedClasses : 0;
           const low       = ratio <= 0.25;
-          const tintColor = low ? colors.red300 : (row.exerciseType.color ?? colors.brown200);
+          const tintColor = low ? colors.red300 : (row.exerciseType?.color ?? colors.brown200);
 
           return (
             <View style={plan.section}>
@@ -347,7 +347,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
                 }]} />
               </View>
               <CustomText size="xs" color="grey100" align="center">
-                {row.exerciseType.name} disponibles
+                {row.exerciseType?.name ?? 'Cualquier tipo'} disponibles
               </CustomText>
             </View>
           );

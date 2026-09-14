@@ -10,7 +10,8 @@ import { rh, rw, colors, borderRadius } from '@/theme';
 
 export interface PlanTypeConsumptionItem {
   id: string;
-  exerciseType: { id: string; code: string; name: string; color: string | null };
+  // null = plan maestro (pool compartido, cubre cualquier tipo).
+  exerciseType: { id: string; code: string; name: string; color: string | null } | null;
   allocatedClasses: number;
   scheduledClasses: number;
 }
@@ -66,7 +67,7 @@ export function PlanTypeSwiper({
                 dotStyles.dot,
                 i === active && [
                   dotStyles.dotActive,
-                  { backgroundColor: item.exerciseType.color ?? colors.brown200 },
+                  { backgroundColor: item.exerciseType?.color ?? colors.brown200 },
                 ],
               ]}
             />

@@ -355,7 +355,7 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
           return (
             <View style={{ gap: rh(6) }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <CustomText size="xs" color="grey100">Clases usadas · {row.exerciseType.name}</CustomText>
+                <CustomText size="xs" color="grey100">Clases usadas · {row.exerciseType?.name ?? 'Cualquier tipo'}</CustomText>
                 <CustomText size="xs" weight="semibold" color={low ? 'red300' : 'black100'}>
                   {row.scheduledClasses} / {row.allocatedClasses}
                 </CustomText>
@@ -363,7 +363,7 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
               <View style={pc.progressTrack}>
                 <View style={[pc.progressFill, {
                   width: `${Math.min(ratio * 100, 100)}%` as any,
-                  backgroundColor: low ? colors.red300 : (row.exerciseType.color ?? colors.green200),
+                  backgroundColor: low ? colors.red300 : (row.exerciseType?.color ?? colors.green200),
                 }]} />
               </View>
             </View>

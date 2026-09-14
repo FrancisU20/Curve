@@ -553,16 +553,22 @@ export default function ClassPage() {
   });
 
   // Solo se puede agendar un tipo de ejercicio cubierto por el plan activo
-  // — con un solo tipo (hoy) esto no filtra nada visible, pero es lo que
-  // impide ofrecer Aqua a quien solo pagó Tradicional en cuanto exista.
+  // — impide ofrecer Aqua a quien solo pagó Tradicional. Un plan maestro
+  // tiene una fila de consumo con exerciseType null (pool compartido: cubre
+  // cualquier tipo), así que no filtra nada.
   const { data: plans = [] } = useQuery({
     queryKey: ['userPlans', user?.id],
     queryFn:  () => userPlanService.getAll(user!.id),
     enabled:  guardPassed && !!user?.id,
   });
   const activePlan = plans.find((p) => p.status === 'A');
-  const coveredTypeIds = new Set(activePlan?.consumption.map((c) => c.exerciseType.id) ?? []);
-  const bookableClasses = activePlan ? classes.filter((c) => coveredTypeIds.has(c.schedule.exerciseType.id)) : classes;
+  const hasSharedPool = activePlan?.consumption.some((c) => c.exerciseType === null) ?? false;
+  const coveredTypeIds = new Set(
+    activePlan?.consumption.filter((c) => c.exerciseType !== null).map((c) => c.exerciseType!.id) ?? [],
+  );
+  const bookableClasses = !activePlan || hasSharedPool
+    ? classes
+    : classes.filter((c) => coveredTypeIds.has(c.schedule.exerciseType.id));
 
   const bookMutation = useMutation({
     mutationFn: (classId: string) =>
