@@ -9,6 +9,7 @@ import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreateUsersNutritionalSheetDto } from '../../dto/create-users-nutritional-sheet.dto';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
+import { parseNutritionalData } from '../../parse-nutritional-data.helper';
 import {
   USER_NUTRITIONAL_SHEET_REPOSITORY,
   UserNutritionalSheetRepositoryPort,
@@ -35,7 +36,9 @@ export class CreateUserNutritionalSheetUseCase {
       const newUserNutritionalSheet = this.repository.create({
         user,
         tenant: { id: createUsersNutritionalSheetDto.tenantId } as any,
-        userNutritionalData: createUsersNutritionalSheetDto.userNutritionalData,
+        userNutritionalData: parseNutritionalData(
+          createUsersNutritionalSheetDto.userNutritionalData,
+        ),
       });
 
       await this.repository.save(newUserNutritionalSheet);

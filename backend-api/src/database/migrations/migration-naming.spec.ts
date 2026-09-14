@@ -18,6 +18,7 @@ import { ArchiveLegacyAnalyticsAndCloseSchemaGaps1789346591852 } from './1789346
 import { SplitOtpChallengeFromUsers1789347771884 } from './1789347771884-SplitOtpChallengeFromUsers';
 import { SplitPaymentMethodBankDetails1789348382899 } from './1789348382899-SplitPaymentMethodBankDetails';
 import { SplitClassAttendanceFromUsersClasses1789348676185 } from './1789348676185-SplitClassAttendanceFromUsersClasses';
+import { ConvertNutritionalDataToJsonb1789349063757 } from './1789349063757-ConvertNutritionalDataToJsonb';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -43,6 +44,7 @@ describe('database migrations', () => {
       new SplitOtpChallengeFromUsers1789347771884(),
       new SplitPaymentMethodBankDetails1789348382899(),
       new SplitClassAttendanceFromUsersClasses1789348676185(),
+      new ConvertNutritionalDataToJsonb1789349063757(),
     ];
 
     for (const migration of migrations) {

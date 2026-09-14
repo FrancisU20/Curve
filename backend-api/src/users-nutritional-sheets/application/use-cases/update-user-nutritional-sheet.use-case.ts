@@ -9,6 +9,7 @@ import { AppLogger } from 'src/common/logging/app-logger';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdateUsersNutritionalSheetDto } from '../../dto/update-users-nutritional-sheet.dto';
 import { UserNutritionalSheet } from '../../entities/users-nutritional-sheet.entity';
+import { parseNutritionalData } from '../../parse-nutritional-data.helper';
 import {
   USER_NUTRITIONAL_SHEET_REPOSITORY,
   UserNutritionalSheetRepositoryPort,
@@ -34,7 +35,12 @@ export class UpdateUserNutritionalSheetUseCase {
       }
 
       await this.repository.updateById(id, {
-        userNutritionalData: updateUsersNutritionalSheetDto.userNutritionalData,
+        ...(updateUsersNutritionalSheetDto.userNutritionalData !==
+          undefined && {
+          userNutritionalData: parseNutritionalData(
+            updateUsersNutritionalSheetDto.userNutritionalData,
+          ),
+        }),
       });
       const updatedUserNutritionalSheet = await this.repository.findById(id);
       return new StandardResponse<UserNutritionalSheet>(

@@ -1,4 +1,4 @@
-import { IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
 
 export class CreateUsersNutritionalSheetDto {
   @IsUUID()
@@ -9,6 +9,8 @@ export class CreateUsersNutritionalSheetDto {
   @IsString()
   tenantId: string; // Tenant al que pertenece esta ficha
 
-  @IsString()
-  userNutritionalData: string; // ID del plan
+  // Acepta string (JSON serializado, como manda el frontend hoy) u objeto —
+  // ver parse-nutritional-data.helper.ts.
+  @IsNotEmpty()
+  userNutritionalData: string | Record<string, unknown>;
 }
