@@ -101,9 +101,13 @@ export class CreateUsersClassUseCase {
         relations: ['exerciseType'],
       });
 
-      const matchedRow = consumptionRows.find(
-        (row) => row.exerciseType.id === exerciseTypeId,
-      );
+      // Primero busca el cupo específico de este tipo; si el plan es
+      // "maestro" (pool compartido) no tendrá fila por tipo, sino una única
+      // fila comodín (exerciseType null) que cubre cualquier clase.
+      const matchedRow =
+        consumptionRows.find(
+          (row) => row.exerciseType?.id === exerciseTypeId,
+        ) ?? consumptionRows.find((row) => row.exerciseType === null);
 
       if (!matchedRow) {
         throw new BadRequestException(

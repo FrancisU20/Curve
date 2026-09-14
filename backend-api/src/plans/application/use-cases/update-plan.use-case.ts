@@ -11,6 +11,7 @@ import {
   PLAN_REPOSITORY,
   PlanRepositoryPort,
 } from '../../domain/ports/plan.repository.port';
+import { assertValidTypeAllocations } from '../validate-plan-type-allocations';
 
 @Injectable()
 export class UpdatePlanUseCase {
@@ -23,6 +24,9 @@ export class UpdatePlanUseCase {
     id: string,
     updatePlanDto: UpdatePlanDto,
   ): Promise<StandardResponse<Plan>> {
+    if (updatePlanDto.typeAllocations) {
+      assertValidTypeAllocations(updatePlanDto.typeAllocations);
+    }
     try {
       const plan = await this.planRepository.findById(id);
 

@@ -15,8 +15,17 @@ import { ExerciseType } from 'src/exercise-types/entities/exercise-type.entity';
  * plan (tradicional/aqua/mix) no es una columna: se deriva de cuántas filas
  * tiene un plan (1 = ese tipo, 2+ = mix). Reemplaza el classesCount único
  * que tenía Plan.
+ *
+ * exerciseType puede ser null: significa "cualquier tipo" (plan maestro, un
+ * único pool de cupos compartido). Un plan maestro es siempre una sola fila
+ * comodín, nunca se mezcla con filas de tipo específico (se valida en la
+ * aplicación, ver validate-plan-type-allocations.ts).
  */
 @Index('UQ_plan_type_allocation', ['plan', 'exerciseType'], { unique: true })
+@Index('UQ_plan_type_allocation_wildcard', ['plan'], {
+  unique: true,
+  where: 'exercise_type_id IS NULL',
+})
 @Entity('plan_type_allocations')
 export class PlanTypeAllocation {
   @PrimaryGeneratedColumn('uuid')
@@ -29,9 +38,9 @@ export class PlanTypeAllocation {
   @JoinColumn({ name: 'plan_id' })
   plan: Plan;
 
-  @ManyToOne(() => ExerciseType, { nullable: false, onDelete: 'CASCADE' })
+  @ManyToOne(() => ExerciseType, { nullable: true, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'exercise_type_id' })
-  exerciseType: ExerciseType;
+  exerciseType: ExerciseType | null;
 
   @Column({ type: 'int', name: 'classes_count' })
   classesCount: number;

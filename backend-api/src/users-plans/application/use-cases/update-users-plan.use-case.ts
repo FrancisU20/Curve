@@ -102,7 +102,7 @@ export class UpdateUsersPlanUseCase {
         await this.usersPlanRepository.createConsumptionRows(
           userPlan.id,
           newPlan.allocations.map((allocation) => ({
-            exerciseTypeId: allocation.exerciseType.id,
+            exerciseTypeId: allocation.exerciseType?.id ?? null,
             classesCount: allocation.classesCount,
           })),
         );

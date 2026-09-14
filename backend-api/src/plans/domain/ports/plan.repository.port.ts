@@ -4,7 +4,8 @@ import { PlanTypeAllocation } from '../../entities/plan-type-allocation.entity';
 export const PLAN_REPOSITORY = Symbol('PLAN_REPOSITORY');
 
 export interface PlanAllocationInput {
-  exerciseTypeId: string;
+  // null/undefined = "cualquier tipo" (plan maestro, pool compartido).
+  exerciseTypeId?: string | null;
   classesCount: number;
 }
 

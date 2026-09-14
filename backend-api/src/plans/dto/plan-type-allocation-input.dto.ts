@@ -1,9 +1,10 @@
-import { IsNotEmpty, IsUUID, IsInt, Min } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsUUID, IsInt, Min } from 'class-validator';
 
 export class PlanTypeAllocationInputDto {
-  @IsNotEmpty()
+  // Ausente/null = "cualquier tipo" (plan maestro, pool compartido).
+  @IsOptional()
   @IsUUID()
-  exerciseTypeId: string;
+  exerciseTypeId?: string;
 
   @IsNotEmpty()
   @IsInt({ message: 'El número de clases debe ser un entero válido.' })

@@ -61,7 +61,9 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
     const rows = allocations.map((allocation) =>
       this.allocationRepository.create({
         plan: { id: planId } as Plan,
-        exerciseType: { id: allocation.exerciseTypeId } as any,
+        exerciseType: allocation.exerciseTypeId
+          ? ({ id: allocation.exerciseTypeId } as any)
+          : null,
         classesCount: allocation.classesCount,
       }),
     );

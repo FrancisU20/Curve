@@ -26,7 +26,8 @@ export interface CreateUsersPlanParams {
 }
 
 export interface ConsumptionAllocationInput {
-  exerciseTypeId: string;
+  // null = "cualquier tipo" (compra de un plan maestro, pool compartido).
+  exerciseTypeId: string | null;
   classesCount: number;
 }
 

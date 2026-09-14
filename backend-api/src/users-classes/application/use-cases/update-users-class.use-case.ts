@@ -104,10 +104,12 @@ export class UpdateUsersClassUseCase {
               where: { usersPlan: { id: plan.id } },
               relations: ['exerciseType'],
             });
-            const matchedRow = consumptionRows.find(
-              (row) =>
-                row.exerciseType.id === booking.class.schedule.exerciseType.id,
-            );
+            const matchedRow =
+              consumptionRows.find(
+                (row) =>
+                  row.exerciseType?.id ===
+                  booking.class.schedule.exerciseType.id,
+              ) ?? consumptionRows.find((row) => row.exerciseType === null);
 
             if (matchedRow && matchedRow.scheduledClasses > 0) {
               const newScheduledCount = matchedRow.scheduledClasses - 1;

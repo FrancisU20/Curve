@@ -111,7 +111,7 @@ export class CreateUsersPlanUseCase {
       await this.usersPlanRepository.createConsumptionRows(
         savedPlan.id,
         plan.allocations.map((allocation) => ({
-          exerciseTypeId: allocation.exerciseType.id,
+          exerciseTypeId: allocation.exerciseType?.id ?? null,
           classesCount: allocation.classesCount,
         })),
       );

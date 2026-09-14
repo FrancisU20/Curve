@@ -81,7 +81,9 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     const rows = allocations.map((allocation) =>
       this.consumptionRepository.create({
         usersPlan: { id: usersPlanId } as UsersPlan,
-        exerciseType: { id: allocation.exerciseTypeId } as any,
+        exerciseType: allocation.exerciseTypeId
+          ? ({ id: allocation.exerciseTypeId } as any)
+          : null,
         allocatedClasses: allocation.classesCount,
         scheduledClasses: 0,
       }),

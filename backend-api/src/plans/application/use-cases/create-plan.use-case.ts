@@ -11,6 +11,7 @@ import {
   PLAN_REPOSITORY,
   PlanRepositoryPort,
 } from '../../domain/ports/plan.repository.port';
+import { assertValidTypeAllocations } from '../validate-plan-type-allocations';
 
 @Injectable()
 export class CreatePlanUseCase {
@@ -20,6 +21,7 @@ export class CreatePlanUseCase {
   ) {}
 
   async execute(createPlanDto: CreatePlanDto): Promise<StandardResponse<Plan>> {
+    assertValidTypeAllocations(createPlanDto.typeAllocations);
     try {
       const newPlan = this.planRepository.create({
         tenant: { id: createPlanDto.tenantId } as any,
