@@ -23,6 +23,8 @@ import { AddSecondaryForeignKeyIndexes1789350915661 } from './1789350915661-AddS
 import { AddSharedPoolPlanSupport1789360000000 } from './1789360000000-AddSharedPoolPlanSupport';
 import { AddActiveBranchToUsers1789370000000 } from './1789370000000-AddActiveBranchToUsers';
 import { ActivateAquaPilatesAtTriana1789380000000 } from './1789380000000-ActivateAquaPilatesAtTriana';
+import { SeedAquaPilatesAtTriana1789385000000 } from './1789385000000-SeedAquaPilatesAtTriana';
+import { ConvertLegacyPlansToMasterPlans1789390000000 } from './1789390000000-ConvertLegacyPlansToMasterPlans';
 import { QueryRunner } from 'typeorm';
 
 describe('database migrations', () => {
@@ -53,6 +55,8 @@ describe('database migrations', () => {
       new AddSharedPoolPlanSupport1789360000000(),
       new AddActiveBranchToUsers1789370000000(),
       new ActivateAquaPilatesAtTriana1789380000000(),
+      new SeedAquaPilatesAtTriana1789385000000(),
+      new ConvertLegacyPlansToMasterPlans1789390000000(),
     ];
 
     for (const migration of migrations) {
