@@ -109,7 +109,7 @@ function StepBar({ current }: { current: number }) {
               <CustomText
                 size="xs"
                 weight={active ? 'semibold' : 'normal'}
-                color={active ? 'brown200' : 'grey100'}
+                color={active ? 'brand200' : 'grey100'}
                 align="center"
               >
                 {s.label}
@@ -139,7 +139,7 @@ const stepbar = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   done:     { backgroundColor: colors.green200 },
-  active:   { backgroundColor: colors.brown200 },
+  active:   { backgroundColor: colors.brand200 },
   line:     { flex: 1, height: 2, backgroundColor: colors.beige100, marginBottom: rh(16) },
   lineDone: { backgroundColor: colors.green200 },
 });
@@ -150,10 +150,10 @@ function SectionHeader({ title, icon, subtitle }: { title: string; icon: string;
   return (
     <View style={sh.row}>
       <View style={sh.iconBg}>
-        <Ionicons name={icon as any} size={rw(20)} color={colors.brown200} />
+        <Ionicons name={icon as any} size={rw(20)} color={colors.brand200} />
       </View>
       <View style={{ flex: 1 }}>
-        <CustomText size="lg" weight="bold" color="brown400">{title}</CustomText>
+        <CustomText size="lg" weight="bold" color="brand400">{title}</CustomText>
         {!!subtitle && <CustomText size="xs" color="grey100">{subtitle}</CustomText>}
       </View>
     </View>
@@ -190,7 +190,7 @@ function InfoChip({ label, value, icon }: { label: string; value: string; icon: 
   return (
     <View style={chip.container}>
       <View style={chip.iconBg}>
-        <Ionicons name={icon as any} size={rw(13)} color={colors.brown200} />
+        <Ionicons name={icon as any} size={rw(13)} color={colors.brand200} />
       </View>
       <View style={{ flex: 1 }}>
         <CustomText size="xs" color="grey100" numberOfLines={1}>{label}</CustomText>
@@ -250,13 +250,13 @@ function SelectPicker({ label, value, options, onSelect }: {
                 <CustomText
                   size="sm"
                   weight={value === opt ? 'semibold' : 'normal'}
-                  color={value === opt ? 'brown200' : 'black100'}
+                  color={value === opt ? 'brand200' : 'black100'}
                   style={{ flex: 1 }}
                 >
                   {opt}
                 </CustomText>
                 {value === opt && (
-                  <Ionicons name="checkmark-circle" size={rw(20)} color={colors.brown200} />
+                  <Ionicons name="checkmark-circle" size={rw(20)} color={colors.brand200} />
                 )}
               </TouchableOpacity>
             ))}
@@ -328,7 +328,7 @@ const tog = StyleSheet.create({
   btn:    { paddingVertical: rh(7), paddingHorizontal: rw(18), backgroundColor: colors.white100 },
   left:   { borderRightWidth: 0.5, borderRightColor: colors.beige200 },
   right:  { borderLeftWidth: 0.5, borderLeftColor: colors.beige200 },
-  active: { backgroundColor: colors.brown200 },
+  active: { backgroundColor: colors.brand200 },
 });
 
 // ─── HabitRow ─────────────────────────────────────────────────────────────────
@@ -341,7 +341,7 @@ function HabitRow({ label, icon, value, onChange, children }: {
     <View style={hab.wrapper}>
       <View style={hab.row}>
         <View style={hab.iconBg}>
-          <Ionicons name={icon as any} size={rw(15)} color={colors.brown200} />
+          <Ionicons name={icon as any} size={rw(15)} color={colors.brand200} />
         </View>
         <CustomText size="sm" color="black100" style={{ flex: 1 }}>{label}</CustomText>
         <YesNoToggle value={value} onChange={onChange} />
@@ -379,7 +379,7 @@ function MealStepper({ value, onChange }: { value: number; onChange: (v: number)
     <View style={meal.container}>
       <View style={meal.labelRow}>
         <View style={meal.iconBg}>
-          <Ionicons name="restaurant-outline" size={rw(16)} color={colors.brown200} />
+          <Ionicons name="restaurant-outline" size={rw(16)} color={colors.brand200} />
         </View>
         <CustomText size="sm" color="black100" style={{ flex: 1 }}>Número de comidas al día</CustomText>
       </View>
@@ -390,10 +390,10 @@ function MealStepper({ value, onChange }: { value: number; onChange: (v: number)
           disabled={value <= 1}
           activeOpacity={0.8}
         >
-          <Ionicons name="remove-outline" size={rw(22)} color={value > 1 ? colors.brown200 : colors.grey200} />
+          <Ionicons name="remove-outline" size={rw(22)} color={value > 1 ? colors.brand200 : colors.grey200} />
         </TouchableOpacity>
         <View style={meal.numWrap}>
-          <CustomText size="3xl" weight="bold" color="brown200">{value}</CustomText>
+          <CustomText size="3xl" weight="bold" color="brand200">{value}</CustomText>
           <CustomText size="xs" color="grey100">comidas</CustomText>
         </View>
         <TouchableOpacity
@@ -402,7 +402,7 @@ function MealStepper({ value, onChange }: { value: number; onChange: (v: number)
           disabled={value >= 10}
           activeOpacity={0.8}
         >
-          <Ionicons name="add-outline" size={rw(22)} color={value < 10 ? colors.brown200 : colors.grey200} />
+          <Ionicons name="add-outline" size={rw(22)} color={value < 10 ? colors.brand200 : colors.grey200} />
         </TouchableOpacity>
       </View>
     </View>
@@ -455,7 +455,7 @@ function DiseaseCard({ label, icon, active, onToggle, cardWidth }: {
       <CustomText
         size="xs"
         weight={active ? 'semibold' : 'normal'}
-        color={active ? 'brown200' : 'grey100'}
+        color={active ? 'brand200' : 'grey100'}
         align="center"
         numberOfLines={2}
       >
@@ -478,13 +478,13 @@ const dis = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 2,
   },
-  cardActive:   { borderColor: colors.brown200 + '80', backgroundColor: colors.brown200 + '0A' },
+  cardActive:   { borderColor: colors.brand200 + '80', backgroundColor: colors.brand200 + '0A' },
   iconBg: {
     width: rw(48), height: rw(48), borderRadius: rw(24),
     backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
   },
-  iconBgActive: { backgroundColor: colors.brown200 },
+  iconBgActive: { backgroundColor: colors.brand200 },
 });
 
 // ─── MeasureInput ─────────────────────────────────────────────────────────────
@@ -496,7 +496,7 @@ function MeasureInput({ label, icon, value, unit, onChange }: {
   return (
     <View style={meas.card}>
       <View style={meas.iconBg}>
-        <Ionicons name={icon as any} size={rw(18)} color={colors.brown200} />
+        <Ionicons name={icon as any} size={rw(18)} color={colors.brand200} />
       </View>
       {/* Text + input — flex:1 so it never pushes the badge out */}
       <View style={{ flex: 1 }}>
@@ -512,7 +512,7 @@ function MeasureInput({ label, icon, value, unit, onChange }: {
       </View>
       {/* Badge at card-row level — always inside card padding */}
       <View style={meas.unitBadge}>
-        <CustomText size="xs" weight="semibold" color="brown300">{unit}</CustomText>
+        <CustomText size="xs" weight="semibold" color="brand300">{unit}</CustomText>
       </View>
     </View>
   );
@@ -557,16 +557,16 @@ function NoPlanBanner() {
   return (
     <View style={npl.wrap}>
       <View style={npl.iconWrap}>
-        <Ionicons name="lock-closed-outline" size={rw(36)} color={colors.brown200} />
+        <Ionicons name="lock-closed-outline" size={rw(36)} color={colors.brand200} />
       </View>
-      <CustomText size="xl" weight="bold" color="brown400" align="center">Necesitas un plan</CustomText>
+      <CustomText size="xl" weight="bold" color="brand400" align="center">Necesitas un plan</CustomText>
       <CustomText size="sm" color="grey100" align="center">
         La ficha nutricional está disponible para miembros con un plan activo o en proceso de activación.
       </CustomText>
       <CustomButton
         label="Ver planes"
         onPress={() => router.push('/(client)/plans')}
-        style={{ backgroundColor: colors.brown200, marginTop: rh(4) }}
+        style={{ backgroundColor: colors.brand200, marginTop: rh(4) }}
       />
       <TouchableOpacity
         style={npl.wa}
@@ -944,8 +944,8 @@ export default function NutritionalInfoPage() {
         <View style={styles.navRow}>
           {step > 1 ? (
             <TouchableOpacity style={styles.backBtn} onPress={() => setStep((s) => s - 1)} activeOpacity={0.8}>
-              <Ionicons name="chevron-back" size={rw(20)} color={colors.brown200} />
-              <CustomText size="sm" weight="semibold" color="brown200">Atrás</CustomText>
+              <Ionicons name="chevron-back" size={rw(20)} color={colors.brand200} />
+              <CustomText size="sm" weight="semibold" color="brand200">Atrás</CustomText>
             </TouchableOpacity>
           ) : (
             <View />
@@ -1015,7 +1015,7 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(12), paddingHorizontal: rw(24),
     borderRadius: borderRadius.lg,
   },

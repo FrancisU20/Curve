@@ -64,7 +64,7 @@ function ClassCard({ cls, booked, onSelect }: {
       activeOpacity={0.8}
     >
       {/* Accent bar */}
-      <View style={[cc.accent, { backgroundColor: full ? colors.red300 : colors.brown200 }]} />
+      <View style={[cc.accent, { backgroundColor: full ? colors.red300 : colors.brand200 }]} />
 
       {/* Time */}
       <View style={cc.timeCol}>
@@ -75,7 +75,7 @@ function ClassCard({ cls, booked, onSelect }: {
       {/* Stats */}
       <View style={{ flex: 1, gap: rh(6) }}>
         <View style={cc.statRow}>
-          <Ionicons name="people-outline" size={rw(13)} color={colors.brown200} />
+          <Ionicons name="people-outline" size={rw(13)} color={colors.brand200} />
           <CustomText size="sm" weight="semibold" color="black100">
             {booked} agendada{booked !== 1 ? 's' : ''}
           </CustomText>
@@ -179,7 +179,7 @@ const ar = StyleSheet.create({
   border: { borderBottomWidth: 1, borderBottomColor: colors.beige100 },
   avatar: {
     width: rw(40), height: rw(40), borderRadius: rw(20),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
   },
   badge:  { paddingHorizontal: rw(10), paddingVertical: rh(4), borderRadius: borderRadius.full },
@@ -233,7 +233,7 @@ function ClassPickerView({
       contentContainerStyle={[picker.list, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}
       renderSectionHeader={({ section }) => (
         <View style={picker.sectionHeader}>
-          <CustomText size="sm" weight="bold" color="brown400">{section.title}</CustomText>
+          <CustomText size="sm" weight="bold" color="brand400">{section.title}</CustomText>
         </View>
       )}
       renderItem={({ item }) => (
@@ -371,7 +371,7 @@ function AttendeeView({ cls, onBack }: { cls: ClassModel; onBack: () => void }) 
 
 const att = StyleSheet.create({
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(16),
     paddingBottom: rh(20),
     gap: rh(8),
@@ -515,8 +515,8 @@ export default function AdminUserClassPage() {
         <View style={styles.filterChip}>
           {matchedUser ? (
             <>
-              <Ionicons name="person-circle-outline" size={rw(14)} color={colors.brown200} />
-              <CustomText size="xs" weight="semibold" color="brown200">
+              <Ionicons name="person-circle-outline" size={rw(14)} color={colors.brand200} />
+              <CustomText size="xs" weight="semibold" color="brand200">
                 {matchedUser.name} {matchedUser.lastname}
               </CustomText>
               <CustomText size="xs" color="grey100">
@@ -548,7 +548,7 @@ export default function AdminUserClassPage() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20),
     paddingBottom: rh(24),
     gap: rh(14),

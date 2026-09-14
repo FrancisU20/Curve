@@ -1,4 +1,5 @@
 import { borderRadius, colors, rh, rs, rw } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,11 +18,12 @@ interface Props {
 export function ScreenHeader({ title, subtitle, icon, showBack = true, children }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const theme = useTheme();
 
   return (
-    <View style={styles.root}>
-      {/* Brown app bar */}
-      <View style={[styles.appBar, { paddingTop: insets.top + rh(8) }]}>
+    <View style={[styles.root, { backgroundColor: theme.brand200 }]}>
+      {/* App bar — color de marca dinámico (sucursal o tipo según pantalla) */}
+      <View style={[styles.appBar, { paddingTop: insets.top + rh(8), backgroundColor: theme.brand200 }]}>
         {!!showBack && (
           <TouchableOpacity
             onPress={() => router.replace('/(client)/dashboard')}
@@ -34,7 +36,7 @@ export function ScreenHeader({ title, subtitle, icon, showBack = true, children 
       </View>
 
       {/* Title block */}
-      <View style={styles.titleBlock}>
+      <View style={[styles.titleBlock, { backgroundColor: theme.brand200 }]}>
         {!!icon && (
           <Ionicons name={icon as any} size={rw(28)} color={colors.white100} />
         )}
@@ -53,13 +55,12 @@ export function ScreenHeader({ title, subtitle, icon, showBack = true, children 
 }
 
 const styles = StyleSheet.create({
-  root:       { flex: 1, backgroundColor: colors.brown200 },
+  root:       { flex: 1 },
   appBar: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: rw(12),
     paddingBottom: rh(8),
-    backgroundColor: colors.brown200,
   },
   backBtn:    { padding: rw(4), marginRight: rw(8) },
   titleBlock: {
@@ -67,7 +68,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(20),
     paddingVertical: rh(16),
     gap: rh(4),
-    backgroundColor: colors.brown200,
   },
   content: {
     flex: 1,

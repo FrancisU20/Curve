@@ -29,6 +29,8 @@ import { guardClassAccess } from '@/services/middleware';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBranchStore } from '@/stores/branch.store';
 import { borderRadius, colors, rh, rs, rw, useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
+import { withAlpha } from '@/theme/colorMath';
 import type { ClassModel } from '@/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -86,10 +88,11 @@ const DAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S']; // Mon–Sat
 function WeekStrip({ classes, selectedDate, onSelect }: {
   classes: ClassModel[]; selectedDate: string; onSelect: (d: string) => void;
 }) {
+  const theme = useTheme();
   const classDates = new Set(classes.map((c) => c.classDate.split('T')[0]));
 
   return (
-    <View style={week.row}>
+    <View style={[week.row, { borderBottomColor: theme.beige100 }]}>
       {WEEK_DAYS.map((d, i) => {
         const dt      = new Date(d + 'T00:00:00');
         const isPast  = d < TODAY;
@@ -100,7 +103,11 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
         return (
           <TouchableOpacity
             key={d}
-            style={[week.item, active && week.itemActive, isPast && week.itemPast]}
+            style={[
+              week.item,
+              active && [week.itemActive, { backgroundColor: theme.brand200 }],
+              isPast && week.itemPast,
+            ]}
             onPress={() => !isPast && onSelect(d)}
             activeOpacity={isPast ? 1 : 0.75}
             disabled={isPast}
@@ -108,7 +115,7 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
             <CustomText
               size="xs"
               weight="semibold"
-              style={{ color: active ? colors.white100 : isPast ? colors.beige200 : colors.grey100 }}
+              style={{ color: active ? colors.white100 : isPast ? theme.beige200 : colors.grey100 }}
             >
               {DAY_LABELS[i]}
             </CustomText>
@@ -119,9 +126,9 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
                 color: active
                   ? colors.white100
                   : isPast
-                  ? colors.beige200
+                  ? theme.beige200
                   : isToday
-                  ? colors.brown200
+                  ? theme.brand200
                   : colors.black100,
               }}
             >
@@ -129,7 +136,7 @@ function WeekStrip({ classes, selectedDate, onSelect }: {
             </CustomText>
             <View style={[
               week.dot,
-              hasCls && !isPast && week.dotActive,
+              hasCls && !isPast && [week.dotActive, { backgroundColor: theme.brand300 }],
               active && week.dotWhite,
             ]} />
           </TouchableOpacity>
@@ -143,35 +150,35 @@ const week = StyleSheet.create({
   row: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
     backgroundColor: colors.white,
   },
   item: {
     flex: 1, alignItems: 'center', gap: rh(4),
     paddingVertical: rh(12), paddingHorizontal: rw(4),
   },
-  itemActive:  { backgroundColor: colors.brown200 },
+  itemActive:  { },
   itemPast:    { },
   dot:         { width: rw(5), height: rw(5), borderRadius: rw(3), backgroundColor: 'transparent' },
-  dotActive:   { backgroundColor: colors.brown300 },
+  dotActive:   { },
   dotWhite:    { backgroundColor: 'rgba(255,255,255,0.55)' },
 });
 
 // ─── DaySummary ───────────────────────────────────────────────────────────────
 
 function DaySummary({ dateStr, count, maxW }: { dateStr: string; count: number; maxW: number }) {
+  const theme = useTheme();
   return (
-    <View style={[day.row, { maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
+    <View style={[day.row, { borderBottomColor: theme.beige100, maxWidth: maxW, alignSelf: 'center', width: '100%' }]}>
       <View style={{ flex: 1 }}>
-        <CustomText size="lg" weight="bold" color="brown400">{fmtDate(dateStr)}</CustomText>
+        <CustomText size="lg" weight="bold" color="brand400">{fmtDate(dateStr)}</CustomText>
         <CustomText size="xs" color="grey100">
           {count === 0
             ? 'Sin horarios disponibles'
             : `${count} horario${count !== 1 ? 's' : ''} disponible${count !== 1 ? 's' : ''}`}
         </CustomText>
       </View>
-      <View style={day.badge}>
-        <CustomText size="xl" weight="bold" color="brown200">{count}</CustomText>
+      <View style={[day.badge, { backgroundColor: theme.beige100 }]}>
+        <CustomText size="xl" weight="bold" color="brand200">{count}</CustomText>
       </View>
     </View>
   );
@@ -182,11 +189,10 @@ const day = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
     paddingHorizontal: rw(20), paddingVertical: rh(16),
     backgroundColor: colors.white,
-    borderBottomWidth: 1, borderBottomColor: colors.beige100,
+    borderBottomWidth: 1,
   },
   badge: {
     width: rw(44), height: rw(44), borderRadius: rw(22),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
   },
 });
@@ -196,6 +202,7 @@ const day = StyleSheet.create({
 function SlotCard({ cls, onBook, isBooking }: {
   cls: ClassModel; onBook: (id: string) => void; isBooking: boolean;
 }) {
+  const theme = useTheme();
   const spots    = cls.availableClasses;
   const full     = spots === 0;
   const low      = spots > 0 && spots <= 3;
@@ -222,15 +229,15 @@ function SlotCard({ cls, onBook, isBooking }: {
       </View>
 
       {/* Accent bar */}
-      <View style={[s.bar, { backgroundColor: full ? colors.beige200 : colors.brown200 }]} />
+      <View style={[s.bar, { backgroundColor: full ? theme.beige200 : theme.brand200 }]} />
 
       {/* Right: meta + action */}
       <View style={s.metaCol}>
         <View style={s.topRow}>
           {!!duration && (
-            <View style={s.pill}>
-              <Ionicons name="time-outline" size={rw(11)} color={colors.brown300} />
-              <CustomText size="xs" weight="semibold" color="brown300">{duration}</CustomText>
+            <View style={[s.pill, { backgroundColor: theme.beige100 }]}>
+              <Ionicons name="time-outline" size={rw(11)} color={theme.brand300} />
+              <CustomText size="xs" weight="semibold" color="brand300">{duration}</CustomText>
             </View>
           )}
           {!!cls.schedule.dayCategory && cls.schedule.dayCategory.length > 1 && (
@@ -247,7 +254,7 @@ function SlotCard({ cls, onBook, isBooking }: {
 
         {!full && (
           <TouchableOpacity
-            style={s.bookBtn}
+            style={[s.bookBtn, { backgroundColor: theme.brand200 }]}
             onPress={() => onBook(cls.id)}
             disabled={isBooking}
             activeOpacity={0.85}
@@ -296,7 +303,6 @@ const s = StyleSheet.create({
   },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: rw(4),
-    backgroundColor: colors.beige100,
     paddingHorizontal: rw(8), paddingVertical: rh(3),
     borderRadius: borderRadius.full,
   },
@@ -309,7 +315,6 @@ const s = StyleSheet.create({
   spotDot: { width: rw(6), height: rw(6), borderRadius: rw(3) },
   bookBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(6),
-    backgroundColor: colors.brown200,
     paddingHorizontal: rw(14), paddingVertical: rh(8),
     borderRadius: borderRadius.lg,
     alignSelf: 'flex-start',
@@ -331,6 +336,7 @@ function BookingPreConfirmModal({
   onCancel: () => void;
   loading: boolean;
 }) {
+  const theme = useTheme();
   if (!cls) return null;
 
   const dt       = new Date(cls.classDate + 'T00:00:00');
@@ -344,8 +350,8 @@ function BookingPreConfirmModal({
       <Pressable style={cm.overlay} onPress={onCancel}>
         <Pressable style={cm.card} onPress={() => {}}>
 
-          <View style={[cm.iconRing, { backgroundColor: colors.brown200 + '20' }]}>
-            <View style={[cm.iconInner, { backgroundColor: colors.brown200 }]}>
+          <View style={[cm.iconRing, { backgroundColor: withAlpha(theme.brand200, '20') }]}>
+            <View style={[cm.iconInner, { backgroundColor: theme.brand200 }]}>
               <Ionicons name="calendar-outline" size={rw(32)} color={colors.white100} />
             </View>
           </View>
@@ -359,17 +365,17 @@ function BookingPreConfirmModal({
 
           <View style={cm.detail}>
             <View style={cm.detailRow}>
-              <Ionicons name="body-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="body-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">
                 {cls.schedule.exerciseType.name}
               </CustomText>
             </View>
             <View style={cm.detailRow}>
-              <Ionicons name="calendar-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="calendar-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">{dateStr}</CustomText>
             </View>
             <View style={cm.detailRow}>
-              <Ionicons name="time-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="time-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">
                 {startFmt} a {endFmt}
               </CustomText>
@@ -377,7 +383,7 @@ function BookingPreConfirmModal({
           </View>
 
           <TouchableOpacity
-            style={[cm.btnPrimary, loading && { opacity: 0.7 }]}
+            style={[cm.btnPrimary, { backgroundColor: theme.brand200 }, loading && { opacity: 0.7 }]}
             onPress={onConfirm}
             disabled={loading}
             activeOpacity={0.85}
@@ -389,7 +395,7 @@ function BookingPreConfirmModal({
           </TouchableOpacity>
 
           <TouchableOpacity style={cm.btnSecondary} onPress={onCancel} disabled={loading} activeOpacity={0.8}>
-            <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+            <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
           </TouchableOpacity>
 
         </Pressable>
@@ -409,6 +415,7 @@ function BookingConfirmModal({
   onViewClasses: () => void;
   onClose: () => void;
 }) {
+  const theme = useTheme();
   if (!cls) return null;
 
   const dt        = new Date(cls.classDate + 'T00:00:00');
@@ -440,11 +447,11 @@ function BookingConfirmModal({
           {/* Class detail card */}
           <View style={cm.detail}>
             <View style={cm.detailRow}>
-              <Ionicons name="calendar-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="calendar-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">{dateStr}</CustomText>
             </View>
             <View style={cm.detailRow}>
-              <Ionicons name="time-outline" size={rw(16)} color={colors.brown200} />
+              <Ionicons name="time-outline" size={rw(16)} color={theme.brand200} />
               <CustomText size="sm" weight="semibold" color="black100">
                 {startFmt} a {endFmt}
               </CustomText>
@@ -452,13 +459,13 @@ function BookingConfirmModal({
           </View>
 
           {/* Actions */}
-          <TouchableOpacity style={cm.btnPrimary} onPress={onViewClasses} activeOpacity={0.85}>
+          <TouchableOpacity style={[cm.btnPrimary, { backgroundColor: theme.brand200 }]} onPress={onViewClasses} activeOpacity={0.85}>
             <Ionicons name="journal-outline" size={rw(16)} color={colors.white100} />
             <CustomText size="sm" weight="bold" color="white100">Ver mis clases</CustomText>
           </TouchableOpacity>
 
           <TouchableOpacity style={cm.btnSecondary} onPress={onClose} activeOpacity={0.8}>
-            <CustomText size="sm" weight="semibold" color="brown200">Agendar otra clase</CustomText>
+            <CustomText size="sm" weight="semibold" color="brand200">Agendar otra clase</CustomText>
           </TouchableOpacity>
 
         </Pressable>
@@ -514,7 +521,6 @@ const cm = StyleSheet.create({
     width: '100%',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: rw(8),
-    backgroundColor: colors.brown200,
     paddingVertical: rh(14),
     borderRadius: borderRadius.lg,
   },
@@ -532,6 +538,7 @@ export default function ClassPage() {
   const { show }    = useSnackBar();
   const queryClient = useQueryClient();
   const { width }   = useResponsive();
+  const theme       = useTheme();
 
   // Max content width for web — center on wide screens
   const maxW = Math.min(width, 720);
@@ -614,7 +621,7 @@ export default function ClassPage() {
   if (selectedDate) {
     markedDates[selectedDate] = {
       ...(markedDates[selectedDate] ?? {}),
-      selected: true, selectedColor: colors.brown200,
+      selected: true, selectedColor: theme.brand200,
     };
   }
 
@@ -654,19 +661,19 @@ export default function ClassPage() {
         rightAction={
           <TouchableOpacity
             onPress={() => setShowCalendar((v) => !v)}
-            style={root.calBtn}
+            style={[root.calBtn, { backgroundColor: theme.beige100 }]}
             activeOpacity={0.7}
           >
             <Ionicons
               name={showCalendar ? 'list-outline' : 'calendar-outline'}
               size={rw(20)}
-              color={colors.brown200}
+              color={theme.brand200}
             />
           </TouchableOpacity>
         }
       />
 
-      {!!user && <BranchTypeSwitcher user={user} variant="compact" />}
+      {!!user && <BranchTypeSwitcher user={user} variant="compact" maxWidth={maxW} />}
 
       {/* Full calendar or week strip */}
       {isLoading ? (
@@ -678,22 +685,22 @@ export default function ClassPage() {
           theme={{
             backgroundColor: colors.white100,
             calendarBackground: colors.white100,
-            selectedDayBackgroundColor: colors.brown200,
+            selectedDayBackgroundColor: theme.brand200,
             selectedDayTextColor: colors.white,
-            todayTextColor: colors.brown200,
-            todayBackgroundColor: colors.beige100,
+            todayTextColor: theme.brand200,
+            todayBackgroundColor: theme.beige100,
             dayTextColor: colors.black100,
-            textDisabledColor: colors.beige200,
+            textDisabledColor: theme.beige200,
             dotColor: colors.green200,
             selectedDotColor: colors.white,
-            arrowColor: colors.brown200,
+            arrowColor: theme.brand200,
             monthTextColor: colors.black100,
             textMonthFontWeight: '700',
             textDayFontSize: rs(13),
             textMonthFontSize: rs(16),
             textDayHeaderFontSize: rs(11),
           }}
-          style={root.calendar}
+          style={[root.calendar, { borderBottomColor: theme.beige100 }]}
         />
       ) : (
         <WeekStrip classes={bookableClasses} selectedDate={selectedDate} onSelect={setSelectedDate} />
@@ -715,10 +722,10 @@ export default function ClassPage() {
         <ClassSlotsSkeleton />
       ) : classesForDay.length === 0 ? (
         <View style={root.emptyWrap}>
-          <View style={root.emptyIcon}>
-            <Ionicons name="calendar-outline" size={rw(32)} color={colors.beige200} />
+          <View style={[root.emptyIcon, { backgroundColor: theme.beige100 }]}>
+            <Ionicons name="calendar-outline" size={rw(32)} color={theme.beige200} />
           </View>
-          <CustomText size="md" weight="semibold" color="brown400" align="center">
+          <CustomText size="md" weight="semibold" color="brand400" align="center">
             Sin horarios este día
           </CustomText>
           <CustomText size="sm" color="grey100" align="center">
@@ -749,12 +756,10 @@ const root = StyleSheet.create({
   container:  { flex: 1, backgroundColor: colors.white100 },
   calBtn: {
     padding: rw(6),
-    backgroundColor: colors.beige100,
     borderRadius: borderRadius.md,
   },
   calendar: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.beige100,
   },
   list: {
     padding: rw(16), gap: rh(12),
@@ -765,7 +770,6 @@ const root = StyleSheet.create({
   },
   emptyIcon: {
     width: rw(72), height: rw(72), borderRadius: rw(36),
-    backgroundColor: colors.beige100,
     justifyContent: 'center', alignItems: 'center',
     marginBottom: rh(4),
   },

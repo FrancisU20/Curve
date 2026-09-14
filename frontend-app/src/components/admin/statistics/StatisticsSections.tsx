@@ -79,7 +79,7 @@ export function StatisticsOverviewSection({
           label="Nuevas clientas"
           value={data.clients.newClients}
           icon="person-add-outline"
-          color={colors.brown200}
+          color={colors.brand200}
         />
         <Card
           label="Tasa de confirmación"
@@ -412,7 +412,7 @@ export function StatisticsClassesSection({ data, detail }: SectionProps) {
   return (
     <>
       <View style={styles.kpiGrid}>
-        <Card label="Clases" value={data.classes.classes} icon="calendar-outline" color={colors.brown200} />
+        <Card label="Clases" value={data.classes.classes} icon="calendar-outline" color={colors.brand200} />
         <Card label="Reservas" value={data.classes.bookings} icon="people-outline" color={colors.blue200} />
         <Card label="Asistencias" value={data.classes.attended} icon="checkmark-circle-outline" color={colors.green200} />
         <Card label="No-show" value={data.classes.noShow} icon="close-circle-outline" color={colors.red300} />
@@ -470,7 +470,7 @@ export function StatisticsClientsSection({ data, detail }: SectionProps) {
   return (
     <>
       <View style={styles.kpiGrid}>
-        <Card label="Clientas acumuladas al cierre" value={data.clients.totalClients} icon="people-outline" color={colors.brown200} />
+        <Card label="Clientas acumuladas al cierre" value={data.clients.totalClients} icon="people-outline" color={colors.brand200} />
         <Card label="Compradoras" value={data.clients.buyingClients} icon="bag-check-outline" color={colors.gold100} />
         <Card label="Ventas registradas" value={data.sales.totalSales} icon="receipt-outline" color={colors.green200} />
         <Card label="Nuevas clientas" value={data.clients.newClients} icon="person-add-outline" color={colors.blue200} />
@@ -504,7 +504,7 @@ export function StatisticsClientsSection({ data, detail }: SectionProps) {
                 {segment.segment}
               </CustomText>
               <View style={styles.rightAligned}>
-                <CustomText size="sm" weight="bold" color="brown200">
+                <CustomText size="sm" weight="bold" color="brand200">
                   {segment.clients} clientas
                 </CustomText>
                 <CustomText size="xs" color="grey100">

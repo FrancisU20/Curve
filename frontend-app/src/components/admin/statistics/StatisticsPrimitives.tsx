@@ -71,9 +71,9 @@ export function StatisticsPanel({
     <View style={styles.panel}>
       <View style={styles.panelHeader}>
         <View style={styles.panelIcon}>
-          <Ionicons name={icon} size={rw(15)} color={colors.brown200} />
+          <Ionicons name={icon} size={rw(15)} color={colors.brand200} />
         </View>
-        <CustomText size="md" weight="bold" color="brown400">
+        <CustomText size="md" weight="bold" color="brand400">
           {title}
         </CustomText>
       </View>
@@ -89,7 +89,7 @@ export function StatisticsProgressRow({
   value,
   maximum,
   trailing,
-  color = colors.brown200,
+  color = colors.brand200,
 }: {
   title: string;
   subtitle?: string;
@@ -112,7 +112,7 @@ export function StatisticsProgressRow({
             </CustomText>
           )}
         </View>
-        <CustomText size="sm" weight="bold" color="brown200">
+        <CustomText size="sm" weight="bold" color="brand200">
           {trailing}
         </CustomText>
       </View>
@@ -154,7 +154,7 @@ export function StatisticsMiniBars({
     >
       {series.map((item) => (
         <View key={item.period} style={styles.barItem}>
-          <CustomText size="xs" weight="semibold" color="brown200">
+          <CustomText size="xs" weight="semibold" color="brand200">
             {money(value(item))}
           </CustomText>
           <View style={styles.barTrack}>

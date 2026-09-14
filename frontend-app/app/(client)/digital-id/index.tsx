@@ -131,7 +131,7 @@ export default function DigitalIdPage() {
                 <QRCode
                   value={verifyUrl}
                   size={rw(96)}
-                  color={colors.brown400}
+                  color={colors.brand400}
                   backgroundColor={colors.white}
                 />
               </View>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
   },
   avatarPlaceholder: {
-    backgroundColor: colors.brown300,
+    backgroundColor: colors.brand300,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rw(14),
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20),
     paddingVertical: rh(16),
   },

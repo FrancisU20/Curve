@@ -50,7 +50,7 @@ function ConfirmModal({ visible, title, message, confirmLabel, confirmColor, onC
           <CustomText size="sm" color="grey100" align="center">{message}</CustomText>
           <View style={cm.actions}>
             <TouchableOpacity style={cm.btnSecondary} onPress={onDismiss} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[cm.btnPrimary, { backgroundColor: confirmColor }, loading && { opacity: 0.6 }]}
@@ -142,7 +142,7 @@ function ChangePlanModal({ visible, plans, currentPlanId, onConfirm, onClose, lo
                 activeOpacity={0.8}
               >
                 <View style={{ flex: 1 }}>
-                  <CustomText size="sm" weight="semibold" color={selectedPlanId === p.id ? 'brown200' : 'black100'}>
+                  <CustomText size="sm" weight="semibold" color={selectedPlanId === p.id ? 'brand200' : 'black100'}>
                     {p.name}
                   </CustomText>
                   <CustomText size="xs" color="grey100">
@@ -150,7 +150,7 @@ function ChangePlanModal({ visible, plans, currentPlanId, onConfirm, onClose, lo
                   </CustomText>
                 </View>
                 {selectedPlanId === p.id && (
-                  <Ionicons name="checkmark-circle" size={rw(20)} color={colors.brown200} />
+                  <Ionicons name="checkmark-circle" size={rw(20)} color={colors.brand200} />
                 )}
               </TouchableOpacity>
             ))}
@@ -158,7 +158,7 @@ function ChangePlanModal({ visible, plans, currentPlanId, onConfirm, onClose, lo
 
           <View style={cpm.actions}>
             <TouchableOpacity style={cpm.btnCancel} onPress={onClose} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[cpm.btnConfirm, loading && { opacity: 0.6 }]}
@@ -189,14 +189,14 @@ const cpm = StyleSheet.create({
     borderRadius: borderRadius.lg, borderWidth: 1.5, borderColor: colors.beige100,
     marginBottom: rh(6),
   },
-  planOptionActive: { borderColor: colors.brown200, backgroundColor: colors.brown200 + '08' },
+  planOptionActive: { borderColor: colors.brand200, backgroundColor: colors.brand200 + '08' },
   actions: { flexDirection: 'row', gap: rw(10), marginTop: rh(4) },
   btnCancel: {
     flex: 1, borderWidth: 1.5, borderColor: colors.beige200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   btnConfirm: {
-    flex: 1.6, backgroundColor: colors.brown200,
+    flex: 1.6, backgroundColor: colors.brand200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
 });
@@ -259,7 +259,7 @@ function EditUserModal({ visible, plan, onClose, onSaved }: {
 
           <View style={eu.actions}>
             <TouchableOpacity style={eu.btnCancel} onPress={onClose} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[eu.btnSave, updateMutation.isPending && { opacity: 0.6 }]}
@@ -290,7 +290,7 @@ const eu = StyleSheet.create({
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   btnSave: {
-    flex: 1.6, backgroundColor: colors.brown200,
+    flex: 1.6, backgroundColor: colors.brand200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
 });
@@ -335,7 +335,7 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
       <View style={pc.infoRow}>
         <View style={pc.infoCell}>
           <CustomText size="xs" color="grey100">Plan</CustomText>
-          <CustomText size="sm" weight="semibold" color="brown200">{plan.plan.name}</CustomText>
+          <CustomText size="sm" weight="semibold" color="brand200">{plan.plan.name}</CustomText>
         </View>
         <View style={pc.infoCell}>
           <CustomText size="xs" color="grey100">Vigencia</CustomText>
@@ -380,8 +380,8 @@ function ActivePlanCard({ plan, onDeactivate, onChangePlan, onEditUser, onDelete
           </TouchableOpacity>
         )}
         <TouchableOpacity style={pc.actionBtn} onPress={onChangePlan} activeOpacity={0.8}>
-          <Ionicons name="swap-horizontal-outline" size={rw(14)} color={colors.brown200} />
-          <CustomText size="xs" weight="semibold" color="brown200">Cambiar plan</CustomText>
+          <Ionicons name="swap-horizontal-outline" size={rw(14)} color={colors.brand200} />
+          <CustomText size="xs" weight="semibold" color="brand200">Cambiar plan</CustomText>
         </TouchableOpacity>
         <TouchableOpacity style={pc.actionBtn} onPress={onEditUser} activeOpacity={0.8}>
           <Ionicons name="person-outline" size={rw(14)} color={colors.blue200} />
@@ -432,7 +432,7 @@ function PendingPlanCard({ plan, onActivate, onViewPhoto, onEditUser, onDelete }
       <View style={pc.infoRow}>
         <View style={pc.infoCell}>
           <CustomText size="xs" color="grey100">Plan solicitado</CustomText>
-          <CustomText size="sm" weight="semibold" color="brown200">{plan.plan.name}</CustomText>
+          <CustomText size="sm" weight="semibold" color="brand200">{plan.plan.name}</CustomText>
         </View>
         <View style={pc.infoCell}>
           <CustomText size="xs" color="grey100">Precio</CustomText>
@@ -474,7 +474,7 @@ const pc = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8,
   },
   userRow:    { flexDirection: 'row', alignItems: 'center', gap: rw(12) },
-  avatar:     { width: rw(42), height: rw(42), borderRadius: rw(21), backgroundColor: colors.brown200, justifyContent: 'center', alignItems: 'center' },
+  avatar:     { width: rw(42), height: rw(42), borderRadius: rw(21), backgroundColor: colors.brand200, justifyContent: 'center', alignItems: 'center' },
   statusBadge:{ flexDirection: 'row', alignItems: 'center', gap: rw(5), paddingHorizontal: rw(10), paddingVertical: rh(4), borderRadius: borderRadius.full },
   statusDot:  { width: rw(6), height: rw(6), borderRadius: rw(3) },
   infoRow:    { flexDirection: 'row', gap: rw(12) },
@@ -624,7 +624,7 @@ export default function AdminUsersPage() {
             <CustomText
               size="sm"
               weight={tab === t ? 'semibold' : 'normal'}
-              color={tab === t ? 'brown200' : 'grey100'}
+              color={tab === t ? 'brand200' : 'grey100'}
             >
               {t === 'active' ? `Activos (${activeCount})` : `Pendientes (${pendingCount})`}
             </CustomText>
@@ -714,7 +714,7 @@ export default function AdminUsersPage() {
         title={confirmModal?.title ?? ''}
         message={confirmModal?.message ?? ''}
         confirmLabel={confirmModal?.confirmLabel ?? ''}
-        confirmColor={confirmModal?.color ?? colors.brown200}
+        confirmColor={confirmModal?.color ?? colors.brand200}
         onConfirm={() => confirmModal?.action()}
         onDismiss={() => setConfirmModal(null)}
         loading={updatePlanMutation.isPending}
@@ -756,13 +756,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(32),
   },
   retryBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingHorizontal: rw(32), paddingVertical: rh(12),
     borderRadius: borderRadius.lg, marginTop: rh(4),
   },
 
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20), paddingBottom: rh(24), gap: rh(14),
   },
   headerStats: { flexDirection: 'row', gap: rw(8) },
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   tabBtn: { flex: 1, paddingVertical: rh(14), alignItems: 'center' },
-  tabActive: { borderBottomWidth: 2.5, borderBottomColor: colors.brown200 },
+  tabActive: { borderBottomWidth: 2.5, borderBottomColor: colors.brand200 },
 
   list: { padding: rw(16), gap: rh(12) },
 });

@@ -39,7 +39,7 @@ const CARD_MAX_W       = 440;
 const CARD_PADDING     = rw(24);
 const SEGMENT_RADIUS   = 2;
 const AVATAR_SIZE      = rw(90);
-const GRADIENT_COLORS  = [colors.brown400, colors.brown300, colors.brown200, colors.beige200] as const;
+const GRADIENT_COLORS  = [colors.brand400, colors.brand300, colors.brand200, colors.beige200] as const;
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: 'M', label: 'Hombre'  },
@@ -59,7 +59,7 @@ function StepBar({ current }: { current: number }) {
           key={i}
           style={[
             styles.stepSegment,
-            { backgroundColor: i < current ? colors.brown200 : colors.beige100 },
+            { backgroundColor: i < current ? colors.brand200 : colors.beige100 },
           ]}
         />
       ))}
@@ -73,7 +73,7 @@ function StepTitle({ step }: { step: number }) {
       <CustomText size="xs" color="grey100">
         Paso {step} de {TOTAL_STEPS}
       </CustomText>
-      <CustomText size="sm" weight="semibold" color="brown300">
+      <CustomText size="sm" weight="semibold" color="brand300">
         {STEP_LABELS[step - 1]}
       </CustomText>
     </View>
@@ -261,12 +261,12 @@ function Step3({ onNext, onBack }: Step3Props) {
             <Ionicons
               name={g.value === 'M' ? 'male-outline' : 'female-outline'}
               size={rw(36)}
-              color={data.gender === g.value ? colors.brown200 : colors.grey100}
+              color={data.gender === g.value ? colors.brand200 : colors.grey100}
             />
             <CustomText
               size="sm"
               weight={data.gender === g.value ? 'semibold' : 'normal'}
-              color={data.gender === g.value ? 'brown200' : 'grey100'}
+              color={data.gender === g.value ? 'brand200' : 'grey100'}
             >
               {g.label}
             </CustomText>
@@ -282,7 +282,7 @@ function Step3({ onNext, onBack }: Step3Props) {
         <CustomText
           size="sm"
           weight={data.gender === 'X' ? 'semibold' : 'normal'}
-          color={data.gender === 'X' ? 'brown200' : 'grey100'}
+          color={data.gender === 'X' ? 'brand200' : 'grey100'}
           align="center"
         >
           Prefiero no contestar
@@ -340,12 +340,12 @@ function Step4({ onSubmit, onBack, isLoading, error }: Step4Props) {
             <S3Image uri={data.photo} style={styles.avatar} />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <Ionicons name="camera-outline" size={rw(36)} color={colors.brown200} />
+              <Ionicons name="camera-outline" size={rw(36)} color={colors.brand200} />
             </View>
           )}
         </TouchableOpacity>
         <TouchableOpacity onPress={pickPhoto} activeOpacity={0.7}>
-          <CustomText size="sm" color="brown200" align="center">
+          <CustomText size="sm" color="brand200" align="center">
             {data.photo ? 'Cambiar foto' : 'Subir una foto'}
           </CustomText>
         </TouchableOpacity>
@@ -378,9 +378,9 @@ function SuccessScreen({ onLogin }: { onLogin: () => void }) {
     <View style={styles.successContainer}>
       <View style={[styles.successCard, { width: cardW, padding: CARD_PADDING }]}>
         <View style={styles.successIcon}>
-          <Ionicons name="checkmark-circle" size={rw(64)} color={colors.brown200} />
+          <Ionicons name="checkmark-circle" size={rw(64)} color={colors.brand200} />
         </View>
-        <CustomText size="2xl" weight="bold" color="brown200" align="center">
+        <CustomText size="2xl" weight="bold" color="brand200" align="center">
           ¡Bienvenida!
         </CustomText>
         <CustomText size="sm" color="grey100" align="center">
@@ -500,7 +500,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
     <LinearGradient colors={GRADIENT_COLORS} style={styles.gradient}>
       <View style={[styles.flex, { justifyContent: 'center', alignItems: 'center', padding: rw(24) }]}>
         <View style={[styles.card, { width: cardW, padding: CARD_PADDING, gap: rh(16) }]}>
-          <Ionicons name="mail-outline" size={rw(48)} color={colors.brown200} style={{ alignSelf: 'center' }} />
+          <Ionicons name="mail-outline" size={rw(48)} color={colors.brand200} style={{ alignSelf: 'center' }} />
 
           <CustomText size="xl" weight="bold" color="black100" align="center">
             {mode === 'phone' ? 'Confirma tu celular' : 'Confirma tu correo'}
@@ -539,10 +539,10 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
             <View style={{ gap: rh(4) }}>
               <CustomText size="sm" color="grey100" align="center">
                 Código enviado a{' '}
-                <CustomText size="sm" weight="bold" color="brown200">{email}</CustomText>
+                <CustomText size="sm" weight="bold" color="brand200">{email}</CustomText>
               </CustomText>
               <TouchableOpacity onPress={() => { setEditMode('email'); setNewEmail(email); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="xs" color="brown200" align="center">
+                <CustomText size="xs" color="brand200" align="center">
                   ¿Correo incorrecto? Editarlo
                 </CustomText>
               </TouchableOpacity>
@@ -582,10 +582,10 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
             <View style={{ gap: rh(4) }}>
               <CustomText size="sm" color="grey100" align="center">
                 Código enviado al celular{' '}
-                <CustomText size="sm" weight="bold" color="brown200">{maskedPhone || currentPhone}</CustomText>
+                <CustomText size="sm" weight="bold" color="brand200">{maskedPhone || currentPhone}</CustomText>
               </CustomText>
               <TouchableOpacity onPress={() => { setEditMode('phone'); setNewPhone(currentPhone); setPhoneError(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="xs" color="brown200" align="center">
+                <CustomText size="xs" color="brand200" align="center">
                   ¿Celular incorrecto? Editarlo
                 </CustomText>
               </TouchableOpacity>
@@ -615,7 +615,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
               </TouchableOpacity>
 
               <TouchableOpacity onPress={handleResend} disabled={resending} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="sm" color={resending ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={resending ? 'grey200' : 'brand200'} align="center">
                   {resending ? 'Enviando...' : '¿No recibiste el código? Reenviar'}
                 </CustomText>
               </TouchableOpacity>
@@ -626,7 +626,7 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
                 activeOpacity={0.7}
                 style={{ alignItems: 'center', paddingTop: rh(2) }}
               >
-                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brand200'} align="center">
                   {phoneLoading ? 'Enviando SMS...' : '¿No te llegó el correo? Verificar con teléfono'}
                 </CustomText>
               </TouchableOpacity>
@@ -665,13 +665,13 @@ function OtpVerificationScreen({ email, phone, password, onConfirm, onEmailChang
                 activeOpacity={0.7}
                 style={{ alignItems: 'center' }}
               >
-                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brown200'} align="center">
+                <CustomText size="sm" color={phoneLoading ? 'grey200' : 'brand200'} align="center">
                   {phoneLoading ? 'Enviando SMS...' : '¿No recibiste el código? Reenviar'}
                 </CustomText>
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => { setMode('email'); setOtpCode(''); setFeedback(''); }} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-                <CustomText size="sm" color="brown200" align="center">Verificar con correo</CustomText>
+                <CustomText size="sm" color="brand200" align="center">Verificar con correo</CustomText>
               </TouchableOpacity>
 
               {!!feedback && (
@@ -807,7 +807,7 @@ export default function RegisterPage() {
 
             {/* Back button */}
             <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="chevron-back" size={rw(22)} color={colors.brown300} />
+              <Ionicons name="chevron-back" size={rw(22)} color={colors.brand300} />
             </TouchableOpacity>
 
             {/* Stepper */}
@@ -855,7 +855,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   otpBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(14),
     borderRadius: borderRadius.lg,
     alignItems: 'center',
@@ -913,8 +913,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   genderCardActive: {
-    borderColor: colors.brown200,
-    backgroundColor: colors.brown200 + '10',
+    borderColor: colors.brand200,
+    backgroundColor: colors.brand200 + '10',
   },
 
   // Photo

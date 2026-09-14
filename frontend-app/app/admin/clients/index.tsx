@@ -40,7 +40,7 @@ const ROLE_LABEL: Record<string, string> = {
   tester:   'Tester',
 };
 const ROLE_COLOR: Record<string, string> = {
-  admin:    colors.brown200,
+  admin:    colors.brand200,
   client:   colors.blue200,
   promoter: colors.green200,
   tester:   colors.grey100,
@@ -127,11 +127,11 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
               <CustomText size="sm" weight="bold" color="white100">Editar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity style={dm.btnReset} onPress={() => setConfirmReset(true)} activeOpacity={0.85}>
-              <Ionicons name="key-outline" size={rw(16)} color={colors.brown200} />
-              <CustomText size="sm" weight="semibold" color="brown200">Clave</CustomText>
+              <Ionicons name="key-outline" size={rw(16)} color={colors.brand200} />
+              <CustomText size="sm" weight="semibold" color="brand200">Clave</CustomText>
             </TouchableOpacity>
             <TouchableOpacity style={dm.btnClose} onPress={onClose} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cerrar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cerrar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[dm.btnSync, syncLoading && { opacity: 0.5 }]}
@@ -162,7 +162,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
               </CustomText>
               <View style={dm.confirmActions}>
                 <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmDelete(false)} activeOpacity={0.8}>
-                  <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                  <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
                 </TouchableOpacity>
                 <TouchableOpacity style={dm.confirmDelete} onPress={() => { setConfirmDelete(false); onDelete(); }} activeOpacity={0.85}>
                   <CustomText size="sm" weight="bold" color="white100">Eliminar</CustomText>
@@ -178,7 +178,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
         <Modal visible animationType="fade" transparent onRequestClose={() => setConfirmReset(false)}>
           <Pressable style={dm.confirmOverlay} onPress={() => setConfirmReset(false)}>
             <Pressable style={dm.confirmCard} onPress={() => {}}>
-              <Ionicons name="key-outline" size={rw(36)} color={colors.brown200} />
+              <Ionicons name="key-outline" size={rw(36)} color={colors.brand200} />
               <CustomText size="lg" weight="bold" color="black100" align="center">
                 Resetear contraseña
               </CustomText>
@@ -187,7 +187,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
               </CustomText>
               <View style={dm.confirmActions}>
                 <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmReset(false)} activeOpacity={0.8}>
-                  <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                  <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[dm.confirmReset, resetLoading && { opacity: 0.6 }]}
@@ -228,7 +228,7 @@ function UserDetailModal({ user, onClose, onEdit, onResetPassword, onDelete, onS
               </CustomText>
               <View style={dm.confirmActions}>
                 <TouchableOpacity style={dm.confirmCancel} onPress={() => setConfirmSync(false)} activeOpacity={0.8}>
-                  <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                  <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[dm.confirmSync, syncLoading && { opacity: 0.6 }]}
@@ -271,7 +271,7 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
   return (
     <View style={dm.infoRow}>
       <View style={dm.infoIcon}>
-        <Ionicons name={icon as any} size={rw(15)} color={colors.brown200} />
+        <Ionicons name={icon as any} size={rw(15)} color={colors.brand200} />
       </View>
       <View style={{ flex: 1 }}>
         <CustomText size="xs" color="grey100">{label}</CustomText>
@@ -294,13 +294,13 @@ const dm = StyleSheet.create({
   avatarImg:  { width: rw(68), height: rw(68), borderRadius: rw(34), borderWidth: 2, borderColor: colors.beige100 },
   avatarFallback: {
     width: rw(68), height: rw(68), borderRadius: rw(34),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
   },
   photoHint: {
     position: 'absolute', bottom: 0, right: 0,
     width: rw(22), height: rw(22), borderRadius: rw(11),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
     borderWidth: 1.5, borderColor: colors.white100,
   },
@@ -313,13 +313,13 @@ const dm = StyleSheet.create({
   infoRow:  { flexDirection: 'row', alignItems: 'center', gap: rw(12) },
   infoIcon: {
     width: rw(34), height: rw(34), borderRadius: rw(10),
-    backgroundColor: colors.brown200 + '10',
+    backgroundColor: colors.brand200 + '10',
     justifyContent: 'center', alignItems: 'center',
   },
   actions: { flexDirection: 'row', gap: rw(8) },
   btnEdit: {
     flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: rw(6),
-    backgroundColor: colors.brown200, borderRadius: borderRadius.lg, paddingVertical: rh(13),
+    backgroundColor: colors.brand200, borderRadius: borderRadius.lg, paddingVertical: rh(13),
   },
   btnReset: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: rw(6),
@@ -356,7 +356,7 @@ const dm = StyleSheet.create({
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   confirmReset: {
-    flex: 1, backgroundColor: colors.brown200,
+    flex: 1, backgroundColor: colors.brand200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   confirmSync: {
@@ -454,7 +454,7 @@ function EditUserModal({ user, onClose, onSaved }: {
 
           <View style={eu.actions}>
             <TouchableOpacity style={eu.btnCancel} onPress={onClose} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[eu.btnSave, updateMutation.isPending && { opacity: 0.6 }]}
@@ -485,7 +485,7 @@ const eu = StyleSheet.create({
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   btnSave: {
-    flex: 1.6, backgroundColor: colors.brown200,
+    flex: 1.6, backgroundColor: colors.brand200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   rolePills: { flexDirection: 'row', flexWrap: 'wrap', gap: rw(8) },
@@ -546,7 +546,7 @@ const uc = StyleSheet.create({
   avatar: { width: rw(48), height: rw(48), borderRadius: rw(24), borderWidth: 1.5, borderColor: colors.beige100 },
   avatarFallback: {
     width: rw(48), height: rw(48), borderRadius: rw(24),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
   },
   roleBadge: {
@@ -681,13 +681,13 @@ export default function AdminClientsPage() {
             >
               {isFetchingNextPage ? (
                 <>
-                  <ActivityIndicator size="small" color={colors.brown200} />
-                  <CustomText size="sm" weight="semibold" color="brown200">Cargando...</CustomText>
+                  <ActivityIndicator size="small" color={colors.brand200} />
+                  <CustomText size="sm" weight="semibold" color="brand200">Cargando...</CustomText>
                 </>
               ) : (
                 <>
-                  <Ionicons name="chevron-down-circle-outline" size={rw(18)} color={colors.brown200} />
-                  <CustomText size="sm" weight="semibold" color="brown200">
+                  <Ionicons name="chevron-down-circle-outline" size={rw(18)} color={colors.brand200} />
+                  <CustomText size="sm" weight="semibold" color="brand200">
                     Cargar más usuarios
                   </CustomText>
                 </>
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
 
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20), paddingBottom: rh(24), gap: rh(14),
   },
   totalPill: {
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     marginTop: rh(4),
     paddingVertical: rh(14),
     borderRadius: borderRadius.xl,
-    borderWidth: 1.5, borderColor: colors.brown200 + '40',
-    backgroundColor: colors.brown200 + '08',
+    borderWidth: 1.5, borderColor: colors.brand200 + '40',
+    backgroundColor: colors.brand200 + '08',
   },
 });

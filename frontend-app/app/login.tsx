@@ -32,7 +32,7 @@ const BIOMETRIC_ICON_SZ   = rw(40);
 const BIOMETRIC_BORDER_W  = 1.5;
 const SHADOW_OPACITY      = 0.20;
 
-const GRADIENT_COLORS = [colors.brown400, colors.brown300, colors.brown200, colors.beige200] as const;
+const GRADIENT_COLORS = [colors.brand400, colors.brand300, colors.brand200, colors.beige200] as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -70,15 +70,15 @@ function BiometricView({ type, onAuthenticate, onUseEmail }: BiometricViewProps)
         <Ionicons
           name={type === 'face' ? 'scan-outline' : 'finger-print-outline'}
           size={BIOMETRIC_ICON_SZ}
-          color={colors.brown200}
+          color={colors.brand200}
         />
-        <CustomText size="sm" weight="medium" color="brown200" align="center">
+        <CustomText size="sm" weight="medium" color="brand200" align="center">
           {type === 'face' ? 'Face ID' : 'Huella'}
         </CustomText>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={onUseEmail} activeOpacity={0.7}>
-        <CustomText size="sm" color="brown200" align="center">
+        <CustomText size="sm" color="brand200" align="center">
           Iniciar sesión con correo y contraseña
         </CustomText>
       </TouchableOpacity>
@@ -143,12 +143,12 @@ function EmailForm({ isLoading, onSubmit, onForgotPassword, onRegister }: EmailF
 
       {OTP_ENABLED && (
         <TouchableOpacity onPress={onForgotPassword} style={styles.textLink}>
-          <CustomText size="sm" color="brown200" align="center">¿Olvidaste tu contraseña?</CustomText>
+          <CustomText size="sm" color="brand200" align="center">¿Olvidaste tu contraseña?</CustomText>
         </TouchableOpacity>
       )}
 
       <TouchableOpacity onPress={onRegister} style={styles.textLink}>
-        <CustomText size="sm" color="brown200" align="center">¿Aún no tienes cuenta? Regístrate</CustomText>
+        <CustomText size="sm" color="brand200" align="center">¿Aún no tienes cuenta? Regístrate</CustomText>
       </TouchableOpacity>
     </View>
   );
@@ -338,7 +338,7 @@ export default function LoginPage() {
 
             {pendingChallenge ? (
               <>
-                <CustomText size="lg" weight="bold" color="brown200" align="center">
+                <CustomText size="lg" weight="bold" color="brand200" align="center">
                   Crea tu contraseña
                 </CustomText>
                 <NewPasswordForm
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     gap: rh(14),
   },
   loginBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(13),
     borderRadius: borderRadius.lg,
     alignItems: 'center',
@@ -432,11 +432,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white100,
   },
   channelBtnActive: {
-    borderColor: colors.brown200,
-    backgroundColor: colors.brown200 + '10',
+    borderColor: colors.brand200,
+    backgroundColor: colors.brand200 + '10',
   },
   notifyBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(10),
     borderRadius: borderRadius.md,
     alignItems: 'center',
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   },
   biometricBtn: {
     borderWidth: BIOMETRIC_BORDER_W,
-    borderColor: colors.brown200,
+    borderColor: colors.brand200,
     borderRadius: borderRadius.lg,
     justifyContent: 'center',
     alignItems: 'center',

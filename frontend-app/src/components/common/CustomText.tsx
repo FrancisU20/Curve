@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, TextStyle, StyleSheet, PixelRatio } from 'react-native';
 import { colors, fontWeight } from '@/theme';
 import { useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 
 type Weight = keyof typeof fontWeight;
 type ColorKey = keyof typeof colors;
@@ -41,8 +42,10 @@ export function CustomText({
   align,
 }: Props) {
   const { fs } = useResponsive(); // live window-based font scaling
+  const theme = useTheme(); // brand200/300/400 + beige100/200 dinámicos (no-op fuera del módulo cliente)
   const fw = fontWeight[weight];
   const fontFamily = FONT_FAMILY[fw] ?? 'Montserrat_400Regular';
+  const resolvedColor = (theme as Partial<typeof colors>)[color] ?? colors[color];
 
   return (
     <Text
@@ -52,7 +55,7 @@ export function CustomText({
         {
           fontFamily,
           fontSize: fs(BASE_SIZES[size]), // responsive + Montserrat + ×0.90
-          color: colors[color],
+          color: resolvedColor,
           textAlign: align,
         },
         style,

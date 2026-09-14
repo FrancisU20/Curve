@@ -51,7 +51,7 @@ export function AdminSearchBar({ value, onChange, placeholder = 'Buscar...', hin
             style={styles.clearBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Ionicons name="close" size={rw(13)} color={colors.brown200} />
+            <Ionicons name="close" size={rw(13)} color={colors.brand200} />
           </TouchableOpacity>
         )}
       </View>
@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   pillActive: {
-    borderColor: colors.brown200,
-    shadowColor: colors.brown200,
+    borderColor: colors.brand200,
+    shadowColor: colors.brand200,
     shadowOpacity: 0.12,
     shadowRadius: 12,
     elevation: 4,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconWrapActive: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
   },
   input: {
     flex: 1,
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     width: rw(28),
     height: rw(28),
     borderRadius: rw(14),
-    backgroundColor: colors.brown200 + '14',
+    backgroundColor: colors.brand200 + '14',
     justifyContent: 'center',
     alignItems: 'center',
   },

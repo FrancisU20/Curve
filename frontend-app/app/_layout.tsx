@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import { SnackBarProvider } from '@/components/common/CustomSnackBar';
 import { AppLoading } from '@/components/common/AppLoading';
+import { ThemeProvider } from '@/theme/ThemeContext';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 1000 * 60 * 5 } },
@@ -41,19 +42,21 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <View style={styles.root}>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="login" />
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(client)" />
-            <Stack.Screen name="admin" />
-            <Stack.Screen name="verify" options={{ headerShown: false }} />
-            <Stack.Screen name="unauthorized" options={{ headerShown: false }} />
-            <Stack.Screen name="+not-found" options={{ headerShown: false }} />
-          </Stack>
-          <SnackBarProvider />
-        </View>
+        <ThemeProvider>
+          <View style={styles.root}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="login" />
+              <Stack.Screen name="(auth)" />
+              <Stack.Screen name="(client)" />
+              <Stack.Screen name="admin" />
+              <Stack.Screen name="verify" options={{ headerShown: false }} />
+              <Stack.Screen name="unauthorized" options={{ headerShown: false }} />
+              <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+            </Stack>
+            <SnackBarProvider />
+          </View>
+        </ThemeProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );

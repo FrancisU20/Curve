@@ -105,8 +105,8 @@ export default function PrivacyPolicyPage() {
       {/* ── Badge strip ────────────────────────────────────────────── */}
       <View style={styles.badgeStrip}>
         <View style={styles.badge}>
-          <Ionicons name="shield-checkmark-outline" size={rw(12)} color={colors.brown400} />
-          <CustomText size="xs" weight="semibold" color="brown400"> LOPDP · Ecuador</CustomText>
+          <Ionicons name="shield-checkmark-outline" size={rw(12)} color={colors.brand400} />
+          <CustomText size="xs" weight="semibold" color="brand400"> LOPDP · Ecuador</CustomText>
         </View>
         <CustomText size="xs" color="grey100">Última actualización: mayo 2025</CustomText>
       </View>
@@ -136,7 +136,7 @@ export default function PrivacyPolicyPage() {
 
           {/* 2 */}
           <Section title="2. Datos que Recopilamos">
-            <CustomText size="sm" weight="semibold" color="brown400" style={styles.subheading}>
+            <CustomText size="sm" weight="semibold" color="brand400" style={styles.subheading}>
               Datos de identificación y contacto
             </CustomText>
             <Bullet>Nombres y apellidos</Bullet>
@@ -144,13 +144,13 @@ export default function PrivacyPolicyPage() {
             <Bullet>Correo electrónico, teléfono celular</Bullet>
             <Bullet>Fecha de nacimiento y género</Bullet>
 
-            <CustomText size="sm" weight="semibold" color="brown400" style={styles.subheading}>
+            <CustomText size="sm" weight="semibold" color="brand400" style={styles.subheading}>
               Datos de imagen
             </CustomText>
             <Bullet>Fotografía de perfil (cargada voluntariamente)</Bullet>
             <Bullet>Comprobantes de pago fotográficos</Bullet>
 
-            <CustomText size="sm" weight="semibold" color="brown400" style={styles.subheading}>
+            <CustomText size="sm" weight="semibold" color="brand400" style={styles.subheading}>
               Datos de salud — categoría especial (Art. 28 LOPDP)
             </CustomText>
             <InfoCard>
@@ -162,7 +162,7 @@ export default function PrivacyPolicyPage() {
               </CustomText>
             </InfoCard>
 
-            <CustomText size="sm" weight="semibold" color="brown400" style={styles.subheading}>
+            <CustomText size="sm" weight="semibold" color="brand400" style={styles.subheading}>
               Datos del servicio
             </CustomText>
             <Bullet>Historial de reservas, clases y planes contratados</Bullet>
@@ -210,7 +210,7 @@ export default function PrivacyPolicyPage() {
                 AWS (ISO 27001, SOC 2 Tipo II). No realizamos transferencias a terceros con fines comerciales.
               </CustomText>
             </InfoCard>
-            <CustomText size="sm" weight="semibold" color="brown400" style={styles.subheading}>
+            <CustomText size="sm" weight="semibold" color="brand400" style={styles.subheading}>
               Encargados del tratamiento (proveedores)
             </CustomText>
             <TableRow label="Amazon Cognito"   value="Autenticación e identidad" />
@@ -236,7 +236,7 @@ export default function PrivacyPolicyPage() {
             ].map(([icon, right, desc]) => (
               <View key={right} style={styles.rightRow}>
                 <View style={styles.rightIcon}>
-                  <Ionicons name={icon as any} size={rw(18)} color={colors.brown400} />
+                  <Ionicons name={icon as any} size={rw(18)} color={colors.brand400} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <CustomText size="sm" weight="semibold" color="black100">{right}</CustomText>
@@ -334,14 +334,14 @@ export default function PrivacyPolicyPage() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.brown200 },
+  root: { flex: 1, backgroundColor: colors.brand200 },
 
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: rw(12),
     paddingBottom: rh(16),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
   },
   backBtn:      { width: rw(36) },
   headerCenter: { flex: 1, gap: rh(2) },
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: rw(16),
     paddingVertical: rh(8),
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
   },
   badge: {
     flexDirection: 'row',
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   sectionAccent: {
     width: rw(4),
     height: rh(18),
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     borderRadius: 2,
   },
   sectionTitle: { flex: 1 },

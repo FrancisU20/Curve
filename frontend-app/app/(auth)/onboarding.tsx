@@ -176,7 +176,7 @@ export default function OnboardingPage() {
           onPress={step === 0 ? () => router.replace('/login') : goBack}
           activeOpacity={0.7}
         >
-          <CustomText size="sm" color="brown200" align="center">
+          <CustomText size="sm" color="brand200" align="center">
             {step === 0 ? 'Ya dispones de una cuenta, Inicia Sesión' : 'Regresar'}
           </CustomText>
         </TouchableOpacity>
@@ -223,14 +223,14 @@ const styles = StyleSheet.create({
   stepSegment: {
     height: rh(3),
     borderRadius: SEGMENT_RADIUS,
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
   },
   buttons: {
     gap: rw(6),
     alignItems: 'center',
   },
   mainBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(14),
     paddingHorizontal: rw(32),
     borderRadius: borderRadius.xl,

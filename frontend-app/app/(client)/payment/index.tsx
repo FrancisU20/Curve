@@ -78,7 +78,7 @@ function PlanCard({ plan }: { plan: NonNullable<ReturnType<typeof usePlan>['data
       <View style={s.planDetails}>
         {rows.map((r) => (
           <View key={r.label} style={s.planRow}>
-            <CustomText size="sm" color="brown300" weight="medium" style={s.planLabel}>
+            <CustomText size="sm" color="brand300" weight="medium" style={s.planLabel}>
               {r.label}
             </CustomText>
             <CustomText size="sm" color="black100" weight="semibold" style={s.planValue}>
@@ -223,8 +223,8 @@ export default function PaymentPage() {
     return (
       <ScreenHeader title="CheckOut" subtitle="Transferencia bancaria" icon="card-outline">
         <View style={s.blockWrap}>
-          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={colors.brown200} />
-          <CustomText size="lg" weight="semibold" color="brown400" align="center">
+          <Ionicons name="shield-checkmark-outline" size={rw(52)} color={colors.brand200} />
+          <CustomText size="lg" weight="semibold" color="brand400" align="center">
             {hasActivePlan ? 'Ya tienes un plan activo' : 'Ya tienes un plan en proceso'}
           </CustomText>
           <CustomText size="sm" color="grey100" align="center">
@@ -293,7 +293,7 @@ export default function PaymentPage() {
               activeOpacity={0.7}
               style={{ alignSelf: 'center', paddingVertical: rh(8) }}
             >
-              <CustomText size="sm" color="brown200">Volver al inicio</CustomText>
+              <CustomText size="sm" color="brand200">Volver al inicio</CustomText>
             </TouchableOpacity>
           </>
         ) : (
@@ -330,8 +330,8 @@ export default function PaymentPage() {
                     onPress={pickPhoto}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="refresh-outline" size={rw(14)} color={colors.brown200} />
-                    <CustomText size="xs" weight="semibold" color="brown200">Cambiar</CustomText>
+                    <Ionicons name="refresh-outline" size={rw(14)} color={colors.brand200} />
+                    <CustomText size="xs" weight="semibold" color="brand200">Cambiar</CustomText>
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -339,7 +339,7 @@ export default function PaymentPage() {
                 <TouchableOpacity style={s.uploadBtn} onPress={pickPhoto} activeOpacity={0.8}>
                   <View style={s.uploadPlaceholder}>
                     <View style={s.uploadIconBg}>
-                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={colors.brown200} />
+                      <Ionicons name="cloud-upload-outline" size={rw(28)} color={colors.brand200} />
                     </View>
                     <CustomText size="sm" weight="medium" color="black100">
                       Subir comprobante
@@ -357,7 +357,7 @@ export default function PaymentPage() {
               label="Enviar comprobante"
               onPress={handleSubmit}
               loading={uploading || createPlanMutation.isPending}
-              style={{ backgroundColor: colors.brown200 }}
+              style={{ backgroundColor: colors.brand200 }}
             />
 
             {/* Pre-submission info */}
@@ -393,7 +393,7 @@ const s = StyleSheet.create({
     shadowRadius: 6,
   },
   planHero: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     padding: rw(18),
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -502,7 +502,7 @@ const s = StyleSheet.create({
     padding: rw(32), gap: rh(16),
   },
   backBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingVertical: rh(12), paddingHorizontal: rw(32),
     borderRadius: borderRadius.lg,
     marginTop: rh(8),

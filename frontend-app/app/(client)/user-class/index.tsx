@@ -1,5 +1,6 @@
 import { borderRadius, colors, rh, rw } from '@/theme';
-import React, { useState, useCallback } from 'react';
+import { useTheme } from '@/theme/ThemeContext';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, ScrollView, TouchableOpacity, StyleSheet,
   Modal, Pressable,
@@ -58,7 +59,7 @@ function ConfirmCancelModal({
 
           <View style={modal.actions}>
             <TouchableOpacity style={modal.btnSecondary} onPress={onDismiss} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Mantener</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Mantener</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[modal.btnDanger, loading && modal.btnLoading]}
@@ -130,7 +131,8 @@ const modal = StyleSheet.create({
 function FilterChip({
   label, color, active, onPress,
 }: { label: string; color?: string | null; active: boolean; onPress: () => void }) {
-  const accent = color ?? colors.brown200;
+  const theme = useTheme();
+  const accent = color ?? theme.brand200;
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -140,7 +142,7 @@ function FilterChip({
         active ? { backgroundColor: accent, borderColor: accent } : { borderColor: accent + '40' },
       ]}
     >
-      <CustomText size="xs" weight={active ? 'bold' : 'medium'} color={active ? 'white100' : 'brown400'}>
+      <CustomText size="xs" weight={active ? 'bold' : 'medium'} color={active ? 'white100' : 'brand400'}>
         {label}
       </CustomText>
     </TouchableOpacity>
@@ -159,6 +161,7 @@ const chip = StyleSheet.create({
 // ─── ClassItem ────────────────────────────────────────────────────────────────
 
 function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void }) {
+  const theme = useTheme();
   if (!item.classModel) return null;
 
   const dt       = new Date(item.classModel.classDate.split('T')[0] + 'T00:00:00');
@@ -197,7 +200,7 @@ function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void 
       </View>
 
       {/* Divider */}
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: theme.beige100 }]} />
 
       {/* Time row */}
       <View style={styles.timeRow}>
@@ -215,7 +218,7 @@ function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void 
           <CustomText size="xs" color="grey100">{item.classModel.schedule.branch.name}</CustomText>
         </View>
         <View style={styles.placeBadge}>
-          <View style={[styles.statusDot, { backgroundColor: item.classModel.schedule.exerciseType.color ?? colors.brown200, width: rw(6), height: rw(6) }]} />
+          <View style={[styles.statusDot, { backgroundColor: item.classModel.schedule.exerciseType.color ?? theme.brand200, width: rw(6), height: rw(6) }]} />
           <CustomText size="xs" color="grey100">{item.classModel.schedule.exerciseType.name}</CustomText>
         </View>
       </View>
@@ -236,6 +239,7 @@ function ClassItem({ item, onCancel }: { item: UserClass; onCancel?: () => void 
 export default function UserClassPage() {
   const { user } = useAuthStore();
   const { show } = useSnackBar();
+  const theme = useTheme();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [cancelTarget, setCancelTarget] = useState<UserClass | null>(null);
@@ -289,7 +293,20 @@ export default function UserClassPage() {
     return Array.from(map.values());
   };
   const branchOptions = uniqueBy(valid.map((c) => c.classModel.schedule.branch));
-  const typeOptions   = uniqueBy(valid.map((c) => c.classModel.schedule.exerciseType));
+  // Los tipos disponibles dependen de la sucursal filtrada — si Curve
+  // Triana nunca tuvo Tradicional, ese filtro no debe aparecer como opción
+  // mientras esté filtrando solo esa sucursal. Con "Todas" es la unión de
+  // ambas.
+  const typeOptions = uniqueBy(
+    valid
+      .filter((c) => !filterBranchId || c.classModel.schedule.branch.id === filterBranchId)
+      .map((c) => c.classModel.schedule.exerciseType),
+  );
+  useEffect(() => {
+    if (filterTypeId && !typeOptions.some((t) => t.id === filterTypeId)) {
+      setFilterTypeId(null);
+    }
+  }, [filterBranchId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const displayed = byTab.filter((c) => {
     if (filterBranchId && c.classModel.schedule.branch.id !== filterBranchId) return false;
@@ -316,17 +333,17 @@ export default function UserClassPage() {
       />
 
       {/* Tabs */}
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, { borderBottomColor: theme.beige100 }]}>
         {(['upcoming', 'history'] as Tab[]).map((t) => (
           <TouchableOpacity
             key={t}
-            style={[styles.tabBtn, tab === t && styles.tabActive]}
+            style={[styles.tabBtn, tab === t && [styles.tabActive, { borderBottomColor: theme.brand200 }]]}
             onPress={() => setTab(t)}
           >
             <CustomText
               size="sm"
               weight={tab === t ? 'semibold' : 'normal'}
-              color={tab === t ? 'brown200' : 'grey100'}
+              color={tab === t ? 'brand200' : 'grey100'}
             >
               {t === 'upcoming' ? 'Próximas' : 'Historial'}
             </CustomText>
@@ -390,9 +407,9 @@ export default function UserClassPage() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  tabs:      { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.beige100 },
+  tabs:      { flexDirection: 'row', borderBottomWidth: 1 },
   tabBtn:    { flex: 1, paddingVertical: rh(14), alignItems: 'center' },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: colors.brown200 },
+  tabActive: { borderBottomWidth: 2 },
   filters:   { gap: rh(8), paddingHorizontal: rw(16), paddingTop: rh(12) },
   filterRow: { gap: rw(8), paddingRight: rw(16) },
   list:      { padding: rw(16), gap: rh(12), paddingBottom: rh(24) },
@@ -424,7 +441,7 @@ const styles = StyleSheet.create({
   },
   statusDot: { width: rw(6), height: rw(6), borderRadius: rw(3) },
 
-  divider: { height: 1, backgroundColor: colors.beige100 },
+  divider: { height: 1 },
 
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: rw(6) },
   placeRow: { flexDirection: 'row', gap: rw(12) },

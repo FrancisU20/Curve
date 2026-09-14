@@ -272,7 +272,7 @@ export default function AdminStatisticsPage() {
                 style={{
                   color:
                     granularity === item.value
-                      ? colors.brown400
+                      ? colors.brand400
                       : colors.white100,
                 }}
               >
@@ -343,15 +343,15 @@ export default function AdminStatisticsPage() {
               activeOpacity={0.8}
             >
               {exporting ? (
-                <ActivityIndicator size="small" color={colors.brown400} />
+                <ActivityIndicator size="small" color={colors.brand400} />
               ) : (
                 <Ionicons
                   name="download-outline"
                   size={rw(14)}
-                  color={colors.brown400}
+                  color={colors.brand400}
                 />
               )}
-              <CustomText size="xs" weight="bold" color="brown400">
+              <CustomText size="xs" weight="bold" color="brand400">
                 CSV
               </CustomText>
             </TouchableOpacity>
@@ -401,7 +401,7 @@ export default function AdminStatisticsPage() {
 
       {loading ? (
         <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color={colors.brown200} />
+          <ActivityIndicator size="large" color={colors.brand200} />
           <CustomText size="sm" color="grey100">
             Calculando estadísticas...
           </CustomText>
@@ -441,7 +441,7 @@ export default function AdminStatisticsPage() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(18),
     paddingBottom: rh(18),
     gap: rh(14),
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     backgroundColor: colors.beige100,
   },
-  sectionButtonActive: { backgroundColor: colors.brown200 },
+  sectionButtonActive: { backgroundColor: colors.brand200 },
   content: { padding: rw(15), gap: rh(14) },
   stateContainer: {
     flex: 1,
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(30),
   },
   retryButton: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingHorizontal: rw(28),
     paddingVertical: rh(11),
     borderRadius: borderRadius.lg,

@@ -181,7 +181,7 @@ function BranchFormModal({ branch, onClose }: { branch: Branch | 'new' | null; o
                         <Ionicons
                           name={enabled ? 'checkbox' : 'square-outline'}
                           size={rw(20)}
-                          color={enabled ? colors.brown200 : colors.grey100}
+                          color={enabled ? colors.brand200 : colors.grey100}
                         />
                         <ColorSwatch color={t.color} />
                         <CustomText size="sm" color="black100" style={{ flex: 1 }}>{t.name}</CustomText>
@@ -194,7 +194,7 @@ function BranchFormModal({ branch, onClose }: { branch: Branch | 'new' | null; o
 
             <View style={fm.actions}>
               <TouchableOpacity style={fm.btnCancel} onPress={onClose} activeOpacity={0.8}>
-                <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+                <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[fm.btnSave, saveMutation.isPending && { opacity: 0.6 }]}
@@ -245,7 +245,7 @@ const fm = StyleSheet.create({
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   btnSave: {
-    flex: 1.6, backgroundColor: colors.brown200,
+    flex: 1.6, backgroundColor: colors.brand200,
     borderRadius: borderRadius.lg, paddingVertical: rh(13), alignItems: 'center',
   },
   btnDelete: {
@@ -333,7 +333,7 @@ function ExerciseTypeFormModal({ item, onClose }: { item: ExerciseType | 'new' |
 
           <View style={fm.actions}>
             <TouchableOpacity style={fm.btnCancel} onPress={onClose} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Cancelar</CustomText>
+              <CustomText size="sm" weight="semibold" color="brand200">Cancelar</CustomText>
             </TouchableOpacity>
             <TouchableOpacity
               style={[fm.btnSave, saveMutation.isPending && { opacity: 0.6 }]}
@@ -406,7 +406,7 @@ export default function AdminCatalogPage() {
             onPress={() => setTab(t)}
             activeOpacity={0.8}
           >
-            <CustomText size="sm" weight={tab === t ? 'semibold' : 'normal'} color={tab === t ? 'brown200' : 'grey100'}>
+            <CustomText size="sm" weight={tab === t ? 'semibold' : 'normal'} color={tab === t ? 'brand200' : 'grey100'}>
               {t === 'branches' ? 'Sucursales' : 'Tipos de ejercicio'}
             </CustomText>
           </TouchableOpacity>
@@ -467,7 +467,7 @@ export default function AdminCatalogPage() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white100 },
   header: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20), paddingBottom: rh(24), gap: rh(4),
   },
   tabs: {
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.beige100,
   },
   tabBtn: { flex: 1, alignItems: 'center', paddingVertical: rh(14) },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: colors.brown200 },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: colors.brand200 },
   list: { padding: rw(16), gap: rh(10) },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: rw(12),
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute', right: rw(20), bottom: rh(96),
     width: rw(52), height: rw(52), borderRadius: rw(26),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
     elevation: 4, shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 8,

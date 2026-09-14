@@ -20,6 +20,7 @@ import { nutritionalInfoService } from '@/services/nutritionalInfo.service';
 import { assets } from '@/constants/assets';
 import { buildWhatsAppUrl } from '@/constants/contact';
 import { borderRadius, colors, rh, rw, useResponsive } from '@/theme';
+import { useTheme } from '@/theme/ThemeContext';
 import type { UserPlan } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -123,6 +124,7 @@ const pill = StyleSheet.create({
 
 function HomeBar({ onMenu, onRefresh, isRefreshing }: { onMenu: () => void; onRefresh: () => void; isRefreshing: boolean }) {
   const insets   = useSafeAreaInsets();
+  const theme    = useTheme();
   const rotation = useRef(new Animated.Value(0)).current;
   const animRef  = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -154,7 +156,7 @@ function HomeBar({ onMenu, onRefresh, isRefreshing }: { onMenu: () => void; onRe
 
       <TouchableOpacity onPress={onRefresh} style={bar.btn} activeOpacity={0.7} disabled={isRefreshing}>
         <Animated.View style={{ transform: [{ rotate: spin }] }}>
-          <Ionicons name="refresh-outline" size={rw(22)} color={isRefreshing ? colors.brown200 : colors.grey200} />
+          <Ionicons name="refresh-outline" size={rw(22)} color={isRefreshing ? theme.brand200 : colors.grey200} />
         </Animated.View>
       </TouchableOpacity>
     </View>
@@ -183,10 +185,18 @@ const bar = StyleSheet.create({
 // ─── Dots indicator ───────────────────────────────────────────────────────────
 
 function Dots({ count, active }: { count: number; active: number }) {
+  const theme = useTheme();
   return (
     <View style={dots.row}>
       {Array.from({ length: count }).map((_, i) => (
-        <View key={i} style={[dots.dot, i === active && dots.dotActive]} />
+        <View
+          key={i}
+          style={[
+            dots.dot,
+            { backgroundColor: theme.beige200 },
+            i === active && [dots.dotActive, { backgroundColor: theme.brand200 }],
+          ]}
+        />
       ))}
     </View>
   );
@@ -194,8 +204,8 @@ function Dots({ count, active }: { count: number; active: number }) {
 
 const dots = StyleSheet.create({
   row:      { flexDirection: 'row', justifyContent: 'center', gap: rw(6), marginTop: rh(10) },
-  dot:      { width: rw(6), height: rw(6), borderRadius: rw(3), backgroundColor: colors.beige200 },
-  dotActive:{ width: rw(18), backgroundColor: colors.brown200, borderRadius: rw(3) },
+  dot:      { width: rw(6), height: rw(6), borderRadius: rw(3) },
+  dotActive:{ width: rw(18), borderRadius: rw(3) },
 });
 
 // ─── Carousel ─────────────────────────────────────────────────────────────────
@@ -312,6 +322,7 @@ const carousel = StyleSheet.create({
 function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
   const router      = useRouter();
   const { width }   = useResponsive();
+  const theme       = useTheme();
   const activePlan  = plans.find((p) => p.status === 'A');
   const pendingPlan = plans.find((p) => p.status === 'I');
 
@@ -333,7 +344,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
           const remaining = row.allocatedClasses - row.scheduledClasses;
           const ratio     = row.allocatedClasses > 0 ? remaining / row.allocatedClasses : 0;
           const low       = ratio <= 0.25;
-          const tintColor = low ? colors.red300 : (row.exerciseType?.color ?? colors.brown200);
+          const tintColor = low ? colors.red300 : (row.exerciseType?.color ?? theme.brand200);
 
           return (
             <View style={plan.section}>
@@ -341,7 +352,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
                 {remaining}{' '}
                 <CustomText size="sm" weight="normal" color="grey100">de {row.allocatedClasses} clases</CustomText>
               </CustomText>
-              <View style={plan.track}>
+              <View style={[plan.track, { backgroundColor: theme.beige100 }]}>
                 <View style={[plan.fill, {
                   width: `${Math.max(ratio * 100, 2)}%` as any,
                   backgroundColor: tintColor,
@@ -365,9 +376,9 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
     if (!nutritionalInfo) {
       return (
         <View style={plan.section}>
-          <View style={plan.pendingCard}>
-            <Ionicons name="time-outline" size={rw(22)} color={colors.brown300} />
-            <CustomText size="sm" weight="semibold" color="brown400" align="center">
+          <View style={[plan.pendingCard, { borderLeftColor: theme.brand300 }]}>
+            <Ionicons name="time-outline" size={rw(22)} color={theme.brand300} />
+            <CustomText size="sm" weight="semibold" color="brand400" align="center">
               Plan en proceso de activación
             </CustomText>
             <CustomText size="xs" color="grey100" align="center">
@@ -375,7 +386,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
             </CustomText>
           </View>
           <TouchableOpacity
-            style={plan.fillNutrBtn}
+            style={[plan.fillNutrBtn, { backgroundColor: theme.brand200 }]}
             onPress={() => router.push('/(client)/nutritional-info')}
             activeOpacity={0.85}
           >
@@ -391,9 +402,9 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
     // Has nutritional info → waiting for admin activation
     return (
       <View style={plan.section}>
-        <View style={plan.pendingCard}>
-          <Ionicons name="hourglass-outline" size={rw(22)} color={colors.brown300} />
-          <CustomText size="sm" weight="semibold" color="brown400" align="center">
+        <View style={[plan.pendingCard, { borderLeftColor: theme.brand300 }]}>
+          <Ionicons name="hourglass-outline" size={rw(22)} color={theme.brand300} />
+          <CustomText size="sm" weight="semibold" color="brand400" align="center">
             Plan en activación
           </CustomText>
           <CustomText size="xs" color="grey100" align="center">
@@ -415,9 +426,9 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
   // ── No plan ──────────────────────────────────────────────────────────────────
   return (
     <View style={plan.section}>
-      <View style={plan.pendingCard}>
-        <Ionicons name="cube-outline" size={rw(22)} color={colors.brown300} />
-        <CustomText size="sm" weight="semibold" color="brown400" align="center">
+      <View style={[plan.pendingCard, { borderLeftColor: theme.brand300 }]}>
+        <Ionicons name="cube-outline" size={rw(22)} color={theme.brand300} />
+        <CustomText size="sm" weight="semibold" color="brand400" align="center">
           Contrata un plan
         </CustomText>
         <CustomText size="xs" color="grey100" align="center">
@@ -425,7 +436,7 @@ function PlanStatus({ plans, userId }: { plans: UserPlan[]; userId: string }) {
         </CustomText>
       </View>
       <TouchableOpacity
-        style={plan.viewPlansBtn}
+        style={[plan.viewPlansBtn, { backgroundColor: theme.brand200 }]}
         onPress={() => router.push('/(client)/plans')}
         activeOpacity={0.85}
       >
@@ -446,7 +457,6 @@ const plan = StyleSheet.create({
   track: {
     width: '100%',
     height: rh(8),
-    backgroundColor: colors.beige100,
     borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
@@ -463,11 +473,9 @@ const plan = StyleSheet.create({
     gap: rh(6),
     width: '100%',
     borderLeftWidth: 3,
-    borderLeftColor: colors.brown300,
   },
   fillNutrBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: colors.brown200,
     paddingHorizontal: rw(20), paddingVertical: rh(12),
     borderRadius: borderRadius.lg,
   },
@@ -480,7 +488,6 @@ const plan = StyleSheet.create({
   acquireRow: { flexDirection: 'row', alignItems: 'center', gap: rw(8) },
   viewPlansBtn: {
     flexDirection: 'row', alignItems: 'center', gap: rw(8),
-    backgroundColor: colors.brown200,
     paddingHorizontal: rw(24), paddingVertical: rh(12),
     borderRadius: borderRadius.lg,
   },
@@ -490,6 +497,7 @@ const plan = StyleSheet.create({
 
 export default function DashboardPage() {
   const { user } = useAuthStore();
+  const theme = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: plans = [], isLoading, isError, isRefetching, refetch } = useQuery({
@@ -525,10 +533,10 @@ export default function DashboardPage() {
         {/* Greeting */}
         <View style={styles.greeting}>
           <View style={styles.greetingRow}>
-            <CustomText size="2xl" weight="normal" color="brown400">Hola,</CustomText>
-            <CustomText size="2xl" weight="normal" color="brown200"> {user?.name}!</CustomText>
+            <CustomText size="2xl" weight="normal" color="brand400">Hola,</CustomText>
+            <CustomText size="2xl" weight="normal" color="brand200"> {user?.name}!</CustomText>
           </View>
-          <CustomText size="sm" weight="medium" color="brown400">
+          <CustomText size="sm" weight="medium" color="brand400">
             ¿Qué te gustaría hacer hoy?
           </CustomText>
         </View>
@@ -553,8 +561,8 @@ export default function DashboardPage() {
             <CustomText size="sm" color="grey100" align="center">
               No se pudo cargar tu plan
             </CustomText>
-            <TouchableOpacity onPress={() => refetch()} style={styles.retryBtn} activeOpacity={0.8}>
-              <CustomText size="sm" weight="semibold" color="brown200">Reintentar</CustomText>
+            <TouchableOpacity onPress={() => refetch()} style={[styles.retryBtn, { borderColor: theme.brand200 }]} activeOpacity={0.8}>
+              <CustomText size="sm" weight="semibold" color="brand200">Reintentar</CustomText>
             </TouchableOpacity>
           </View>
         ) : (
@@ -587,6 +595,6 @@ const styles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: rw(24), paddingVertical: rh(10),
     borderRadius: borderRadius.lg,
-    borderWidth: 1.5, borderColor: colors.brown200,
+    borderWidth: 1.5,
   },
 });

@@ -110,7 +110,7 @@ function buildHtml(info: NutritionalInfo, tenantName: string): string {
 function SectionBlock({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
     <View style={styles.sectionBlock}>
-      <CustomText size="md" weight="semibold" color="brown300" style={styles.sectionBlockTitle}>
+      <CustomText size="md" weight="semibold" color="brand300" style={styles.sectionBlockTitle}>
         {title}
       </CustomText>
       {rows.map(([label, value]) => (

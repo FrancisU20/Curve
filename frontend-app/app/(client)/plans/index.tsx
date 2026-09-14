@@ -28,11 +28,11 @@ function PlanCard({ plan }: { plan: Plan }) {
         {plan.name}
       </CustomText>
       <View style={styles.divider} />
-      <CustomText size="xl" weight="bold" color="brown200" align="center">
+      <CustomText size="xl" weight="bold" color="brand200" align="center">
         ${plan.basePrice.toFixed(2)}
       </CustomText>
       <CustomText size="xs" color="grey100" align="center">por mes</CustomText>
-      <CustomText size="sm" color="brown300" align="center">
+      <CustomText size="sm" color="brand300" align="center">
         ${plan.pricePerClass.toFixed(2)} / clase
       </CustomText>
     </TouchableOpacity>

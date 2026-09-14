@@ -118,7 +118,7 @@ function HeroHeader({
 
 const hero = StyleSheet.create({
   root: {
-    backgroundColor: colors.brown400,
+    backgroundColor: colors.brand400,
     paddingHorizontal: rw(20),
     paddingBottom: rh(28),
     gap: rh(20),
@@ -187,9 +187,9 @@ function Widget({ title, icon, children }: {
     <View style={wg.card}>
       <View style={wg.header}>
         <View style={wg.iconBg}>
-          <Ionicons name={icon as any} size={rw(14)} color={colors.brown200} />
+          <Ionicons name={icon as any} size={rw(14)} color={colors.brand200} />
         </View>
-        <CustomText size="md" weight="bold" color="brown400">{title}</CustomText>
+        <CustomText size="md" weight="bold" color="brand400">{title}</CustomText>
       </View>
       <View style={wg.divider} />
       <View style={wg.body}>{children}</View>
@@ -238,7 +238,7 @@ function PlanRow({ plan, last }: { plan: UserPlan; last: boolean }) {
         <CustomText size="xs" color="grey100" numberOfLines={1}>{plan.plan.name}</CustomText>
       </View>
       <View style={pr.priceTag}>
-        <CustomText size="sm" weight="bold" style={{ color: colors.brown200 }}>
+        <CustomText size="sm" weight="bold" style={{ color: colors.brand200 }}>
           ${plan.plan.basePrice.toFixed(0)}
         </CustomText>
       </View>
@@ -254,7 +254,7 @@ const pr = StyleSheet.create({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.beige100 },
   avatar: {
     width: rw(38), height: rw(38), borderRadius: rw(19),
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     justifyContent: 'center', alignItems: 'center',
   },
   priceTag: {
@@ -278,7 +278,7 @@ function ClassRow({ cls, booked, last }: { cls: ClassModel; booked: number; last
     <View style={[cr.row, !last && cr.rowBorder]}>
       {/* Time block */}
       <View style={[cr.timeBlock, isToday && cr.timeToday]}>
-        <CustomText size="xs" weight="bold" style={{ color: isToday ? colors.white100 : colors.brown200 }}>
+        <CustomText size="xs" weight="bold" style={{ color: isToday ? colors.white100 : colors.brand200 }}>
           {start}
         </CustomText>
         <CustomText size="xs" style={{ color: isToday ? colors.white200 : colors.grey100 }}>
@@ -329,7 +329,7 @@ const cr = StyleSheet.create({
     borderRadius: borderRadius.md,
     paddingVertical: rh(7),
   },
-  timeToday: { backgroundColor: colors.brown200 },
+  timeToday: { backgroundColor: colors.brand200 },
   statsRow:  { flexDirection: 'row', alignItems: 'center', gap: rw(5) },
   dot:       { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.beige200 },
   badge: {
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rw(32),
   },
   retryBtn: {
-    backgroundColor: colors.brown200,
+    backgroundColor: colors.brand200,
     paddingHorizontal: rw(32),
     paddingVertical: rh(12),
     borderRadius: borderRadius.lg,

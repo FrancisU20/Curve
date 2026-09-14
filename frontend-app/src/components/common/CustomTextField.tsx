@@ -82,7 +82,7 @@ export function CustomTextField({
   return (
     <View style={[styles.container, containerStyle]}>
       {!!label && (
-        <CustomText size="sm" weight="medium" color="brown300" style={styles.label}>
+        <CustomText size="sm" weight="medium" color="brand300" style={styles.label}>
           {label}
         </CustomText>
       )}

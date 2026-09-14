@@ -8,14 +8,19 @@ export const colors = {
   white100: '#F7F7F1',
   white200: '#EDEAD0',
 
-  // Beiges (primary accent)
+  // Beiges — fondos/tarjetas suaves. Valor estático por defecto; en el
+  // módulo cliente se sobreescribe dinámicamente vía useTheme() (ver
+  // theme/ThemeContext.tsx) con un tinte derivado del color de marca.
   beige100: '#E0D4C3',
   beige200: '#CAB49F',
 
-  // Browns
-  brown200: '#A0917D',
-  brown300: '#8A8074',
-  brown400: '#56514B',
+  // Brand — acento/marca. Valor estático por defecto (usado tal cual en
+  // admin y pantallas públicas); en el módulo cliente se sobreescribe
+  // dinámicamente vía useTheme() con la paleta derivada del color de la
+  // sucursal o del tipo de ejercicio activo.
+  brand200: '#A0917D',
+  brand300: '#8A8074',
+  brand400: '#56514B',
 
   // Blacks
   black100: '#313031',

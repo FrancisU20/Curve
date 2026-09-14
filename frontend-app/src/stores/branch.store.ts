@@ -4,7 +4,9 @@ import type { ClientBranchSummary } from '@/types';
 
 interface BranchState {
   selectedBranchId: string | null;
+  selectedBranchColor: string | null;
   selectedExerciseTypeId: string | null;
+  selectedExerciseTypeColor: string | null;
   initialized: boolean;
   initFromUser: (
     userId: string,
@@ -16,7 +18,7 @@ interface BranchState {
     branchId: string,
     branches: ClientBranchSummary[],
   ) => void;
-  selectExerciseType: (typeId: string | null) => void;
+  selectExerciseType: (typeId: string | null, color: string | null) => void;
 }
 
 // Si nadie eligió sucursal todavía, se prefiere una que ya tenga algo
@@ -37,9 +39,24 @@ function pickDefaultType(branch: ClientBranchSummary | undefined): string | null
   return (reservable ?? branch.exerciseTypes[0])?.id ?? null;
 }
 
+// El color "efectivo" de tipo para efectos de theming no depende de que
+// haya un selector visible: con 1 solo tipo igual se usa su color, aunque
+// selectedExerciseTypeId se quede en null (nada que elegir en la UI).
+function resolveTypeColor(
+  branch: ClientBranchSummary | undefined,
+  typeId: string | null,
+): string | null {
+  if (!branch) return null;
+  if (typeId) return branch.exerciseTypes.find((t) => t.id === typeId)?.color ?? null;
+  if (branch.exerciseTypes.length === 1) return branch.exerciseTypes[0].color;
+  return null;
+}
+
 export const useBranchStore = create<BranchState>((set, get) => ({
   selectedBranchId: null,
+  selectedBranchColor: null,
   selectedExerciseTypeId: null,
+  selectedExerciseTypeColor: null,
   initialized: false,
 
   initFromUser: (userId, activeBranchId, branches) => {
@@ -50,9 +67,12 @@ export const useBranchStore = create<BranchState>((set, get) => ({
         : null;
     const branchId = savedStillValid ?? pickDefaultBranch(branches);
     const branch = branches.find((b) => b.id === branchId);
+    const typeId = pickDefaultType(branch);
     set({
       selectedBranchId: branchId,
-      selectedExerciseTypeId: pickDefaultType(branch),
+      selectedBranchColor: branch?.color ?? null,
+      selectedExerciseTypeId: typeId,
+      selectedExerciseTypeColor: resolveTypeColor(branch, typeId),
       initialized: true,
     });
     // Solo persiste si tuvo que auto-elegir — si ya venía del perfil, no
@@ -64,12 +84,16 @@ export const useBranchStore = create<BranchState>((set, get) => ({
 
   selectBranch: (userId, branchId, branches) => {
     const branch = branches.find((b) => b.id === branchId);
+    const typeId = pickDefaultType(branch);
     set({
       selectedBranchId: branchId,
-      selectedExerciseTypeId: pickDefaultType(branch),
+      selectedBranchColor: branch?.color ?? null,
+      selectedExerciseTypeId: typeId,
+      selectedExerciseTypeColor: resolveTypeColor(branch, typeId),
     });
     userService.update(userId, { activeBranchId: branchId }).catch(() => {});
   },
 
-  selectExerciseType: (typeId) => set({ selectedExerciseTypeId: typeId }),
+  selectExerciseType: (typeId, color) =>
+    set({ selectedExerciseTypeId: typeId, selectedExerciseTypeColor: color }),
 }));

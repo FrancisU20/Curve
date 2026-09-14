@@ -77,7 +77,7 @@ export default function VerifyMemberPage() {
 
             {/* Plan */}
             <View style={styles.infoRow}>
-              <Ionicons name="cube-outline" size={rw(18)} color={colors.brown200} />
+              <Ionicons name="cube-outline" size={rw(18)} color={colors.brand200} />
               <CustomText size="sm" color="grey100">Plan:</CustomText>
               <CustomText size="sm" weight="semibold" color="black100">
                 {member.activePlan?.name ?? 'Sin plan activo'}
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     borderColor: colors.beige200,
   },
   avatarFallback: {
-    backgroundColor: colors.brown300,
+    backgroundColor: colors.brand300,
     justifyContent: 'center',
     alignItems: 'center',
   },

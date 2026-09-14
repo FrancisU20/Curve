@@ -67,7 +67,7 @@ export function PlanTypeSwiper({
                 dotStyles.dot,
                 i === active && [
                   dotStyles.dotActive,
-                  { backgroundColor: item.exerciseType?.color ?? colors.brown200 },
+                  { backgroundColor: item.exerciseType?.color ?? colors.brand200 },
                 ],
               ]}
             />
