@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Branch } from '../../entities/branch.entity';
 import { BranchExerciseType } from '../../entities/branch-exercise-type.entity';
 import { BranchRepositoryPort } from '../../domain/ports/branch.repository.port';
+import { cascadeSoftDeleteBranch } from 'src/common/persistence/tenancy-cascade-soft-delete.util';
 
 @Injectable()
 export class BranchTypeOrmRepository implements BranchRepositoryPort {
@@ -12,6 +13,8 @@ export class BranchTypeOrmRepository implements BranchRepositoryPort {
     private readonly branchRepository: Repository<Branch>,
     @InjectRepository(BranchExerciseType)
     private readonly branchExerciseTypeRepository: Repository<BranchExerciseType>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   save(branch: Partial<Branch>): Promise<Branch> {
@@ -37,7 +40,19 @@ export class BranchTypeOrmRepository implements BranchRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.branchRepository.softDelete({ id });
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      await queryRunner.manager.getRepository(Branch).softDelete({ id });
+      await cascadeSoftDeleteBranch(queryRunner, id);
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   findExerciseTypesByBranch(branchId: string): Promise<BranchExerciseType[]> {

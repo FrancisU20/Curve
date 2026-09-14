@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Schedule } from '../../entities/schedule.entity';
 import { BranchExerciseType } from 'src/branches/entities/branch-exercise-type.entity';
 import { ScheduleRepositoryPort } from '../../domain/ports/schedule.repository.port';
+import { cascadeSoftDeleteClassesForSchedules } from 'src/common/persistence/tenancy-cascade-soft-delete.util';
 
 @Injectable()
 export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
@@ -12,6 +13,8 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
     private readonly scheduleRepository: Repository<Schedule>,
     @InjectRepository(BranchExerciseType)
     private readonly branchExerciseTypeRepository: Repository<BranchExerciseType>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   save(schedule: Partial<Schedule>): Promise<Schedule> {
@@ -70,6 +73,18 @@ export class ScheduleTypeOrmRepository implements ScheduleRepositoryPort {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.scheduleRepository.softDelete({ id });
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      await queryRunner.manager.getRepository(Schedule).softDelete({ id });
+      await cascadeSoftDeleteClassesForSchedules(queryRunner, [id]);
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

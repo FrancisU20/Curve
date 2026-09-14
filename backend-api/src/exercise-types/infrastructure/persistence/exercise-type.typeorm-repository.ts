@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { ExerciseType } from '../../entities/exercise-type.entity';
 import { ExerciseTypeRepositoryPort } from '../../domain/ports/exercise-type.repository.port';
+import { cascadeSoftDeleteExerciseType } from 'src/common/persistence/tenancy-cascade-soft-delete.util';
 
 @Injectable()
 export class ExerciseTypeTypeOrmRepository
@@ -11,6 +12,8 @@ export class ExerciseTypeTypeOrmRepository
   constructor(
     @InjectRepository(ExerciseType)
     private readonly exerciseTypeRepository: Repository<ExerciseType>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   save(exerciseType: Partial<ExerciseType>): Promise<ExerciseType> {
@@ -48,6 +51,18 @@ export class ExerciseTypeTypeOrmRepository
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.exerciseTypeRepository.softDelete({ id });
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      await queryRunner.manager.getRepository(ExerciseType).softDelete({ id });
+      await cascadeSoftDeleteExerciseType(queryRunner, id);
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }
