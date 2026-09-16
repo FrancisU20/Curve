@@ -35,4 +35,3 @@ expiration-processor/.venv/
 expiration-processor/__pycache__/
 expiration-processor/lambda.zip
 expiration-processor/python/
-CLAUDE.md
