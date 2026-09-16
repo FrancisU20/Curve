@@ -1,0 +1,77 @@
+= Resumen técnico — Curve
+:lang: es
+:toc: left
+:sectnums!:
+:source-highlighter: rouge
+
+== 1. Contexto y fuente
+
+Repositorio `Curve` (`curvepilates-root-cdk`). Rama principal real: `main`; no existe una rama remota `master`. Fuente exclusiva: `origin/main` refrescado, SHA `c8e89d112b9c7bc9ec677deae847329105a34649`, en un worktree detached verificado limpio antes y después del análisis. Este documento describe el código integrado en ese SHA; no atribuye a `main` los cambios pendientes del PR #6 (`dev` → `main`).
+
+La documentación técnica canónica está en `Documentación/`. Las instrucciones globales y locales multiIA v2.2 son configuración local, excluida de Git, y no están contenidas en el SHA de la aplicación. Los borradores anteriores se conservaron antes de completar esta revisión.
+
+Inventario de archivos versionados, sin dependencias ni compilados: 294 archivos TypeScript en `backend-api/src/`, 98 en `frontend-app/` y 4 en `bin/` + `lib/`; total 396. Backend: 20 módulos, 15 controladores, 24 archivos de servicio, 20 entidades, 29 migraciones numéricas y 11 specs. El inventario completo está en `matrices/implementation.csv`; las cifras no se infieren de nombres de carpetas ni incluyen artefactos locales.
+
+== 2. Propósito funcional
+
+Plataforma de Curve Pilates para clientes y administración: identidad Cognito, usuarios y roles por tenant, sucursales, tipos de ejercicio, horarios, clases, planes y consumos, reservas y asistencia, métodos de pago, fichas nutricionales, archivos S3 y estadísticas administrativas. El proceso Python de expiración opera sobre PostgreSQL fuera de NestJS. Fuente de módulos: `backend-api/src/app.module.ts`.
+
+== 3. Arquitectura y stack
+
+Monorepo con API NestJS 10/TypeORM sobre Lambda Node.js 22, aplicación Expo 54/React Native 0.81/Expo Router 6, PostgreSQL y CDK v2. `expiration-processor/` usa Python 3.11 con pg8000. Las versiones proceden de los manifests y runtimes CDK, no de una ejecución desplegada.
+
+El backend usa módulos NestJS. En módulos como `users/`, `users-classes/` y `payment-methods/` existen puertos de dominio, casos de uso y adaptadores TypeORM; otros módulos mantienen servicios NestJS tradicionales. No se declara una arquitectura hexagonal universal. El frontend usa Expo Router, Zustand para sesión, TanStack Query y un cliente Axios compartido.
+
+Producción y desarrollo tienen stacks separados (`lib/curve-pilates-root-stack.ts`, `lib/curve-pilates-dev-stack.ts`). Ambos declaran API Lambda, Cognito, frontend S3/CloudFront y un procesador de expiración Python cada 30 minutos. El stack de desarrollo usa un secreto propio y comparte el bucket de medios por importación. Los recursos definidos en CDK no demuestran por sí solos el estado desplegado.
+
+== 4. Interfaces y contratos
+
+Inventario estático completo de 99 decoradores HTTP en 15 controladores: `matrices/interfaces.csv` (método, ruta, archivo y línea). Incluye usuarios, reservas, membresías, planes, clases, horarios, sucursales, tipos de ejercicio, tenants, pagos, nutrición, archivos, salud y estadísticas. No es una captura de tráfico ni un contrato OpenAPI validado en ejecución.
+
+`StandardResponse` declara `success`, `message`, `data`, `statusCode` y `log` opcional (`backend-api/src/common/dto/standard-response/standard-response.ts`). El cliente usa `res.data.data ?? res.data` en servicios como autenticación y reservas. El campo `statusCode` del cuerpo no demuestra que todas las rutas emitan ese mismo estado HTTP.
+
+Axios añade `Authorization: Bearer <token>` cuando hay sesión y siempre `X-Tenant-Id` desde la configuración del frontend (`frontend-app/src/services/api.ts`). `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_FRONTEND_URL` configuran sus destinos con fallback de producción. Estos valores públicos se incorporan al build Expo.
+
+== 5. Flujos técnicos
+
+Los anexos describen login, reserva transaccional y expiración programada, con evidencia de archivo y línea. Login autentica contra Cognito y resuelve roles de tenant por separado. La reserva bloquea la clase y el plan activo, verifica cupos y consume la asignación adecuada. La expiración compara fechas contra la zona horaria del tenant en SQL.
+
+== 6. Seguridad y límites de ejecución
+
+`AuthModule` registra `JwtAuthGuard` mediante `APP_GUARD`; omite rutas `@Public()` y solicitudes OPTIONS. `JwtStrategy` usa JWKS de Cognito, RS256 y expiración. `RolesGuard` se aplica mediante `@UseGuards(RolesGuard)` en controladores o métodos concretos; no es un guard global registrado en AuthModule. Exige tenant y rol/membresía cuando hay metadatos correspondientes. La propiedad del recurso se valida por separado con `assertSelfOrAdmin` en autoservicio. No se afirma autorización universal por existir decoradores.
+
+El bootstrap Lambda configura CORS desde `ALLOWED_ORIGINS`, Helmet, compresión, límites de body de 10 MB, interceptores y filtro de errores. No se registra `ValidationPipe` global en los dos bootstraps inspeccionados; DTOs tipados no prueban validación runtime general.
+
+Tokens nativos: Expo SecureStore. Web: AsyncStorage, con exposición a JavaScript del mismo origen y el riesgo correspondiente ante XSS. La estrategia JWT no configura explícitamente issuer, audience ni token_use; se registra revisión pendiente sin afirmar un exploit demostrado. Las credenciales Android existentes se registran únicamente por nombre de variable, nunca por valor.
+
+== 7. Persistencia
+
+PostgreSQL mediante TypeORM; `DatabaseModule` configura `autoLoadEntities`, pool y migraciones automáticas al iniciar (`migrationsRun: true`). La sincronización requiere modo no productivo y `DB_SYNCHRONIZE=true`. La configuración no productiva usa TLS sin validar certificado; producción usa `ssl: true`.
+
+`matrices/persistencia.csv` relaciona las 20 entidades con sus tablas y fuentes. `matrices/migraciones.csv` enumera las 29 migraciones numéricas; los globs `[0-9]*` excluyen el spec de nombres. Las migraciones incluyen tenants/roles, consumos de planes, pool compartido, normalización de OTP/asistencia/datos bancarios, JSONB nutricional e índices únicos para integridad concurrente. El documento enumera fuentes; no ejecuta migraciones ni accede a la base.
+
+== 8. Catálogo de implementación
+
+`matrices/implementation.csv` inventaría todos los archivos TypeScript versionados de aplicación e infraestructura. Los anexos de backend y frontend explican responsabilidades y puntos de entrada sin sustituir el inventario por muestras incompletas.
+
+== 9. Operación y validación documental
+
+Comandos declarados en los manifests: raíz `npm run build`, `npm run synth`, `npm run deploy`; backend `npm run build`, `npm run lint`, `npm test` y CLI de migraciones; frontend `npm run start`, `npm run android`, `npm run ios`, `npm run web`. `make deploy` construye y despliega la plataforma; los targets móviles preparan builds iOS/Android. Son referencias de operación; no se ejecutaron como parte de este análisis.
+
+Los workflows versionados distinguen CI de PR a `main`, despliegue de producción por push a `main` y despliegue de desarrollo por push a `dev` o workflow_dispatch. Se revisaron definiciones; no se solicitó un despliegue manual ni un merge del PR.
+
+Validación ejecutada para estos artefactos: fuente detached limpia, inventarios contrastados con Git, includes completos, referencias a archivos/líneas existentes, generación Asciidoctor HTML/PDF y revisión de valores de credenciales sin reproducirlos. No se ejecutaron builds, pruebas de aplicación, endpoints, migraciones, synth o comprobaciones de recursos AWS. La fuente debe refrescarse de nuevo después de integrar cambios en `main`.
+
+== 10. Riesgos y seguimiento
+
+`matrices/risks.csv` registra hallazgos y fuentes. Requieren seguimiento: credenciales de firma Android en texto plano, validación explícita del contrato JWT, TLS PostgreSQL no productivo, cobertura de validación runtime, señalización de fallos del procesador Python, ausencia de tests frontend y transición de referencias documentales antiguas. Estos hallazgos no autorizan cambios de aplicación en esta tarea.
+
+El SHA documentado aún contiene `docs/` y referencias en README/build-docs. El PR #6 retira `docs/` y completa `.gitignore`; `Documentación/` se genera aquí como documentación local de `main` y no queda publicada automáticamente por abrir ese PR. Se requiere alinear referencias y publicación documental al integrar la migración.
+
+include::modules/evidencia.adoc[]
+
+include::modules/arquitectura_y_flujos.adoc[]
+
+include::modules/backend_api.adoc[]
+
+include::modules/frontend_app.adoc[]

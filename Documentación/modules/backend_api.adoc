@@ -1,0 +1,11 @@
+== Anexo — Backend API
+
+Fuente: `origin/main` en `c8e89d112b9c7bc9ec677deae847329105a34649`. Entry points: `backend-api/src/main.ts` para HTTP local y `backend-api/src/lambda.ts` para Lambda mediante @codegenie/serverless-express; Lambda conserva el handler inicializado para reutilizarlo en invocaciones calientes.
+
+`AppModule` importa 19 módulos funcionales/técnicos; con AppModule el inventario suma 20 archivos de módulo. La autenticación global se registra en `backend-api/src/auth/auth.module.ts:9`. La política de tenant se consume en `backend-api/src/auth/roles.guard.ts:38` y se resuelve con `TenantContextService`, consultando identidad y roles en la base propia.
+
+Ejemplo de límites: `backend-api/src/users-classes/users-classes.controller.ts:26` y `backend-api/src/users-classes/users-classes.controller.ts:27` aplican membresía/guard al controlador de reservas. Sus métodos de autoservicio usan `assertSelfOrAdmin`; listar reservas sin userId exige admin. Otros controladores tienen políticas diferentes y rutas públicas explícitas; consultar la fuente de cada ruta antes de asumir acceso restringido.
+
+Persistencia runtime: `backend-api/src/database/database.module.ts:27`. El patrón de migraciones numéricas evita cargar el spec como migración. Los casos de uso transaccionales conservan sus límites dentro de TypeORM; el proceso Python no comparte ese runtime.
+
+Las 11 pruebas versionadas se centran en autenticación/roles, OTP, nutrición, estadísticas/asistencia, persistencia y nombres de migraciones. Esta revisión documental no ejecuta esos tests ni certifica su resultado.

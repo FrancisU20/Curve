@@ -1,0 +1,11 @@
+== Anexo — Frontend Expo
+
+Fuente: `origin/main` en `c8e89d112b9c7bc9ec677deae847329105a34649`. Rutas bajo `frontend-app/app/`; root layout `frontend-app/app/_layout.tsx`. Expo Router agrupa autenticación, cliente y administración. Los layouts redirigen por sesión y roles; son controles de navegación y la autorización efectiva de datos corresponde al backend.
+
+`frontend-app/app/(client)/_layout.tsx:9` permite client/promoter/tester. `frontend-app/app/admin/_layout.tsx:13` restringe la navegación administrativa. Pantallas de clientes: dashboard, clases, reservas, nutrición/PDF, cuenta, planes, pagos, contacto e identificación digital.
+
+Sesión Zustand: `frontend-app/src/stores/auth.store.ts`. Tokens se escriben mediante secureStorage y el perfil en AsyncStorage; el perfil también contiene datos personales y debe tratarse según su sensibilidad. `frontend-app/src/utils/secureStorage.ts:14` selecciona SecureStore en nativo y AsyncStorage en web.
+
+`frontend-app/src/services/api.ts:25` propaga tenant. El interceptor coordina refresh ante 401, reintenta la petición con el token renovado y fuerza logout si falla. `frontend-app/src/services/auth.service.ts:13` consume login; `frontend-app/src/services/userClass.service.ts:19` consume reservas.
+
+La verificación de forma de token en loadFromStorage cuenta tres segmentos JWT; no verifica firma ni autorización. No se encontraron archivos frontend .spec/.test versionados en este SHA; el typecheck de CI aporta verificación estática, no pruebas de comportamiento.

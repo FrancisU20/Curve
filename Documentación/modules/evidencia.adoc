@@ -1,0 +1,12 @@
+== Anexo — Evidencia y composición
+
+Fuente exclusiva: `c8e89d112b9c7bc9ec677deae847329105a34649` en `origin/main`. Las matrices registran archivos y líneas de esta fuente, no del checkout dev. Toda generación se realiza fuera del worktree fuente para conservarlo limpio.
+
+* Manifests: `package.json`, `backend-api/package.json`, `frontend-app/package.json`, `expiration-processor/requirements.txt`.
+* Infraestructura: `bin/curve-pilates-root.ts`, `bin/curve-pilates-dev.ts`, `lib/curve-pilates-root-stack.ts`, `lib/curve-pilates-dev-stack.ts`.
+* API: 99 decoradores HTTP en `matrices/interfaces.csv`.
+* Persistencia: 20 entidades en `matrices/persistencia.csv` y 29 migraciones en `matrices/migraciones.csv`.
+* Implementación: 396 archivos TypeScript en `matrices/implementation.csv`.
+* Hallazgos pendientes: `matrices/risks.csv`.
+
+Los stacks separan ambientes, definen Lambda Node.js 22 y Python 3.11, API Gateway HTTP, Cognito, S3/CloudFront y procesos EventBridge. Secretos de aplicación se referencian desde Secrets Manager; no se documentan valores de credenciales ni ARNs completos. CORS se inyecta por stack mediante ALLOWED_ORIGINS. Un despliegue real exige verificar permisos, datos y configuración del ambiente; no se ejecutó durante el análisis.
