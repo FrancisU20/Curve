@@ -1,0 +1,23 @@
+== Anexo — Flujos técnicos
+
+=== Login y sesión
+
+. `authService.login` envía POST /users/login (`frontend-app/src/services/auth.service.ts:13`).
+. `LoginUserUseCase` verifica el usuario en la base propia y autentica con Cognito (`backend-api/src/users/application/use-cases/login-user.use-case.ts:38`). NEW_PASSWORD_REQUIRED devuelve el reto y su sesión; no persiste tokens hasta completarlo.
+. El tenant opcional resuelve roles por empresa; una compatibilidad de rol legado permanece en `legacy-role-compat.util.ts`. Autenticación y autorización tienen límites separados.
+. Zustand persiste tokens/perfil y Axios hace refresh coordinado ante 401 (`frontend-app/src/stores/auth.store.ts`, `frontend-app/src/services/api.ts`).
+
+=== Reserva de clase
+
+. El controlador verifica membresía y propiedad del usuario. El caso de uso abre una transacción (`backend-api/src/users-classes/application/use-cases/create-users-class.use-case.ts:40`).
+. Bloquea Class sin joins mediante pessimistic_write y rechaza falta de cupos; lee después relaciones y verifica antelación mínima en la zona horaria del tenant.
+. Busca y bloquea el plan activo del usuario para el tenant de esa clase. Selecciona consumo por tipo de ejercicio o fila comodín del pool compartido y rechaza consumos agotados o reserva activa duplicada.
+. Guarda la reserva, decrementa cupos e incrementa consumo. Completa el plan cuando todos los consumos se agotan. Hace commit; ante errores previos al commit intenta rollback y libera el QueryRunner (`backend-api/src/users-classes/application/use-cases/create-users-class.use-case.ts`).
+. La lectura final de la reserva sucede después del commit; este documento no afirma atomicidad de esa lectura con la transacción ni valida concurrencia mediante ejecución.
+
+=== Expiración programada
+
+. Producción y desarrollo declaran EventBridge cada 30 minutos (`lib/curve-pilates-root-stack.ts:362`, `lib/curve-pilates-dev-stack.ts:226`).
+. La Lambda Python recibe EXPIRATION_SECRET, valida JSON/claves antes de conectar y abre una transacción pg8000 (`expiration-processor/lambda_function.py`).
+. Actualiza planes vencidos y reservas cuya clase terminó, comparando con tenants.timezone mediante AT TIME ZONE. Hace commit o rollback.
+. Errores de configuración inicial se relanzan. Errores dentro del bloque de conexión/SQL se convierten en una respuesta statusCode 500 sin relanzar; esa respuesta no equivale a una invocación Lambda fallida. Revisar monitoreo/reintentos como seguimiento.

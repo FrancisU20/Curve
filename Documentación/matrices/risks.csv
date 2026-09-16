@@ -1,0 +1,8 @@
+clasificacion,hallazgo,archivo,linea
+Seguimiento recomendado,Credenciales de firma Android en texto plano; rotar y trasladar a keychain o secreto CI sin reproducir valores.,Makefile,"17, 19"
+Seguimiento recomendado,"JWT valida firma RS256 y expiración, pero la estrategia no configura issuer, audience ni token_use; revisar el contrato Cognito y añadir validación explícita apropiada.",backend-api/src/auth/jwt.strategy.ts,24
+Seguimiento recomendado,Modo no productivo desactiva la validación del certificado TLS PostgreSQL (rejectUnauthorized: false).,backend-api/src/database/database.module.ts,31
+Seguimiento recomendado,No se registra ValidationPipe global en main.ts ni lambda.ts; usar DTOs no demuestra validación runtime universal.,backend-api/src/main.ts; backend-api/src/lambda.ts,bootstrap
+Seguimiento recomendado,"Errores SQL/conexión del procesador de expiración pueden devolver statusCode 500 sin relanzar, por lo que no implican una invocación Lambda fallida.",expiration-processor/lambda_function.py,84
+Seguimiento recomendado,README y build-docs.sh apuntan a docs/; dev retira esa fuente mientras Documentación/ permanece local. Actualizar la publicación documental al integrar el PR.,README.md; scripts/build-docs.sh,7; 5
+Seguimiento recomendado,No hay archivos de pruebas frontend .spec/.test versionados; typecheck no cubre comportamiento.,frontend-app/,inventario Git

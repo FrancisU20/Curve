@@ -1,0 +1,397 @@
+subproyecto,tipo,archivo
+backend-api,controlador NestJS,backend-api/src/admin-statistics/admin-statistics.controller.ts
+backend-api,módulo NestJS,backend-api/src/admin-statistics/admin-statistics.module.ts
+backend-api,prueba Jest,backend-api/src/admin-statistics/admin-statistics.service.spec.ts
+backend-api,servicio,backend-api/src/admin-statistics/admin-statistics.service.ts
+backend-api,prueba Jest,backend-api/src/admin-statistics/attendance.service.spec.ts
+backend-api,servicio,backend-api/src/admin-statistics/attendance.service.ts
+backend-api,archivo TypeScript,backend-api/src/admin-statistics/dto/statistics-query.dto.ts
+backend-api,servicio,backend-api/src/admin-statistics/services/class-statistics.service.ts
+backend-api,servicio,backend-api/src/admin-statistics/services/client-statistics.service.ts
+backend-api,servicio,backend-api/src/admin-statistics/services/membership-statistics.service.ts
+backend-api,servicio,backend-api/src/admin-statistics/services/operations-statistics.service.ts
+backend-api,servicio,backend-api/src/admin-statistics/services/sales-statistics.service.ts
+backend-api,archivo TypeScript,backend-api/src/admin-statistics/services/statistics-service.base.ts
+backend-api,prueba Jest,backend-api/src/admin-statistics/utils/statistics-period.spec.ts
+backend-api,archivo TypeScript,backend-api/src/admin-statistics/utils/statistics-period.ts
+backend-api,módulo NestJS,backend-api/src/app.module.ts
+backend-api,módulo NestJS,backend-api/src/auth/auth.module.ts
+backend-api,archivo TypeScript,backend-api/src/auth/authenticated-request.ts
+backend-api,prueba Jest,backend-api/src/auth/cognito-token.spec.ts
+backend-api,entidad TypeORM,backend-api/src/auth/entities/role.entity.ts
+backend-api,entidad TypeORM,backend-api/src/auth/entities/user-tenant-role.entity.ts
+backend-api,archivo TypeScript,backend-api/src/auth/jwt-auth.guard.ts
+backend-api,archivo TypeScript,backend-api/src/auth/jwt.strategy.ts
+backend-api,archivo TypeScript,backend-api/src/auth/legacy-role-compat.util.ts
+backend-api,archivo TypeScript,backend-api/src/auth/ownership.helper.ts
+backend-api,archivo TypeScript,backend-api/src/auth/public.decorator.ts
+backend-api,archivo TypeScript,backend-api/src/auth/roles.decorator.ts
+backend-api,prueba Jest,backend-api/src/auth/roles.guard.spec.ts
+backend-api,archivo TypeScript,backend-api/src/auth/roles.guard.ts
+backend-api,servicio,backend-api/src/auth/tenant-context.service.ts
+backend-api,archivo TypeScript,backend-api/src/auth/tenant-member.decorator.ts
+backend-api,archivo TypeScript,backend-api/src/aws/s3_client.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/add-branch-exercise-type.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/create-branch.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/find-all-branches.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/find-branch-exercise-types.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/find-branch.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/find-client-branches.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/branches/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/remove-branch-exercise-type.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/remove-branch.use-case.ts
+backend-api,caso de uso,backend-api/src/branches/application/use-cases/update-branch.use-case.ts
+backend-api,controlador NestJS,backend-api/src/branches/branches.controller.ts
+backend-api,módulo NestJS,backend-api/src/branches/branches.module.ts
+backend-api,servicio,backend-api/src/branches/branches.service.ts
+backend-api,archivo TypeScript,backend-api/src/branches/domain/ports/branch.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/branches/dto/add-branch-exercise-type.dto.ts
+backend-api,archivo TypeScript,backend-api/src/branches/dto/create-branch.dto.ts
+backend-api,archivo TypeScript,backend-api/src/branches/dto/update-branch.dto.ts
+backend-api,entidad TypeORM,backend-api/src/branches/entities/branch-exercise-type.entity.ts
+backend-api,entidad TypeORM,backend-api/src/branches/entities/branch.entity.ts
+backend-api,archivo TypeScript,backend-api/src/branches/infrastructure/persistence/branch.typeorm-repository.ts
+backend-api,caso de uso,backend-api/src/classes/application/use-cases/create-class.use-case.ts
+backend-api,caso de uso,backend-api/src/classes/application/use-cases/find-all-classes.use-case.ts
+backend-api,caso de uso,backend-api/src/classes/application/use-cases/find-class.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/classes/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/classes/application/use-cases/remove-class.use-case.ts
+backend-api,caso de uso,backend-api/src/classes/application/use-cases/update-class.use-case.ts
+backend-api,controlador NestJS,backend-api/src/classes/classes.controller.ts
+backend-api,módulo NestJS,backend-api/src/classes/classes.module.ts
+backend-api,servicio,backend-api/src/classes/classes.service.ts
+backend-api,archivo TypeScript,backend-api/src/classes/domain/ports/class.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/classes/dto/create-class.dto.ts
+backend-api,archivo TypeScript,backend-api/src/classes/dto/update-class.dto.ts
+backend-api,entidad TypeORM,backend-api/src/classes/entities/class.entity.ts
+backend-api,archivo TypeScript,backend-api/src/classes/infrastructure/persistence/class.typeorm-repository.ts
+backend-api,archivo TypeScript,backend-api/src/cognito/cognito-token.ts
+backend-api,módulo NestJS,backend-api/src/cognito/cognito.module.ts
+backend-api,servicio,backend-api/src/cognito/cognito.service.ts
+backend-api,archivo TypeScript,backend-api/src/common/config/aws.config.ts
+backend-api,archivo TypeScript,backend-api/src/common/config/phone.config.ts
+backend-api,archivo TypeScript,backend-api/src/common/constants/status.enum.ts
+backend-api,archivo TypeScript,backend-api/src/common/dto/standard-response/standard-response.ts
+backend-api,archivo TypeScript,backend-api/src/common/exceptions/custom-http-exception/custom-http-exception.ts
+backend-api,archivo TypeScript,backend-api/src/common/helpers/error-handler/error-handler.ts
+backend-api,archivo TypeScript,backend-api/src/common/helpers/password-helper/password-helper.ts
+backend-api,archivo TypeScript,backend-api/src/common/helpers/password.helper.ts
+backend-api,archivo TypeScript,backend-api/src/common/helpers/phone.helper.ts
+backend-api,archivo TypeScript,backend-api/src/common/logging/app-logger.ts
+backend-api,prueba Jest,backend-api/src/common/persistence/tenancy-cascade-soft-delete.util.spec.ts
+backend-api,archivo TypeScript,backend-api/src/common/persistence/tenancy-cascade-soft-delete.util.ts
+backend-api,archivo TypeScript,backend-api/src/common/pipes/parse-json-pipe.ts
+backend-api,archivo TypeScript,backend-api/src/common/time/booking-time.ts
+backend-api,archivo TypeScript,backend-api/src/database/data-source.ts
+backend-api,módulo NestJS,backend-api/src/database/database.module.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788236859982-CreateAdminStatisticsHistory.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788282500000-UseUsersPlansAsSalesSource.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788400000000-CreateTenancyFoundation.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788401000000-RetireUsersPlanAnalyticsTrigger.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788402000000-CreateRolesPerTenant.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788403000000-AddTenancyAndTypeAllocationsToPlans.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788404000000-AddTenancyAndConsumptionToUsersPlans.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788405000000-AddBranchTypeToSchedulesAndPlanToBookings.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788406000000-AddSoftDeleteToRemainingEntities.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788407000000-AddTenancyToPaymentsFilesAndNutrition.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1788408000000-SeedCurvePaymentMethod.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789284330750-AddDataIntegrityConstraints.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789284511180-AddMissingForeignKeyIndexes.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789284561104-AddSoftDeleteToPaymentsFilesAndNutrition.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789284661451-RenameFileAssetToFileAssets.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789284753623-AddCurrencyToPlans.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789346591852-ArchiveLegacyAnalyticsAndCloseSchemaGaps.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789347771884-SplitOtpChallengeFromUsers.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789348382899-SplitPaymentMethodBankDetails.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789348676185-SplitClassAttendanceFromUsersClasses.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789349063757-ConvertNutritionalDataToJsonb.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789350915661-AddSecondaryForeignKeyIndexes.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789360000000-AddSharedPoolPlanSupport.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789370000000-AddActiveBranchToUsers.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789380000000-ActivateAquaPilatesAtTriana.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789385000000-SeedAquaPilatesAtTriana.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789390000000-ConvertLegacyPlansToMasterPlans.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789395000000-AddUniquePendingPlanIndex.ts
+backend-api,archivo TypeScript,backend-api/src/database/migrations/1789396000000-AddUniqueClassAndScheduleIndexes.ts
+backend-api,prueba Jest,backend-api/src/database/migrations/migration-naming.spec.ts
+backend-api,caso de uso,backend-api/src/exercise-types/application/use-cases/create-exercise-type.use-case.ts
+backend-api,caso de uso,backend-api/src/exercise-types/application/use-cases/find-all-exercise-types.use-case.ts
+backend-api,caso de uso,backend-api/src/exercise-types/application/use-cases/find-exercise-type.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/exercise-types/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/exercise-types/application/use-cases/remove-exercise-type.use-case.ts
+backend-api,caso de uso,backend-api/src/exercise-types/application/use-cases/update-exercise-type.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/exercise-types/domain/ports/exercise-type.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/exercise-types/dto/create-exercise-type.dto.ts
+backend-api,archivo TypeScript,backend-api/src/exercise-types/dto/update-exercise-type.dto.ts
+backend-api,entidad TypeORM,backend-api/src/exercise-types/entities/exercise-type.entity.ts
+backend-api,controlador NestJS,backend-api/src/exercise-types/exercise-types.controller.ts
+backend-api,módulo NestJS,backend-api/src/exercise-types/exercise-types.module.ts
+backend-api,servicio,backend-api/src/exercise-types/exercise-types.service.ts
+backend-api,archivo TypeScript,backend-api/src/exercise-types/infrastructure/persistence/exercise-type.typeorm-repository.ts
+backend-api,caso de uso,backend-api/src/file-asset/application/use-cases/create-file-asset.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/application/use-cases/index.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/domain/ports/file-asset.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/domain/ports/object-storage.port.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/dto/create-file-asset-dto.ts
+backend-api,entidad TypeORM,backend-api/src/file-asset/entities/file-asset.entity.ts
+backend-api,controlador NestJS,backend-api/src/file-asset/file-asset.controller.ts
+backend-api,módulo NestJS,backend-api/src/file-asset/file-asset.module.ts
+backend-api,servicio,backend-api/src/file-asset/file-asset.service.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/infrastructure/persistence/file-asset.typeorm-repository.ts
+backend-api,archivo TypeScript,backend-api/src/file-asset/infrastructure/storage/s3-object-storage.adapter.ts
+backend-api,controlador NestJS,backend-api/src/health-check/health-check.controller.ts
+backend-api,módulo NestJS,backend-api/src/health-check/health-check.module.ts
+backend-api,servicio,backend-api/src/health-check/health-check.service.ts
+backend-api,archivo TypeScript,backend-api/src/lambda.ts
+backend-api,archivo TypeScript,backend-api/src/main.ts
+backend-api,caso de uso,backend-api/src/payment-methods/application/use-cases/create-payment-method.use-case.ts
+backend-api,caso de uso,backend-api/src/payment-methods/application/use-cases/find-all-payment-methods.use-case.ts
+backend-api,caso de uso,backend-api/src/payment-methods/application/use-cases/find-payment-method.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/payment-methods/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/payment-methods/application/use-cases/remove-payment-method.use-case.ts
+backend-api,prueba Jest,backend-api/src/payment-methods/application/use-cases/update-payment-method.use-case.spec.ts
+backend-api,caso de uso,backend-api/src/payment-methods/application/use-cases/update-payment-method.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/payment-methods/domain/ports/payment-method.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/payment-methods/dto/create-payment-method.dto.ts
+backend-api,archivo TypeScript,backend-api/src/payment-methods/dto/update-payment-method.dto.ts
+backend-api,entidad TypeORM,backend-api/src/payment-methods/entities/payment-method-bank-details.entity.ts
+backend-api,entidad TypeORM,backend-api/src/payment-methods/entities/payment-method.entity.ts
+backend-api,archivo TypeScript,backend-api/src/payment-methods/infrastructure/persistence/payment-method.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/payment-methods/payment-methods.controller.ts
+backend-api,módulo NestJS,backend-api/src/payment-methods/payment-methods.module.ts
+backend-api,servicio,backend-api/src/payment-methods/payment-methods.service.ts
+backend-api,caso de uso,backend-api/src/plans/application/use-cases/create-plan.use-case.ts
+backend-api,caso de uso,backend-api/src/plans/application/use-cases/find-all-plans.use-case.ts
+backend-api,caso de uso,backend-api/src/plans/application/use-cases/find-plan.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/plans/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/plans/application/use-cases/remove-plan.use-case.ts
+backend-api,caso de uso,backend-api/src/plans/application/use-cases/update-plan.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/plans/application/validate-plan-type-allocations.ts
+backend-api,archivo TypeScript,backend-api/src/plans/domain/ports/plan.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/plans/dto/create-plan.dto.ts
+backend-api,archivo TypeScript,backend-api/src/plans/dto/plan-type-allocation-input.dto.ts
+backend-api,archivo TypeScript,backend-api/src/plans/dto/update-plan.dto.ts
+backend-api,entidad TypeORM,backend-api/src/plans/entities/plan-type-allocation.entity.ts
+backend-api,entidad TypeORM,backend-api/src/plans/entities/plan.entity.ts
+backend-api,archivo TypeScript,backend-api/src/plans/infrastructure/persistence/plan.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/plans/plans.controller.ts
+backend-api,módulo NestJS,backend-api/src/plans/plans.module.ts
+backend-api,servicio,backend-api/src/plans/plans.service.ts
+backend-api,caso de uso,backend-api/src/s3/application/use-cases/generate-presigned-url.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/s3/application/use-cases/index.ts
+backend-api,archivo TypeScript,backend-api/src/s3/domain/ports/signed-url-generator.port.ts
+backend-api,archivo TypeScript,backend-api/src/s3/infrastructure/storage/s3-signed-url.adapter.ts
+backend-api,controlador NestJS,backend-api/src/s3/s3.controller.ts
+backend-api,módulo NestJS,backend-api/src/s3/s3.module.ts
+backend-api,servicio,backend-api/src/s3/s3.service.ts
+backend-api,caso de uso,backend-api/src/schedules/application/use-cases/create-schedule.use-case.ts
+backend-api,caso de uso,backend-api/src/schedules/application/use-cases/find-all-schedules.use-case.ts
+backend-api,caso de uso,backend-api/src/schedules/application/use-cases/find-schedule.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/schedules/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/schedules/application/use-cases/remove-schedule.use-case.ts
+backend-api,caso de uso,backend-api/src/schedules/application/use-cases/update-schedule.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/schedules/domain/ports/schedule.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/schedules/dto/create-schedule.dto.ts
+backend-api,archivo TypeScript,backend-api/src/schedules/dto/update-schedule.dto.ts
+backend-api,entidad TypeORM,backend-api/src/schedules/entities/schedule.entity.ts
+backend-api,archivo TypeScript,backend-api/src/schedules/infrastructure/persistence/schedule.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/schedules/schedules.controller.ts
+backend-api,módulo NestJS,backend-api/src/schedules/schedules.module.ts
+backend-api,servicio,backend-api/src/schedules/schedules.service.ts
+backend-api,módulo NestJS,backend-api/src/sms/sms.module.ts
+backend-api,servicio,backend-api/src/sms/sms.service.ts
+backend-api,caso de uso,backend-api/src/tenants/application/use-cases/create-tenant.use-case.ts
+backend-api,caso de uso,backend-api/src/tenants/application/use-cases/find-all-tenants.use-case.ts
+backend-api,caso de uso,backend-api/src/tenants/application/use-cases/find-tenant.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/tenants/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/tenants/application/use-cases/remove-tenant.use-case.ts
+backend-api,caso de uso,backend-api/src/tenants/application/use-cases/update-tenant.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/tenants/domain/ports/tenant.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/tenants/dto/create-tenant.dto.ts
+backend-api,archivo TypeScript,backend-api/src/tenants/dto/update-tenant.dto.ts
+backend-api,entidad TypeORM,backend-api/src/tenants/entities/tenant.entity.ts
+backend-api,archivo TypeScript,backend-api/src/tenants/infrastructure/persistence/tenant.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/tenants/tenants.controller.ts
+backend-api,módulo NestJS,backend-api/src/tenants/tenants.module.ts
+backend-api,servicio,backend-api/src/tenants/tenants.service.ts
+backend-api,caso de uso,backend-api/src/users-classes/application/use-cases/create-users-class.use-case.ts
+backend-api,caso de uso,backend-api/src/users-classes/application/use-cases/find-all-users-classes.use-case.ts
+backend-api,caso de uso,backend-api/src/users-classes/application/use-cases/find-users-class.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-classes/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/users-classes/application/use-cases/remove-users-class.use-case.ts
+backend-api,caso de uso,backend-api/src/users-classes/application/use-cases/update-users-class.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-classes/domain/ports/users-class.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/users-classes/dto/create-users-class.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users-classes/dto/update-users-class.dto.ts
+backend-api,entidad TypeORM,backend-api/src/users-classes/entities/class-attendance.entity.ts
+backend-api,entidad TypeORM,backend-api/src/users-classes/entities/users-class.entity.ts
+backend-api,archivo TypeScript,backend-api/src/users-classes/infrastructure/persistence/users-class.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/users-classes/users-classes.controller.ts
+backend-api,módulo NestJS,backend-api/src/users-classes/users-classes.module.ts
+backend-api,servicio,backend-api/src/users-classes/users-classes.service.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/create-user-nutritional-sheet.use-case.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/find-all-user-nutritional-sheets.use-case.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/find-user-nutritional-sheet-by-id.use-case.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/find-user-nutritional-sheet.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/remove-user-nutritional-sheet.use-case.ts
+backend-api,caso de uso,backend-api/src/users-nutritional-sheets/application/use-cases/update-user-nutritional-sheet.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/domain/ports/user-nutritional-sheet.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/dto/create-users-nutritional-sheet.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/dto/update-users-nutritional-sheet.dto.ts
+backend-api,entidad TypeORM,backend-api/src/users-nutritional-sheets/entities/users-nutritional-sheet.entity.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/infrastructure/persistence/user-nutritional-sheet.typeorm-repository.ts
+backend-api,prueba Jest,backend-api/src/users-nutritional-sheets/parse-nutritional-data.helper.spec.ts
+backend-api,archivo TypeScript,backend-api/src/users-nutritional-sheets/parse-nutritional-data.helper.ts
+backend-api,controlador NestJS,backend-api/src/users-nutritional-sheets/users-nutritional-sheets.controller.ts
+backend-api,módulo NestJS,backend-api/src/users-nutritional-sheets/users-nutritional-sheets.module.ts
+backend-api,servicio,backend-api/src/users-nutritional-sheets/users-nutritional-sheets.service.ts
+backend-api,caso de uso,backend-api/src/users-plans/application/use-cases/create-users-plan.use-case.ts
+backend-api,caso de uso,backend-api/src/users-plans/application/use-cases/find-all-users-plans.use-case.ts
+backend-api,caso de uso,backend-api/src/users-plans/application/use-cases/find-users-plan.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/users-plans/application/use-cases/remove-users-plan.use-case.ts
+backend-api,caso de uso,backend-api/src/users-plans/application/use-cases/update-users-plan.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/application/use-cases/users-plan-messages.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/domain/ports/users-plan.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/dto/create-users-plan.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/dto/update-users-plan.dto.ts
+backend-api,entidad TypeORM,backend-api/src/users-plans/entities/users-plan-type-consumption.entity.ts
+backend-api,entidad TypeORM,backend-api/src/users-plans/entities/users-plan.entity.ts
+backend-api,archivo TypeScript,backend-api/src/users-plans/infrastructure/persistence/users-plan.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/users-plans/users-plans.controller.ts
+backend-api,módulo NestJS,backend-api/src/users-plans/users-plans.module.ts
+backend-api,servicio,backend-api/src/users-plans/users-plans.service.ts
+backend-api,archivo TypeScript,backend-api/src/users/application/otp-challenge.util.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/complete-new-password.use-case.ts
+backend-api,prueba Jest,backend-api/src/users/application/use-cases/confirm-email.use-case.spec.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/confirm-email.use-case.ts
+backend-api,prueba Jest,backend-api/src/users/application/use-cases/confirm-forgot-password.use-case.spec.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/confirm-forgot-password.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/create-user.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/find-all-users.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/find-public-member.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/find-user.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users/application/use-cases/index.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/login-user.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/notify-new-password.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/refresh-token.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/remove-user.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/reset-user-password.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/set-user-roles.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/sync-user-cognito.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/update-register-email.use-case.ts
+backend-api,caso de uso,backend-api/src/users/application/use-cases/update-user.use-case.ts
+backend-api,archivo TypeScript,backend-api/src/users/domain/ports/user.repository.port.ts
+backend-api,archivo TypeScript,backend-api/src/users/dto/create-user.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users/dto/login-user.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users/dto/set-user-roles.dto.ts
+backend-api,archivo TypeScript,backend-api/src/users/dto/update-user.dto.ts
+backend-api,entidad TypeORM,backend-api/src/users/entities/user-otp-challenge.entity.ts
+backend-api,entidad TypeORM,backend-api/src/users/entities/user.entity.ts
+backend-api,archivo TypeScript,backend-api/src/users/infrastructure/persistence/user.typeorm-repository.ts
+backend-api,controlador NestJS,backend-api/src/users/users.controller.ts
+backend-api,módulo NestJS,backend-api/src/users/users.module.ts
+backend-api,servicio,backend-api/src/users/users.service.ts
+bin,archivo TypeScript,bin/curve-pilates-dev.ts
+bin,archivo TypeScript,bin/curve-pilates-root.ts
+frontend-app,archivo TypeScript,frontend-app/app/(auth)/_layout.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(auth)/onboarding.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(auth)/recover-password/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(auth)/register/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/_layout.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/class/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/contact/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/dashboard/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/digital-id/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/my-account/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/nutritional-info/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/nutritional-info/pdf/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/payment/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/plans/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/(client)/user-class/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/+html.tsx
+frontend-app,archivo TypeScript,frontend-app/app/+not-found.tsx
+frontend-app,archivo TypeScript,frontend-app/app/_layout.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/_layout.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/catalog/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/clients/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/statistics/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/user-class/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/admin/users/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/index.tsx
+frontend-app,archivo TypeScript,frontend-app/app/login.tsx
+frontend-app,archivo TypeScript,frontend-app/app/privacy-policy.tsx
+frontend-app,archivo TypeScript,frontend-app/app/unauthorized.tsx
+frontend-app,archivo TypeScript,frontend-app/app/verify/[id]/index.tsx
+frontend-app,archivo TypeScript,frontend-app/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/AdminNavBar.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/AdminSearchBar.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/statistics/StatisticsPrimitives.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/statistics/StatisticsSections.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/admin/statistics/statistics.utils.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/auth/AuthScreen.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/client/ClientNavBar.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/client/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/common/AppEmptyData.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/AppLoading.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/BranchTypeSwitcher.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ColorPickerField.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/CustomAppBar.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/CustomButton.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/CustomSnackBar.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/CustomText.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/CustomTextField.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/DatePickerField.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ImageCropModal.web.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ImagePickerCropper/ImagePickerCropper.native.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ImagePickerCropper/ImagePickerCropper.web.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ImagePickerCropper/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ImagePickerCropper/types.ts
+frontend-app,archivo TypeScript,frontend-app/src/components/common/PlanTypeSwiper.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/S3Image.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/ScreenHeader.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/Skeleton.tsx
+frontend-app,archivo TypeScript,frontend-app/src/components/common/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/config/auth.ts
+frontend-app,archivo TypeScript,frontend-app/src/config/tenant.ts
+frontend-app,archivo TypeScript,frontend-app/src/constants/assets.ts
+frontend-app,archivo TypeScript,frontend-app/src/constants/contact.ts
+frontend-app,archivo TypeScript,frontend-app/src/constants/routes.ts
+frontend-app,archivo TypeScript,frontend-app/src/hooks/useCurrentTime.ts
+frontend-app,servicio,frontend-app/src/services/adminStatistics.service.ts
+frontend-app,archivo TypeScript,frontend-app/src/services/api.ts
+frontend-app,servicio,frontend-app/src/services/auth.service.ts
+frontend-app,servicio,frontend-app/src/services/branch.service.ts
+frontend-app,servicio,frontend-app/src/services/class.service.ts
+frontend-app,servicio,frontend-app/src/services/exerciseType.service.ts
+frontend-app,servicio,frontend-app/src/services/file-asset.service.ts
+frontend-app,archivo TypeScript,frontend-app/src/services/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/services/middleware.ts
+frontend-app,servicio,frontend-app/src/services/nutritionalInfo.service.ts
+frontend-app,servicio,frontend-app/src/services/paymentMethod.service.ts
+frontend-app,servicio,frontend-app/src/services/plan.service.ts
+frontend-app,servicio,frontend-app/src/services/tenant.service.ts
+frontend-app,servicio,frontend-app/src/services/user.service.ts
+frontend-app,servicio,frontend-app/src/services/userClass.service.ts
+frontend-app,servicio,frontend-app/src/services/userPlan.service.ts
+frontend-app,archivo TypeScript,frontend-app/src/stores/auth.store.ts
+frontend-app,archivo TypeScript,frontend-app/src/stores/branch.store.ts
+frontend-app,archivo TypeScript,frontend-app/src/stores/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/stores/register.store.ts
+frontend-app,archivo TypeScript,frontend-app/src/theme/ThemeContext.tsx
+frontend-app,archivo TypeScript,frontend-app/src/theme/colorMath.ts
+frontend-app,archivo TypeScript,frontend-app/src/theme/colors.ts
+frontend-app,archivo TypeScript,frontend-app/src/theme/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/theme/responsive.ts
+frontend-app,archivo TypeScript,frontend-app/src/theme/spacing.ts
+frontend-app,archivo TypeScript,frontend-app/src/types/adminStatistics.ts
+frontend-app,archivo TypeScript,frontend-app/src/types/index.ts
+frontend-app,archivo TypeScript,frontend-app/src/utils/ecuadorTime.ts
+frontend-app,archivo TypeScript,frontend-app/src/utils/image.utils.ts
+frontend-app,archivo TypeScript,frontend-app/src/utils/logout.ts
+frontend-app,archivo TypeScript,frontend-app/src/utils/secureStorage.ts
+frontend-app,archivo TypeScript,frontend-app/src/utils/validators.ts
+lib,archivo TypeScript,lib/curve-pilates-dev-stack.ts
+lib,archivo TypeScript,lib/curve-pilates-root-stack.ts
