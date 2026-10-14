@@ -1,4 +1,5 @@
 import {
+  HttpException,
   HttpStatus,
   Inject,
   Injectable,
@@ -80,6 +81,7 @@ export class LoginUserUseCase {
         HttpStatus.OK,
       );
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       const cognitoErrors: Record<string, string> = {
         NotAuthorizedException:
           '¡Contraseña incorrecta! 🔑 Verifica e intenta de nuevo.',
