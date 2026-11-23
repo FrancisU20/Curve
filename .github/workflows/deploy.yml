@@ -1,6 +1,7 @@
 name: Deploy to Production
 
 on:
+  workflow_dispatch:
   push:
     branches: [master]
     paths:
@@ -140,6 +141,7 @@ jobs:
     name: "2. Deploy (CDK)"
     needs: [detect, build-backend, build-frontend]
     if: |
+      github.event_name == 'workflow_dispatch' ||
       needs.detect.outputs.backend    == 'true' ||
       needs.detect.outputs.frontend   == 'true' ||
       needs.detect.outputs.expiration == 'true' ||
