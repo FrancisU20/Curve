@@ -468,7 +468,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="_1_contexto_y_fuente">1. Contexto y fuente</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Repositorio <code>Curve</code> (<code>curvepilates-root-cdk</code>). Rama principal real: <code>main</code>; no existe una rama remota <code>master</code>. Fuente exclusiva: <code>origin/main</code> refrescado, SHA <code>c8e89d112b9c7bc9ec677deae847329105a34649</code>, en un worktree detached verificado limpio antes y después del análisis. Este documento describe el código integrado en ese SHA; no atribuye a <code>main</code> los cambios pendientes del PR #6 (<code>dev</code> → <code>main</code>).</p>
+<p>Repositorio <code>Curve</code> (<code>curvepilates-root-cdk</code>). Rama principal: <code>master</code>; rama de integración: <code>dev</code>. Fuente exclusiva: <code>origin/master</code> refrescado, SHA <code>f4ffd349abe861fab545a7ca59cfcb23e60c56b9</code>, en un worktree detached limpio. Este documento describe el código integrado en ese SHA.</p>
 </div>
 <div class="paragraph">
 <p>La documentación técnica canónica está en <code>Documentación/</code>. Las instrucciones globales y locales multiIA v2.2 son configuración local, excluida de Git, y no están contenidas en el SHA de la aplicación. Los borradores anteriores se conservaron antes de completar esta revisión.</p>
@@ -562,10 +562,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p>Comandos declarados en los manifests: raíz <code>npm run build</code>, <code>npm run synth</code>, <code>npm run deploy</code>; backend <code>npm run build</code>, <code>npm run lint</code>, <code>npm test</code> y CLI de migraciones; frontend <code>npm run start</code>, <code>npm run android</code>, <code>npm run ios</code>, <code>npm run web</code>. <code>make deploy</code> construye y despliega la plataforma; los targets móviles preparan builds iOS/Android. Son referencias de operación; no se ejecutaron como parte de este análisis.</p>
 </div>
 <div class="paragraph">
-<p>Los workflows versionados distinguen CI de PR a <code>main</code>, despliegue de producción por push a <code>main</code> y despliegue de desarrollo por push a <code>dev</code> o workflow_dispatch. Se revisaron definiciones; no se solicitó un despliegue manual ni un merge del PR.</p>
+<p>Los workflows versionados distinguen CI de PR a <code>master</code>, despliegue de producción por push a <code>master</code> o <code>workflow_dispatch</code> (<code>.github/workflows/deploy.yml</code>), y despliegue de desarrollo por push a <code>dev</code> o <code>workflow_dispatch</code> (<code>.github/workflows/deploy-dev.yml</code>). Producción asume <code>CurveGitHubActionsRole</code>, cuyo trust en AWS solo admite <code>repo:FrancisU20/Curve:ref:refs/heads/master</code> (verificado el 2026-11-23). Desarrollo asume <code>github-actions-curve-deploy</code>, que admite cualquier rama (<code>repo:FrancisU20/Curve:*</code>) con <code>AdministratorAccess</code>; ver riesgos.</p>
 </div>
 <div class="paragraph">
-<p>Validación ejecutada para estos artefactos: fuente detached limpia, inventarios contrastados con Git, includes completos, referencias a archivos/líneas existentes, generación Asciidoctor HTML/PDF y revisión de valores de credenciales sin reproducirlos. No se ejecutaron builds, pruebas de aplicación, endpoints, migraciones, synth o comprobaciones de recursos AWS. La fuente debe refrescarse de nuevo después de integrar cambios en <code>main</code>.</p>
+<p>Validación ejecutada para estos artefactos: fuente detached limpia, inventarios contrastados con Git, includes completos, referencias a archivos/líneas existentes, generación Asciidoctor HTML/PDF y revisión de valores de credenciales sin reproducirlos. No se ejecutaron builds, pruebas de aplicación, endpoints, migraciones, synth o comprobaciones de recursos AWS. La fuente debe refrescarse de nuevo después de integrar cambios en <code>master</code>.</p>
 </div>
 </div>
 </div>
@@ -573,10 +573,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="_10_riesgos_y_seguimiento">10. Riesgos y seguimiento</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>matrices/risks.csv</code> registra hallazgos y fuentes. Requieren seguimiento: credenciales de firma Android en texto plano, validación explícita del contrato JWT, TLS PostgreSQL no productivo, cobertura de validación runtime, señalización de fallos del procesador Python, ausencia de tests frontend y transición de referencias documentales antiguas. Estos hallazgos no autorizan cambios de aplicación en esta tarea.</p>
+<p><code>matrices/risks.csv</code> registra hallazgos y fuentes. Requieren seguimiento: credenciales de firma Android en texto plano, validación explícita del contrato JWT, TLS PostgreSQL no productivo, cobertura de validación runtime, señalización de fallos del procesador Python, ausencia de tests frontend, referencias documentales antiguas a <code>docs/</code> y el alcance del rol de despliegue de desarrollo. Estos hallazgos no autorizan cambios de aplicación en esta tarea.</p>
 </div>
 <div class="paragraph">
-<p>El SHA documentado aún contiene <code>docs/</code> y referencias en README/build-docs. El PR #6 retira <code>docs/</code> y completa <code>.gitignore</code>; <code>Documentación/</code> se genera aquí como documentación local de <code>main</code> y no queda publicada automáticamente por abrir ese PR. Se requiere alinear referencias y publicación documental al integrar la migración.</p>
+<p><code>docs/</code> ya no existe en <code>master</code>; <code>Documentación/</code> es la documentación canónica. <code>README.md</code> (líneas 8-10 y 28) y <code>scripts/build-docs.sh</code> (línea 5) todavía apuntan a <code>docs/</code>.</p>
 </div>
 </div>
 </div>
@@ -584,7 +584,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="_anexo_evidencia_y_composición">Anexo — Evidencia y composición</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Fuente exclusiva: <code>c8e89d112b9c7bc9ec677deae847329105a34649</code> en <code>origin/main</code>. Las matrices registran archivos y líneas de esta fuente, no del checkout dev. Toda generación se realiza fuera del worktree fuente para conservarlo limpio.</p>
+<p>Fuente exclusiva: <code>f4ffd349abe861fab545a7ca59cfcb23e60c56b9</code> en <code>origin/master</code>. Las matrices registran archivos y líneas de esta fuente, no del checkout dev. Toda generación se realiza fuera del worktree fuente para conservarlo limpio.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -624,7 +624,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><code>authService.login</code> envía POST /users/login (<code>frontend-app/src/services/auth.service.ts:13</code>).</p>
 </li>
 <li>
-<p><code>LoginUserUseCase</code> verifica el usuario en la base propia y autentica con Cognito (<code>backend-api/src/users/application/use-cases/login-user.use-case.ts:38</code>). NEW_PASSWORD_REQUIRED devuelve el reto y su sesión; no persiste tokens hasta completarlo.</p>
+<p><code>LoginUserUseCase</code> verifica el usuario en la base propia y autentica con Cognito (<code>backend-api/src/users/application/use-cases/login-user.use-case.ts:39</code>); los errores HTTP previstos (<code>HttpException</code>) se relanzan sin convertirlos en un error genérico. NEW_PASSWORD_REQUIRED devuelve el reto y su sesión; no persiste tokens hasta completarlo.</p>
 </li>
 <li>
 <p>El tenant opcional resuelve roles por empresa; una compatibilidad de rol legado permanece en <code>legacy-role-compat.util.ts</code>. Autenticación y autorización tienen límites separados.</p>
@@ -682,7 +682,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="_anexo_backend_api">Anexo — Backend API</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Fuente: <code>origin/main</code> en <code>c8e89d112b9c7bc9ec677deae847329105a34649</code>. Entry points: <code>backend-api/src/main.ts</code> para HTTP local y <code>backend-api/src/lambda.ts</code> para Lambda mediante @codegenie/serverless-express; Lambda conserva el handler inicializado para reutilizarlo en invocaciones calientes.</p>
+<p>Fuente: <code>origin/master</code> en <code>f4ffd349abe861fab545a7ca59cfcb23e60c56b9</code>. Entry points: <code>backend-api/src/main.ts</code> para HTTP local y <code>backend-api/src/lambda.ts</code> para Lambda mediante @codegenie/serverless-express; Lambda conserva el handler inicializado para reutilizarlo en invocaciones calientes.</p>
 </div>
 <div class="paragraph">
 <p><code>AppModule</code> importa 19 módulos funcionales/técnicos; con AppModule el inventario suma 20 archivos de módulo. La autenticación global se registra en <code>backend-api/src/auth/auth.module.ts:9</code>. La política de tenant se consume en <code>backend-api/src/auth/roles.guard.ts:38</code> y se resuelve con <code>TenantContextService</code>, consultando identidad y roles en la base propia.</p>
@@ -702,7 +702,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h2 id="_anexo_frontend_expo">Anexo — Frontend Expo</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Fuente: <code>origin/main</code> en <code>c8e89d112b9c7bc9ec677deae847329105a34649</code>. Rutas bajo <code>frontend-app/app/</code>; root layout <code>frontend-app/app/_layout.tsx</code>. Expo Router agrupa autenticación, cliente y administración. Los layouts redirigen por sesión y roles; son controles de navegación y la autorización efectiva de datos corresponde al backend.</p>
+<p>Fuente: <code>origin/master</code> en <code>f4ffd349abe861fab545a7ca59cfcb23e60c56b9</code>. Rutas bajo <code>frontend-app/app/</code>; root layout <code>frontend-app/app/_layout.tsx</code>. Expo Router agrupa autenticación, cliente y administración. Los layouts redirigen por sesión y roles; son controles de navegación y la autorización efectiva de datos corresponde al backend.</p>
 </div>
 <div class="paragraph">
 <p><code>frontend-app/app/(client)/_layout.tsx:9</code> permite client/promoter/tester. <code>frontend-app/app/admin/_layout.tsx:13</code> restringe la navegación administrativa. Pantallas de clientes: dashboard, clases, reservas, nutrición/PDF, cuenta, planes, pagos, contacto e identificación digital.</p>
@@ -721,7 +721,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 1970-01-01 00:00:00 UTC
+Last updated 2026-11-23 14:50:43 UTC
 </div>
 </div>
 </body>

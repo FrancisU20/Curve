@@ -1,6 +1,6 @@
 == Anexo — Backend API
 
-Fuente: `origin/main` en `c8e89d112b9c7bc9ec677deae847329105a34649`. Entry points: `backend-api/src/main.ts` para HTTP local y `backend-api/src/lambda.ts` para Lambda mediante @codegenie/serverless-express; Lambda conserva el handler inicializado para reutilizarlo en invocaciones calientes.
+Fuente: `origin/master` en `f4ffd349abe861fab545a7ca59cfcb23e60c56b9`. Entry points: `backend-api/src/main.ts` para HTTP local y `backend-api/src/lambda.ts` para Lambda mediante @codegenie/serverless-express; Lambda conserva el handler inicializado para reutilizarlo en invocaciones calientes.
 
 `AppModule` importa 19 módulos funcionales/técnicos; con AppModule el inventario suma 20 archivos de módulo. La autenticación global se registra en `backend-api/src/auth/auth.module.ts:9`. La política de tenant se consume en `backend-api/src/auth/roles.guard.ts:38` y se resuelve con `TenantContextService`, consultando identidad y roles en la base propia.
 

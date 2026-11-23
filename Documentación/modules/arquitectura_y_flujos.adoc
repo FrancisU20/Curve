@@ -3,7 +3,7 @@
 === Login y sesión
 
 . `authService.login` envía POST /users/login (`frontend-app/src/services/auth.service.ts:13`).
-. `LoginUserUseCase` verifica el usuario en la base propia y autentica con Cognito (`backend-api/src/users/application/use-cases/login-user.use-case.ts:38`). NEW_PASSWORD_REQUIRED devuelve el reto y su sesión; no persiste tokens hasta completarlo.
+. `LoginUserUseCase` verifica el usuario en la base propia y autentica con Cognito (`backend-api/src/users/application/use-cases/login-user.use-case.ts:39`); los errores HTTP previstos (`HttpException`) se relanzan sin convertirlos en un error genérico. NEW_PASSWORD_REQUIRED devuelve el reto y su sesión; no persiste tokens hasta completarlo.
 . El tenant opcional resuelve roles por empresa; una compatibilidad de rol legado permanece en `legacy-role-compat.util.ts`. Autenticación y autorización tienen límites separados.
 . Zustand persiste tokens/perfil y Axios hace refresh coordinado ante 401 (`frontend-app/src/stores/auth.store.ts`, `frontend-app/src/services/api.ts`).
 
