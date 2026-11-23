@@ -1,6 +1,6 @@
 == Anexo — Frontend Expo
 
-Fuente: `origin/main` en `c8e89d112b9c7bc9ec677deae847329105a34649`. Rutas bajo `frontend-app/app/`; root layout `frontend-app/app/_layout.tsx`. Expo Router agrupa autenticación, cliente y administración. Los layouts redirigen por sesión y roles; son controles de navegación y la autorización efectiva de datos corresponde al backend.
+Fuente: `origin/master` en `f4ffd349abe861fab545a7ca59cfcb23e60c56b9`. Rutas bajo `frontend-app/app/`; root layout `frontend-app/app/_layout.tsx`. Expo Router agrupa autenticación, cliente y administración. Los layouts redirigen por sesión y roles; son controles de navegación y la autorización efectiva de datos corresponde al backend.
 
 `frontend-app/app/(client)/_layout.tsx:9` permite client/promoter/tester. `frontend-app/app/admin/_layout.tsx:13` restringe la navegación administrativa. Pantallas de clientes: dashboard, clases, reservas, nutrición/PDF, cuenta, planes, pagos, contacto e identificación digital.
 
