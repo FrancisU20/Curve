@@ -1,6 +1,6 @@
 == Anexo — Evidencia y composición
 
-Fuente exclusiva: `c8e89d112b9c7bc9ec677deae847329105a34649` en `origin/main`. Las matrices registran archivos y líneas de esta fuente, no del checkout dev. Toda generación se realiza fuera del worktree fuente para conservarlo limpio.
+Fuente exclusiva: `f4ffd349abe861fab545a7ca59cfcb23e60c56b9` en `origin/master`. Las matrices registran archivos y líneas de esta fuente, no del checkout dev. Toda generación se realiza fuera del worktree fuente para conservarlo limpio.
 
 * Manifests: `package.json`, `backend-api/package.json`, `frontend-app/package.json`, `expiration-processor/requirements.txt`.
 * Infraestructura: `bin/curve-pilates-root.ts`, `bin/curve-pilates-dev.ts`, `lib/curve-pilates-root-stack.ts`, `lib/curve-pilates-dev-stack.ts`.
