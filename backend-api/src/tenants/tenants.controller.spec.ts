@@ -1,4 +1,5 @@
 import { ROLES_KEY } from 'src/auth/roles.decorator';
+import { RolesGuard } from 'src/auth/roles.guard';
 import { TenantsController } from './tenants.controller';
 
 describe('TenantsController', () => {
@@ -10,7 +11,7 @@ describe('TenantsController', () => {
       ).toEqual(['platform_admin']);
       expect(
         Reflect.getMetadata('__guards__', TenantsController.prototype[handler]),
-      ).toHaveLength(1);
+      ).toEqual([RolesGuard]);
     },
   );
 });
