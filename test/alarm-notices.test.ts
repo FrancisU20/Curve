@@ -5,7 +5,6 @@ import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 
 import { alarmDescription } from '../lib/alarm-notices/alarm-description';
 import { AlarmNotifier } from '../lib/alarm-notices/alarm-notifier';
-import { logGroupUrl } from '../lib/alarm-notices/log-group-url';
 
 test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () => {
   const stack = new Stack(new App(), 'Sample');
@@ -18,16 +17,15 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
       happened: 'algo.',
       action: 'revisa.',
       urgency: 'alta',
+      logGroupName: '/aws/lambda/Sample',
     }),
   });
   new AlarmNotifier(stack, 'Notifier', {
-    project: 'Sample',
-    stage: 'Test',
+    system: 'Sample',
+    environment: 'Test',
     recipient: 'alerts@example.com',
     senderDomain: 'example.org',
     configurationSet: 'sample-set',
-    appUrl: 'https://example.org',
-    logsUrl: logGroupUrl('us-east-2', '/aws/lambda/Sample'),
     logGroupName: '/aws/lambda/SampleNotifier',
   }).watch(alarm);
 
@@ -37,7 +35,8 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
 
   template.hasResourceProperties('AWS::CloudWatch::Alarm', {
     AlarmActions: [{ 'Fn::GetAtt': [notifierId, 'Arn'] }],
-    AlarmDescription: 'Falló un envío\nQué pasó: algo.\nQué hacer: revisa.\nUrgencia: alta',
+    AlarmDescription:
+      'Falló un envío\nQué pasó: algo.\nQué hacer: revisa.\nUrgencia: alta\nRegistros: /aws/lambda/Sample',
   });
   template.hasResourceProperties('AWS::Lambda::Permission', {
     Principal: 'lambda.alarms.cloudwatch.amazonaws.com',
@@ -46,8 +45,7 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
   template.hasResourceProperties('AWS::Lambda::Function', {
     Environment: {
       Variables: Match.objectLike({
-        ALARM_SENDER: 'Sample <alerts@example.org>',
-        ALARM_LOGS_URL: Match.stringLikeRegexp('log-group/\\$252Faws\\$252Flambda\\$252FSample$'),
+        ALARM_SENDER: 'Alertas Codelabs <alerts@example.org>',
       }),
     },
   });

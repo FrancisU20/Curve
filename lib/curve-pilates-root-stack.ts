@@ -19,6 +19,7 @@ import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
+import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as cr from 'aws-cdk-lib/custom-resources';
 
@@ -27,7 +28,6 @@ import { Construct } from 'constructs';
 import { alarmDescription } from './alarm-notices/alarm-description';
 import { AlarmNotifier } from './alarm-notices/alarm-notifier';
 import { AlarmText } from './alarm-notices/alarm-text';
-import { logGroupUrl } from './alarm-notices/log-group-url';
 
 // ─── Infrastructure constants ──────────────────────────────────────────────────
 const projectRoot = path.join(__dirname, '..');
@@ -40,11 +40,32 @@ const otpEnabled = 'false';
 const apiLogGroupName = '/aws/lambda/CurvePilatesApiFunction';
 const emailConfigurationSet = 'my-first-configuration-set';
 const alarmEmail = 'aws-client-curve-prod@codelabsecuador.com';
+const expirationLogGroupName = '/aws/lambda/CurvePilatesExpirationFunction';
+const databaseIdentifierParameter = '/curve/prod/database-identifier';
+const expirationAttempts = 3;
+const databaseConnectionsLimit = 60;
 const serverErrorText: AlarmText = {
   title: 'La API de Curve está fallando',
   happened: 'la API respondió con errores internos y algunos usuarios pueden no poder usar la app.',
   action: 'prueba la app y revisa los registros de la API.',
   urgency: 'crítica',
+  logGroupName: apiLogGroupName,
+};
+const expirationErrorText: AlarmText = {
+  title: 'No se están cerrando los planes vencidos',
+  happened:
+    'falló el proceso que cierra los planes vencidos y las clases terminadas. Mientras siga así, pueden seguir activos en la app.',
+  action: 'revisa los registros del proceso. Se vuelve a intentar solo cada 30 minutos.',
+  urgency: 'alta',
+  logGroupName: expirationLogGroupName,
+};
+const databaseConnectionsText: AlarmText = {
+  title: 'La base de datos se está quedando sin conexiones',
+  happened:
+    'la base lleva 15 minutos con 60 conexiones o más. Si se llena, la app empezará a fallar.',
+  action: 'prueba la app y revisa las conexiones de la base de datos.',
+  urgency: 'alta',
+  logGroupName: apiLogGroupName,
 };
 // Account-specific ARNs are loaded from CDK context (cdk.json) to keep them
 // out of source control. See cdk.json → context → curve:* keys.
@@ -322,7 +343,7 @@ export class CurvePilatesRootStack extends Stack {
     // EXPIRATION LAMBDA (Python)
     // ==========================================
     const expirationLogGroup = new logs.LogGroup(this, 'CurvePilatesExpirationFunctionLogGroup', {
-      logGroupName: '/aws/lambda/CurvePilatesExpirationFunction',
+      logGroupName: expirationLogGroupName,
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
@@ -682,16 +703,49 @@ export class CurvePilatesRootStack extends Stack {
       alarmName: 'CurvePilatesApiErrorAlarm',
       alarmDescription: alarmDescription(serverErrorText),
     });
-    new AlarmNotifier(this, 'CurvePilatesAlarmNotifier', {
-      project: 'Curve Pilates',
-      stage: 'Producción',
+    const expirationErrorAlarm = new cloudwatch.Alarm(this, 'CurvePilatesExpirationErrorAlarm', {
+      metric: expirationFunction.metricErrors({ period: Duration.hours(1) }),
+      threshold: expirationAttempts,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      alarmName: 'CurvePilatesExpirationErrorAlarm',
+      alarmDescription: alarmDescription(expirationErrorText),
+    });
+    const databaseIdentifier = ssm.StringParameter.valueForStringParameter(
+      this,
+      databaseIdentifierParameter,
+    );
+    const databaseConnectionsAlarm = new cloudwatch.Alarm(
+      this,
+      'CurvePilatesDatabaseConnectionsAlarm',
+      {
+        metric: new cloudwatch.Metric({
+          namespace: 'AWS/RDS',
+          metricName: 'DatabaseConnections',
+          dimensionsMap: { DBInstanceIdentifier: databaseIdentifier },
+          statistic: cloudwatch.Stats.MAXIMUM,
+          period: Duration.minutes(5),
+        }),
+        threshold: databaseConnectionsLimit,
+        evaluationPeriods: 3,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+        alarmName: 'CurvePilatesDatabaseConnectionsAlarm',
+        alarmDescription: alarmDescription(databaseConnectionsText),
+      },
+    );
+    const alarmNotifier = new AlarmNotifier(this, 'CurvePilatesAlarmNotifier', {
+      system: 'Curve Pilates',
+      environment: 'Producción',
       recipient: alarmEmail,
       senderDomain: hostedZoneName,
       configurationSet: emailConfigurationSet,
-      appUrl: `https://${frontendDomainName}`,
-      logsUrl: logGroupUrl(this.region, apiLogGroupName),
       logGroupName: '/aws/lambda/CurvePilatesAlarmNotifierFunction',
-    }).watch(serverErrorAlarm);
+    });
+    [serverErrorAlarm, expirationErrorAlarm, databaseConnectionsAlarm].forEach((alarm) =>
+      alarmNotifier.watch(alarm),
+    );
 
     // ==========================================
     // OUTPUTS
