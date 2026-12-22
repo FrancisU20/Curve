@@ -1,5 +1,5 @@
 import * as argon2 from 'argon2';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ConfirmEmailUseCase } from './confirm-email.use-case';
 import { UserRepositoryPort } from '../../domain/ports/user.repository.port';
@@ -70,6 +70,40 @@ function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
 }
 
 describe('ConfirmEmailUseCase — desafío OTP por teléfono', () => {
+  const originalOtpEnabled = process.env.OTP_ENABLED;
+
+  beforeEach(() => {
+    process.env.OTP_ENABLED = 'true';
+  });
+
+  afterAll(() => {
+    if (originalOtpEnabled === undefined) {
+      delete process.env.OTP_ENABLED;
+      return;
+    }
+    process.env.OTP_ENABLED = originalOtpEnabled;
+  });
+
+  it.each([
+    ['OtpDisabled', 'false', 'UNCONFIRMED'],
+    ['TemporaryPassword', 'true', 'FORCE_CHANGE_PASSWORD'],
+    ['MissingCognitoAccount', 'true', null],
+  ] as const)(
+    'sendPhoneCode_%s_KeepsTheRegisteredPhone',
+    async (_scenario, otpEnabled, status) => {
+      process.env.OTP_ENABLED = otpEnabled;
+      const { useCase, repository, cognito } = buildUseCase(null);
+      cognito.adminGetUserStatus.mockResolvedValue(status);
+
+      await expect(
+        useCase.sendPhoneCode(USER.email, '0988888888'),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(repository.save).not.toHaveBeenCalled();
+      expect(repository.setOtpChallenge).not.toHaveBeenCalled();
+    },
+  );
+
   it('genera y guarda el desafío (no en el usuario) al enviar el código', async () => {
     const { useCase, repository } = buildUseCase(null);
 

@@ -34,4 +34,27 @@ describe('UpdateUserUseCase', () => {
       name: 'Ana',
     });
   });
+
+  it.each([
+    ['Member', false, 0],
+    ['Admin', true, 1],
+  ])(
+    'execute_EmailOnlyChangeBy%s_UpdatesOnlyWhenAllowed',
+    async (_actor, canChangeEmail, expectedUpdates) => {
+      const repository: Partial<jest.Mocked<UserRepositoryPort>> = {
+        findById: jest.fn().mockResolvedValue({ id: 'user-1' }),
+        updateById: jest.fn().mockResolvedValue(undefined),
+      };
+      const useCase = new UpdateUserUseCase(repository as UserRepositoryPort);
+
+      await useCase.execute(
+        'user-1',
+        { email: 'New@test.dev' },
+        'tenant-1',
+        canChangeEmail,
+      );
+
+      expect(repository.updateById).toHaveBeenCalledTimes(expectedUpdates);
+    },
+  );
 });
