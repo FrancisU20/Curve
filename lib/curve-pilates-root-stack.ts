@@ -746,6 +746,10 @@ export class CurvePilatesRootStack extends Stack {
     [serverErrorAlarm, expirationErrorAlarm, databaseConnectionsAlarm].forEach((alarm) =>
       alarmNotifier.watch(alarm),
     );
+    new cdk.CfnOutput(this, 'CurvePilatesBudgetTopicArn', {
+      value: alarmNotifier.receiveBudgets().topicArn,
+      description: 'Topic that receives the AWS Budgets notifications',
+    });
 
     // ==========================================
     // OUTPUTS
