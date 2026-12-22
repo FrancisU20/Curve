@@ -4,6 +4,7 @@ import {
   Body,
   UseInterceptors,
   UploadedFile,
+  ValidationPipe,
 } from '@nestjs/common';
 import { Public } from 'src/auth/public.decorator';
 import { FileAssetService } from './file-asset.service';
@@ -20,7 +21,8 @@ export class FileAssetController {
   @UseInterceptors(FileInterceptor('file'))
   async create(
     @UploadedFile() file: Express.Multer.File,
-    @Body('data', ParseJSONPipe) createFileAssetDto: CreateFileAssetDto,
+    @Body('data', ParseJSONPipe, ValidationPipe)
+    createFileAssetDto: CreateFileAssetDto,
   ) {
     return await this.fileAssetService.create(createFileAssetDto, file);
   }
