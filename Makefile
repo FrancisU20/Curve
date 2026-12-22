@@ -13,10 +13,11 @@ APPLE_TEAM_ID        ?= 45DSVBXLVW
 # ("Unsupported class file major version 69") — usar JDK 21 vía Homebrew
 # (`brew install openjdk@21`) en su lugar.
 JAVA_HOME              ?= $(shell brew --prefix openjdk@21 2>/dev/null)/libexec/openjdk.jdk/Contents/Home
+-include $(FRONTEND_DIR)/keys/signing.mk
 ANDROID_HOME           ?= $(HOME)/Library/Android/sdk
-ANDROID_STORE_PASSWORD ?= Studiopilates2024
+ANDROID_STORE_PASSWORD ?=
 ANDROID_KEY_ALIAS      ?= curvepilateskey
-ANDROID_KEY_PASSWORD   ?= Studiopilates2024
+ANDROID_KEY_PASSWORD   ?=
 
 deploy:
 	@echo "🔨 Compilando backend (NestJS)..."

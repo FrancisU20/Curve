@@ -21,7 +21,6 @@ from botocore.exceptions import ClientError
 from psycopg2.extras import RealDictCursor
 
 
-TEMP_PASSWORD = "Curve1234#"
 DEFAULT_REGION = "us-east-2"
 DEFAULT_DB_PORT = 5432
 DEFAULT_ROLE = "client"
@@ -169,7 +168,6 @@ def create_cognito_user(client, user_pool_id: str, user: DbUser) -> None:
     client.admin_create_user(
         UserPoolId=user_pool_id,
         Username=user.email,
-        TemporaryPassword=TEMP_PASSWORD,
         MessageAction="SUPPRESS",
         UserAttributes=user_attributes(user),
     )
