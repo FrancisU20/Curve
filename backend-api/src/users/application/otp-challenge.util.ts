@@ -71,3 +71,7 @@ export async function verifyAndConsumeOtp(
     await queryRunner.release();
   }
 }
+
+export function isOtpEnabled(): boolean {
+  return process.env.OTP_ENABLED !== 'false';
+}
