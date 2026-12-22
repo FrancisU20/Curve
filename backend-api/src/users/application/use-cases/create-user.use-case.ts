@@ -20,13 +20,11 @@ import {
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
 import { User } from '../../entities/user.entity';
+import { isOtpEnabled } from '../otp-challenge.util';
+import { toUserProfile } from '../user-profile.mapper';
 
 // PostgreSQL unique/FK constraint codes
 const DB_CONSTRAINT_CODES = new Set(['23505', '23503']);
-
-function isOtpEnabled(): boolean {
-  return process.env.OTP_ENABLED !== 'false';
-}
 
 @Injectable()
 export class CreateUserUseCase {
@@ -179,7 +177,7 @@ export class CreateUserUseCase {
     // ── Create in DB ────────────────────────────────────────────────────────
     let savedUser: User;
     try {
-      const newUser = this.userRepository.create(createUserDto);
+      const newUser = this.userRepository.create(toUserProfile(createUserDto));
       savedUser = await this.userRepository.save(newUser);
     } catch (error: any) {
       if (DB_CONSTRAINT_CODES.has(error.code)) {

@@ -19,4 +19,19 @@ describe('UpdateUserUseCase', () => {
 
     expect(updated.data).toMatchObject({ roles: ['client'] });
   });
+
+  it('execute_ProtectedFields_UpdatesOnlyTheProfile', async () => {
+    const repository: Partial<jest.Mocked<UserRepositoryPort>> = {
+      findById: jest.fn().mockResolvedValue({ id: 'user-1' }),
+      updateById: jest.fn().mockResolvedValue(undefined),
+    };
+    const useCase = new UpdateUserUseCase(repository as UserRepositoryPort);
+    const request = { name: 'Ana', id: 'another-user', status: 'I' };
+
+    await useCase.execute('user-1', request);
+
+    expect(repository.updateById).toHaveBeenCalledWith('user-1', {
+      name: 'Ana',
+    });
+  });
 });
