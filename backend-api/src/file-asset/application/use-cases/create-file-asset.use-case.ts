@@ -1,4 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { randomUUID } from 'crypto';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
@@ -36,20 +42,22 @@ export class CreateFileAssetUseCase {
   ): Promise<StandardResponse<FileAsset>> {
     try {
       if (!file?.buffer) {
-        throw new Error(
+        throw new BadRequestException(
           'El archivo subido no es válido, seleccione un nuevo archivo e intente nuevamente. 😢',
         );
       }
 
       if (!CreateFileAssetUseCase.ALLOWED_MIME_TYPES.has(file.mimetype)) {
-        throw new Error(`Tipo de archivo no permitido: ${file.mimetype}`);
+        throw new BadRequestException(
+          `Tipo de archivo no permitido: ${file.mimetype}`,
+        );
       }
 
       const tenant = await this.fileAssetRepository.findTenantById(
         createFileAssetDto.tenantId,
       );
       if (!tenant) {
-        throw new Error('El tenant indicado no existe.');
+        throw new BadRequestException('El tenant indicado no existe.');
       }
 
       const bucket = process.env.AWS_BUCKET_NAME!;
@@ -94,12 +102,11 @@ export class CreateFileAssetUseCase {
       );
     } catch (error) {
       AppLogger.error('Error en el servicio de archivo', error);
-      return new StandardResponse<FileAsset>(
-        false,
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
         '¡Hubo un error al subir el archivo! 😢',
-        null,
-        500,
-        error instanceof Error ? error.message : String(error),
       );
     }
   }
