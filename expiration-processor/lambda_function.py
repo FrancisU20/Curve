@@ -81,13 +81,13 @@ def lambda_handler(event, context):
             "body": json.dumps("✅ Actualización de planes y clases completada."),
         }
 
-    except Exception as e:
+    except Exception:
         if conn:
             try:
                 conn.run("ROLLBACK")
             except Exception:
                 pass
-        return {"statusCode": 500, "body": json.dumps(f"❌ Error: {str(e)}")}
+        raise
 
     finally:
         if conn:

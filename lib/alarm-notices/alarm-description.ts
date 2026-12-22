@@ -6,4 +6,5 @@ export const alarmDescription = (text: AlarmText): string =>
     `Qué pasó: ${text.happened}`,
     `Qué hacer: ${text.action}`,
     `Urgencia: ${text.urgency}`,
+    `Registros: ${text.logGroupName}`,
   ].join('\n');

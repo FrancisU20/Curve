@@ -10,7 +10,8 @@ class AlarmNotice:
     happened: str
     action: str
     urgency: str
-    moment: str
+    log_group: str
+    moment: datetime
     alarm: str
 
     @classmethod
@@ -24,9 +25,14 @@ class AlarmNotice:
                 }
             }:
                 title, *details = description.splitlines()
-                happened, action, urgency = (detail.partition(": ")[2] for detail in details)
+                happened, action, urgency, log_group = (
+                    detail.partition(": ")[2] for detail in details
+                )
                 moment = datetime.fromisoformat(timestamp).astimezone(_ECUADOR)
-                when = f"{moment:%d/%m/%Y, %H:%M} (hora de Ecuador)"
-                return cls(title, happened, action, urgency, when, alarm)
+                return cls(title, happened, action, urgency, log_group, moment, alarm)
             case _:
                 raise ValueError("Unexpected alarm event")
+
+    @property
+    def local_time(self) -> str:
+        return f"{self.moment:%d/%m/%Y, %H:%M}"

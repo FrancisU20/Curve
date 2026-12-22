@@ -6,9 +6,11 @@ from string import Template
 from alarm_notice import AlarmNotice
 
 _TEMPLATE = Template((Path(__file__).parent / "alarm_notice.html").read_text(encoding="utf-8"))
-_CRITICAL = "crítica"
-_CRITICAL_COLORS = {"badge_background": "#fde8e8", "badge_color": "#b42318"}
-_DEFAULT_COLORS = {"badge_background": "#fef0c7", "badge_color": "#93370d"}
+_RESPONSES = {
+    "media": ("#F5C400", "Atiéndelo esta semana"),
+    "alta": ("#F2700D", "Atiéndelo hoy"),
+    "crítica": ("#D92D20", "Atiéndelo ahora"),
+}
 
 
 def _sentence(text: str) -> str:
@@ -16,15 +18,16 @@ def _sentence(text: str) -> str:
 
 
 def render_html(notice: AlarmNotice, context: Mapping[str, str]) -> str:
-    colors = _CRITICAL_COLORS if notice.urgency == _CRITICAL else _DEFAULT_COLORS
+    accent, response = _RESPONSES[notice.urgency]
     values = {
+        "accent": accent,
+        "response": response,
+        "urgency": notice.urgency,
         "title": notice.title,
         "happened": _sentence(notice.happened),
         "action": _sentence(notice.action),
-        "urgency": notice.urgency,
-        "moment": notice.moment,
-        "alarm": notice.alarm,
+        "moment": notice.local_time,
+        "reference": notice.alarm,
         **context,
-        **colors,
     }
     return _TEMPLATE.substitute({name: escape(value) for name, value in values.items()})
