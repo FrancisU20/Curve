@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Brackets, DataSource, ILike, Repository } from 'typeorm';
+import { Brackets, DataSource, Raw, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { UserOtpChallenge } from '../../entities/user-otp-challenge.entity';
 import {
@@ -140,7 +140,11 @@ export class UserTypeOrmRepository implements UserRepositoryPort {
 
   findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({
-      where: { email: ILike(email.trim()) },
+      where: {
+        email: Raw((column) => `LOWER(${column}) = LOWER(:email)`, {
+          email: email.trim(),
+        }),
+      },
     });
   }
 

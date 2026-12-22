@@ -9,6 +9,7 @@ import { DataSource } from 'typeorm';
 import * as argon2 from 'argon2';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
+import { assertSmsAvailable } from 'src/sms/sms-availability';
 import { SmsService } from 'src/sms/sms.service';
 import { toLocalPhone } from 'src/common/helpers/phone.helper';
 import {
@@ -40,6 +41,7 @@ export class ConfirmForgotPasswordUseCase {
   ): Promise<StandardResponse<ForgotPasswordResult>> {
     try {
       if (channel === 'sms') {
+        assertSmsAvailable();
         if (!phone?.trim()) {
           throw new BadRequestException('Ingresa tu número de teléfono.');
         }
@@ -124,6 +126,7 @@ export class ConfirmForgotPasswordUseCase {
   ): Promise<StandardResponse<null>> {
     try {
       if (channel === 'sms') {
+        assertSmsAvailable();
         if (!phone?.trim()) {
           throw new BadRequestException('Ingresa tu número de teléfono.');
         }
