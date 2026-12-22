@@ -110,12 +110,9 @@ jobs:
         run: npm run build
         working-directory: backend-api
 
-      # --exclusively no cambia el resultado (el app de dev solo declara este
-      # stack) pero documenta la intención: acá solo nos importa el Lambda de
-      # API + infraestructura, no el contenido del frontend todavía.
       - name: CDK deploy — backend
         run: |
-          npx cdk deploy CurvePilatesDevStack \
+          npx cdk deploy CurvePilatesNetworkStack CurvePilatesDevStack \
             --app "npx ts-node bin/curve-pilates-dev.ts" \
             --require-approval never \
             --outputs-file cdk-outputs.json \
