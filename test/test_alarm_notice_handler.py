@@ -1,11 +1,26 @@
+import logging
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
 HANDLER_FOLDER = Path(__file__).parents[1] / "lib/alarm-notices/handler"
-DESCRIPTION = "Falló un envío\nQué pasó: algo.\nQué hacer: revisa.\nUrgencia: alta"
-ENVIRONMENT = {"ALARM_PROJECT": "Facturación", "ALARM_TOPIC": "sample-topic"}
+HANDLER_MODULES = ("alarm_notice", "alarm_notice_handler", "render_html", "render_text")
+DESCRIPTION = "Falló un envío\nQué pasó: algo <raro>.\nQué hacer: revisa.\nUrgencia: crítica"
+ENVIRONMENT = {
+    "ALARM_PROJECT": "Facturación",
+    "ALARM_STAGE": "Producción",
+    "ALARM_SENDER": "Facturación <alerts@example.org>",
+    "ALARM_RECIPIENT": "team@example.com",
+    "ALARM_APP_URL": "https://example.org",
+    "ALARM_LOGS_URL": "https://logs.example.org/$252Fsample",
+    "ALARM_TOPIC": "sample-topic",
+}
+
+
+class DeliveryError(Exception):
+    pass
 
 
 def _event(configuration: dict[str, object]) -> dict[str, object]:
@@ -20,23 +35,44 @@ def _event(configuration: dict[str, object]) -> dict[str, object]:
 
 class AlarmNoticeHandlerTest(TestCase):
     def setUp(self) -> None:
-        self.boto3 = Mock()
-        self.enterContext(patch.dict(sys.modules, {"boto3": self.boto3}))
+        self.email, self.topic = Mock(), Mock()
+        clients = {"sesv2": self.email, "sns": self.topic}
+        exceptions = SimpleNamespace(BotoCoreError=DeliveryError, ClientError=DeliveryError)
+        modules = {
+            "boto3": SimpleNamespace(client=clients.__getitem__),
+            "botocore": SimpleNamespace(exceptions=exceptions),
+            "botocore.exceptions": exceptions,
+        }
+        self.enterContext(patch.dict(sys.modules, modules))
         self.enterContext(patch.dict("os.environ", ENVIRONMENT))
         self.enterContext(patch.object(sys, "path", [str(HANDLER_FOLDER), *sys.path]))
-        sys.modules.pop("alarm_notice_handler", None)
+        cached = {name: module for name, module in sys.modules.items() if name not in HANDLER_MODULES}
+        self.enterContext(patch.dict(sys.modules, cached, clear=True))
         from alarm_notice_handler import handler
 
         self.handler = handler
 
-    def test_handler_alarm_with_description_publishes_a_readable_notice(self) -> None:
+    def test_handler_alarm_with_description_sends_the_designed_email(self) -> None:
         self.handler(_event({"description": DESCRIPTION}), None)
 
-        self.boto3.client.return_value.publish.assert_called_once_with(
+        content = self.email.send_email.call_args.kwargs["Content"]["Simple"]
+        html = content["Body"]["Html"]["Data"]
+        self.assertEqual(content["Subject"]["Data"], "Facturación: Falló un envío")
+        self.assertIn("Algo &lt;raro&gt;.", html)
+        self.assertIn("21/12/2026, 21:30 (hora de Ecuador)", html)
+        self.assertIn('href="https://logs.example.org/$252Fsample"', html)
+        self.topic.publish.assert_not_called()
+
+    def test_handler_email_delivery_fails_publishes_the_plain_notice(self) -> None:
+        self.email.send_email.side_effect = DeliveryError
+        with self.assertLogs(level=logging.ERROR):
+            self.handler(_event({"description": DESCRIPTION}), None)
+
+        self.topic.publish.assert_called_once_with(
             TopicArn="sample-topic",
             Subject="Facturacion: Fallo un envio",
-            Message="Falló un envío\n\nQué pasó: algo.\nCuándo: 21/12/2026, 21:30 (hora de Ecuador)\n"
-            "Qué hacer: revisa.\nUrgencia: alta\n\nAlarma: sample-alarm",
+            Message="Falló un envío\n\nQué pasó: algo <raro>.\nCuándo: 21/12/2026, 21:30 (hora de Ecuador)\n"
+            "Qué hacer: revisa.\nUrgencia: crítica\n\nAlarma: sample-alarm",
         )
 
     def test_handler_alarm_without_description_fails_so_the_original_is_delivered(self) -> None:
