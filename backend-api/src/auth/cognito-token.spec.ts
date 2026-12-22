@@ -23,6 +23,7 @@ describe('Cognito API bearer identity', () => {
         sub: 'cognito-sub',
         username: 'internal-cognito-username',
         email: 'admin@curvexperience.com',
+        email_verified: true,
         'custom:role': 'admin',
       }),
     ).toEqual({
@@ -31,4 +32,17 @@ describe('Cognito API bearer identity', () => {
       role: 'admin',
     });
   });
+
+  it.each([false, 'false', undefined])(
+    'mapCognitoIdentity_EmailVerified%s_RejectsTheIdentity',
+    (emailVerified) => {
+      expect(
+        mapCognitoIdentity({
+          sub: 'cognito-sub',
+          email: 'client@test.dev',
+          email_verified: emailVerified,
+        }),
+      ).toBeNull();
+    },
+  );
 });

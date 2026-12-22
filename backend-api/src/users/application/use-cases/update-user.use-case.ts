@@ -12,6 +12,7 @@ import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
+import { toUserProfile } from '../user-profile.mapper';
 
 @Injectable()
 export class UpdateUserUseCase {
@@ -24,6 +25,7 @@ export class UpdateUserUseCase {
     id: string,
     updateUserDto: UpdateUserDto,
     tenantId?: string,
+    canChangeEmail = false,
   ): Promise<StandardResponse<User>> {
     try {
       const user = await this.userRepository.findById(id);
@@ -32,7 +34,12 @@ export class UpdateUserUseCase {
         throw new NotFoundException('Usuario no encontrado.');
       }
 
-      await this.userRepository.updateById(id, updateUserDto);
+      const { email, ...profile } = toUserProfile(updateUserDto);
+      const profileChanges =
+        canChangeEmail && email !== undefined ? { ...profile, email } : profile;
+      if (Object.keys(profileChanges).length) {
+        await this.userRepository.updateById(id, profileChanges);
+      }
       const updatedUser = await this.userRepository.findById(id, tenantId);
 
       return new StandardResponse<User>(

@@ -1,17 +1,26 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpStatus,
   Inject,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  NotAuthorizedException,
+  UserNotConfirmedException,
+} from '@aws-sdk/client-cognito-identity-provider';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CognitoService } from 'src/cognito/cognito.service';
 import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
+import { isOtpEnabled } from '../otp-challenge.util';
+
+const EMAIL_CHANGE_NOT_ALLOWED =
+  'No es posible cambiar el correo de esta cuenta.';
 
 @Injectable()
 export class UpdateRegisterEmailUseCase {
@@ -21,17 +30,50 @@ export class UpdateRegisterEmailUseCase {
     private readonly cognito: CognitoService,
   ) {}
 
+  private async assertPendingAccountOwner(
+    email: string,
+    password: string,
+  ): Promise<void> {
+    const status = await this.cognito.adminGetUserStatus(email);
+    const ownsPendingAccount =
+      status === 'UNCONFIRMED' &&
+      (await this.isPendingAccountPassword(email, password));
+    if (!ownsPendingAccount) {
+      throw new ForbiddenException(EMAIL_CHANGE_NOT_ALLOWED);
+    }
+  }
+
+  private async isPendingAccountPassword(
+    email: string,
+    password: string,
+  ): Promise<boolean> {
+    try {
+      await this.cognito.signIn(email, password);
+      return false;
+    } catch (error) {
+      if (error instanceof UserNotConfirmedException) return true;
+      if (error instanceof NotAuthorizedException) return false;
+      throw error;
+    }
+  }
+
   async execute(
     oldEmail: string,
     newEmail: string,
     password: string,
   ): Promise<StandardResponse<any>> {
+    if (!isOtpEnabled()) {
+      throw new ForbiddenException(EMAIL_CHANGE_NOT_ALLOWED);
+    }
+
     try {
       newEmail = newEmail.trim().toLowerCase();
       const user = await this.userRepository.findByEmail(oldEmail);
       if (!user) {
         throw new NotFoundException('Usuario no encontrado.');
       }
+      const registeredEmail = user.email;
+      await this.assertPendingAccountOwner(registeredEmail, password);
 
       const existing = await this.userRepository.findByEmail(newEmail);
       if (existing && existing.id !== user.id) {
@@ -43,7 +85,7 @@ export class UpdateRegisterEmailUseCase {
       await this.userRepository.save(user);
 
       // Remove old Cognito user (no-op if not found)
-      await this.cognito.adminDeleteUser(oldEmail);
+      await this.cognito.adminDeleteUser(registeredEmail);
 
       // SignUp with new email → triggers OTP email
       let cognitoError: boolean = false;
@@ -71,6 +113,7 @@ export class UpdateRegisterEmailUseCase {
       );
     } catch (error) {
       if (
+        error instanceof ForbiddenException ||
         error instanceof NotFoundException ||
         error instanceof ConflictException
       )
