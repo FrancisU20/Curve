@@ -24,6 +24,10 @@ import * as cr from 'aws-cdk-lib/custom-resources';
 
 import { Construct } from 'constructs';
 
+import { alarmDescription } from './alarm-notices/alarm-description';
+import { AlarmNotifier } from './alarm-notices/alarm-notifier';
+import { AlarmText } from './alarm-notices/alarm-text';
+
 // ─── Infrastructure constants ──────────────────────────────────────────────────
 const projectRoot = path.join(__dirname, '..');
 const apiDomainName = 'api.curvexperience.com';
@@ -32,6 +36,13 @@ const wwwDomainName = 'www.curvexperience.com';
 const hostedZoneName = 'curvexperience.com';
 const bucketName = 'curvepilates-bucket';
 const otpEnabled = 'false';
+const alarmEmail = 'aws-client-curve-prod@codelabsecuador.com';
+const serverErrorText: AlarmText = {
+  title: 'La API de Curve está fallando',
+  happened: 'la API respondió con errores internos y algunos usuarios pueden no poder usar la app.',
+  action: 'prueba la app y revisa los registros de la función CurvePilatesApiFunction.',
+  urgency: 'crítica',
+};
 // Account-specific ARNs are loaded from CDK context (cdk.json) to keep them
 // out of source control. See cdk.json → context → curve:* keys.
 
@@ -656,26 +667,22 @@ export class CurvePilatesRootStack extends Stack {
       };
     }
 
-    // M7: CloudWatch alarm for Lambda error spikes (>5 ERROR lines in 5 min)
-    const errorMetricFilter = new logs.MetricFilter(this, 'CurvePilatesApiErrorMetricFilter', {
-      logGroup: apiLogGroup,
-      metricNamespace: 'CurvePilates',
-      metricName: 'ApiLambdaErrors',
-      filterPattern: logs.FilterPattern.anyTerm('ERROR'),
-      metricValue: '1',
-    });
-
-    new cloudwatch.Alarm(this, 'CurvePilatesApiErrorAlarm', {
-      metric: errorMetricFilter.metric({
-        statistic: 'Sum',
+    const serverErrorAlarm = new cloudwatch.Alarm(this, 'CurvePilatesApiErrorAlarm', {
+      metric: httpApi.metricServerError({
+        statistic: cloudwatch.Stats.SUM,
         period: Duration.minutes(5),
       }),
-      threshold: 5,
+      threshold: 1,
       evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
       alarmName: 'CurvePilatesApiErrorAlarm',
-      alarmDescription: 'Alert when API Lambda logs >5 errors in 5 minutes',
+      alarmDescription: alarmDescription(serverErrorText),
     });
+    new AlarmNotifier(this, 'CurvePilatesAlarmNotifier', {
+      project: 'Curve Pilates',
+      email: alarmEmail,
+    }).watch(serverErrorAlarm);
 
     // ==========================================
     // OUTPUTS
