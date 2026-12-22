@@ -6,6 +6,7 @@ _ECUADOR = timezone(timedelta(hours=-5))
 
 @dataclass(frozen=True)
 class Notice:
+    environment: str
     title: str
     happened: str
     action: str

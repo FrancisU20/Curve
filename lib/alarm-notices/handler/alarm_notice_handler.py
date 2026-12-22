@@ -40,14 +40,13 @@ def _read(event: dict[str, object]) -> Notice:
         case {"Records": [{"Sns": {"Message": str(message), "Timestamp": str(timestamp)}}]}:
             return read_budget(message, timestamp)
         case _:
-            return read_alarm(event, os.environ["AWS_REGION"])
+            return read_alarm(event, os.environ["AWS_REGION"], os.environ["ALARM_ENVIRONMENT"])
 
 
 def handler(event: dict[str, object], _: object) -> None:
     notice = _read(event)
     context = {
         "system": os.environ["ALARM_SYSTEM"],
-        "environment": os.environ["ALARM_ENVIRONMENT"],
     }
     subject = f"{context['system']}: {notice.title}"
     text = render_text(notice, context)

@@ -6,6 +6,7 @@ from notice import Notice
 
 _COSTS = "https://us-east-1.console.aws.amazon.com/costmanagement/home#"
 _ACTION = "revisa qué servicio subió. Este aviso solo informa: AWS no apaga nada."
+_ENVIRONMENT = "Toda la cuenta"
 _SEPARATORS = str.maketrans(",.", ".,")
 
 
@@ -15,6 +16,7 @@ def read_budget(message: str, timestamp: str) -> Notice:
     spent = _amount(_field(message, f"{kind} Amount"))
     title, happened, urgency = _describe(kind, spent, limit)
     return Notice(
+        environment=_ENVIRONMENT,
         title=title,
         happened=happened,
         action=_ACTION,

@@ -4,7 +4,7 @@ from link_console import link_alarm, link_logs
 from notice import Notice
 
 
-def read_alarm(event: dict[str, object], region: str) -> Notice:
+def read_alarm(event: dict[str, object], region: str, environment: str) -> Notice:
     match event:
         case {
             "alarmData": {
@@ -19,6 +19,7 @@ def read_alarm(event: dict[str, object], region: str) -> Notice:
             )
             moment = datetime.fromisoformat(timestamp)
             return Notice(
+                environment=environment,
                 title=title,
                 happened=happened,
                 action=action,

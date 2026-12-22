@@ -7,7 +7,7 @@ def render_text(notice: Notice, context: Mapping[str, str]) -> str:
     return "\n".join(
         (
             notice.title,
-            f"{context['system']}, {context['environment']}",
+            f"{context['system']}, {notice.environment}",
             "",
             f"Qué pasó: {notice.happened}",
             f"Cuándo: {notice.local_time}, hora de Ecuador",

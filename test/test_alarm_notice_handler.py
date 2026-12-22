@@ -121,3 +121,4 @@ class AlarmNoticeHandlerTest(TestCase):
             self.assertIn(title, content["Subject"]["Data"])
             self.assertIn(happened, content["Body"]["Html"]["Data"])
             self.assertIn("Ver gastos", content["Body"]["Html"]["Data"])
+            self.assertIn("Toda la cuenta", content["Body"]["Html"]["Data"])

@@ -20,6 +20,7 @@ def _sentence(text: str) -> str:
 def render_html(notice: Notice, context: Mapping[str, str]) -> str:
     accent, response = _RESPONSES[notice.urgency]
     values = {
+        "environment": notice.environment,
         "accent": accent,
         "response": response,
         "urgency": notice.urgency,
