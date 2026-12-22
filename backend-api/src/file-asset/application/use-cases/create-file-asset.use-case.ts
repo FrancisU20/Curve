@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   InternalServerErrorException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AppLogger } from 'src/common/logging/app-logger';
 import { randomUUID } from 'crypto';
@@ -18,6 +19,8 @@ import {
   OBJECT_STORAGE,
   ObjectStoragePort,
 } from '../../domain/ports/object-storage.port';
+
+const REGISTRATION_FOLDER = 'clients-photos';
 
 @Injectable()
 export class CreateFileAssetUseCase {
@@ -39,6 +42,7 @@ export class CreateFileAssetUseCase {
   async execute(
     createFileAssetDto: CreateFileAssetDto,
     file: Express.Multer.File,
+    hasSession: boolean,
   ): Promise<StandardResponse<FileAsset>> {
     try {
       if (!file?.buffer) {
@@ -53,6 +57,16 @@ export class CreateFileAssetUseCase {
         );
       }
 
+      const safePath = (createFileAssetDto.path ?? '')
+        .replace(/\.\./g, '')
+        .replace(/^\/+/, '')
+        .replace(/\/+$/, '');
+      if (!hasSession && !this.isRegistrationFolder(safePath)) {
+        throw new UnauthorizedException(
+          'Tu sesión ha expirado. Vuelve a iniciar sesión para subir el archivo.',
+        );
+      }
+
       const tenant = await this.fileAssetRepository.findTenantById(
         createFileAssetDto.tenantId,
       );
@@ -61,10 +75,6 @@ export class CreateFileAssetUseCase {
       }
 
       const bucket = process.env.AWS_BUCKET_NAME!;
-      const safePath = (createFileAssetDto.path ?? '')
-        .replace(/\.\./g, '')
-        .replace(/^\/+/, '')
-        .replace(/\/+$/, '');
       const fileExtension = this.getFileExtension(file.originalname);
       const fileName =
         createFileAssetDto.fileName && createFileAssetDto.fileName.trim()
@@ -109,6 +119,10 @@ export class CreateFileAssetUseCase {
         '¡Hubo un error al subir el archivo! 😢',
       );
     }
+  }
+
+  private isRegistrationFolder(safePath: string): boolean {
+    return safePath.split('/')[0] === REGISTRATION_FOLDER;
   }
 
   private getFileExtension(fileName: string): string {
