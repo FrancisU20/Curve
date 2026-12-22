@@ -19,23 +19,22 @@ import { TenantsService } from './tenants.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 
+const PLATFORM_ADMIN_ROLE = 'platform_admin';
+
 @Controller('tenants')
 export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
 
-  // Crear un tenant nuevo y listar todos los tenants son operaciones de
-  // plataforma, no de administración DENTRO de un tenant — no hay todavía
-  // un rol de superadmin (fuera de alcance del MVP actual). Quedan
-  // protegidas solo por JWT hasta que ese rol exista; no se puede aplicar
-  // RolesGuard porque exige un X-Tenant-Id cuyo admin sea dueño del
-  // recurso, y aquí el recurso es "todos los tenants" o "uno que no existe
-  // todavía".
   @Post()
+  @Roles(PLATFORM_ADMIN_ROLE)
+  @UseGuards(RolesGuard)
   create(@Body() createTenantDto: CreateTenantDto) {
     return this.tenantsService.create(createTenantDto);
   }
 
   @Get()
+  @Roles(PLATFORM_ADMIN_ROLE)
+  @UseGuards(RolesGuard)
   findAll() {
     return this.tenantsService.findAll();
   }

@@ -66,6 +66,45 @@ function buildUseCase(otpChallenge: { code: string; expiresAt: Date } | null) {
 }
 
 describe('ConfirmForgotPasswordUseCase — desafío OTP por SMS', () => {
+  const originalSmsEnabled = process.env.SMS_ENABLED;
+
+  beforeEach(() => {
+    process.env.SMS_ENABLED = 'true';
+  });
+
+  afterAll(() => {
+    if (originalSmsEnabled === undefined) {
+      delete process.env.SMS_ENABLED;
+      return;
+    }
+    process.env.SMS_ENABLED = originalSmsEnabled;
+  });
+
+  it('sendOtp_SmsDisabled_DoesNotCreateAChallenge', async () => {
+    delete process.env.SMS_ENABLED;
+    const { useCase, repository } = buildUseCase(null);
+
+    await expect(useCase.sendOtp('', 'sms', USER.phone)).rejects.toThrow(
+      BadRequestException,
+    );
+
+    expect(repository.setOtpChallenge).not.toHaveBeenCalled();
+  });
+
+  it('confirm_SmsDisabled_KeepsThePasswordWithAValidCode', async () => {
+    delete process.env.SMS_ENABLED;
+    const { useCase, cognito } = buildUseCase({
+      code: await argon2.hash('654321'),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(
+      useCase.confirm('', '654321', 'NuevaClave123!', 'sms', USER.phone),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(cognito.adminSetPermanentPassword).not.toHaveBeenCalled();
+  });
+
   it('genera y guarda el desafío (no en el usuario) al enviar el código', async () => {
     const { useCase, repository } = buildUseCase(null);
 
