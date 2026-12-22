@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "cdk": "cdk",
+    "test": "node --require ts-node/register --test test/*.test.ts && python3 -B -m unittest discover -s test",
     "synth": "npm run build && cdk synth",
     "deploy": "npm run build && cdk deploy --all"
   },
