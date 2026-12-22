@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 
 export class CreateFileAssetDto {
   @IsUUID()
@@ -9,5 +9,6 @@ export class CreateFileAssetDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^[^/]*$/)
   fileName?: string; // Nombre del archivo
 }

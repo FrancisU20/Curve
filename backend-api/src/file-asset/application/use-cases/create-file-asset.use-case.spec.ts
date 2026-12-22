@@ -18,11 +18,15 @@ describe('CreateFileAssetUseCase', () => {
       uploadObject: jest.fn().mockRejectedValue(new Error('storage down')),
     });
 
-    const upload = useCase.execute({ path: 'photos', tenantId: 'tenant-1' }, {
-      buffer: Buffer.from('photo'),
-      mimetype: 'image/jpeg',
-      originalname: 'photo.jpg',
-    } as Express.Multer.File);
+    const upload = useCase.execute(
+      { path: 'clients-photos', tenantId: 'tenant-1' },
+      {
+        buffer: Buffer.from('photo'),
+        mimetype: 'image/jpeg',
+        originalname: 'photo.jpg',
+      } as Express.Multer.File,
+      false,
+    );
 
     await expect(upload).rejects.toThrow(InternalServerErrorException);
     expect(deleteById).toHaveBeenCalledWith('file-1');

@@ -13,7 +13,12 @@ export class FileAssetService {
   async create(
     createFileAssetDto: CreateFileAssetDto,
     file: Express.Multer.File,
+    hasSession: boolean,
   ): Promise<StandardResponse<FileAsset>> {
-    return this.createFileAssetUseCase.execute(createFileAssetDto, file);
+    return this.createFileAssetUseCase.execute(
+      createFileAssetDto,
+      file,
+      hasSession,
+    );
   }
 }
