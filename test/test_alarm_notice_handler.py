@@ -6,7 +6,15 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 HANDLER_FOLDER = Path(__file__).parents[1] / "lib/alarm-notices/handler"
-HANDLER_MODULES = ("alarm_notice", "alarm_notice_handler", "link_console", "render_html", "render_text")
+HANDLER_MODULES = (
+    "alarm_notice_handler",
+    "link_console",
+    "notice",
+    "read_alarm",
+    "read_budget",
+    "render_html",
+    "render_text",
+)
 DESCRIPTION = "Falló un envío\nQué pasó: algo <raro>.\nQué hacer: revisa.\nUrgencia: crítica\nRegistros: /aws/lambda/sample"
 ENVIRONMENT = {
     "ALARM_SYSTEM": "Facturación",
@@ -17,6 +25,17 @@ ENVIRONMENT = {
     "ALARM_TOPIC": "sample-topic",
 }
 CONSOLE = "https://us-east-2.console.aws.amazon.com/cloudwatch/home?region=us-east-2"
+
+BUDGET_MESSAGE = """AWS Budget Notification December 22, 2026
+AWS Account 111111111111
+
+Budget Name: Sample Budget
+Budget Type: Cost
+Budgeted Amount: $1,035.00
+Alert Type: {kind}
+Alert Threshold: > $29.75
+{kind} Amount: ${amount}
+"""
 
 
 class DeliveryError(Exception):
@@ -77,9 +96,28 @@ class AlarmNoticeHandlerTest(TestCase):
             Subject="Facturacion: Fallo un envio",
             Message="Falló un envío\nFacturación, Producción\n\nQué pasó: algo <raro>.\n"
             "Cuándo: 21/12/2026, 21:30, hora de Ecuador\nQué hacer: revisa.\nUrgencia: crítica\n\n"
-            f"Revisar en AWS: {CONSOLE}#alarmsV2:alarm/sample-alarm\nAlarma: sample-alarm",
+            f"Revisar en AWS: {CONSOLE}#alarmsV2:alarm/sample-alarm\nReferencia: sample-alarm",
         )
 
     def test_handler_alarm_without_description_fails_so_the_original_is_delivered(self) -> None:
         with self.assertRaisesRegex(ValueError, "alarm event"):
             self.handler(_event({}), None)
+
+    def test_handler_budget_message_sends_the_spending_email(self) -> None:
+        cases = (
+            ("ACTUAL", "900.50", "se acerca al límite", "Este mes van $900,50 y el límite es $1.035,00."),
+            ("ACTUAL", "1,035.00", "superó el límite", "Este mes van $1.035,00 y"),
+            ("FORECASTED", "1,200.00", "puede pasarse", "AWS prevé cerrar el mes en $1.200,00 y"),
+        )
+        [self._check_budget(*case) for case in cases]
+
+    def _check_budget(self, kind: str, amount: str, title: str, happened: str) -> None:
+        with self.subTest(kind=kind, amount=amount):
+            message = BUDGET_MESSAGE.format(kind=kind, amount=amount)
+            record = {"Sns": {"Message": message, "Timestamp": "2026-12-22T02:30:00.490Z"}}
+            self.handler({"Records": [record]}, None)
+
+            content = self.email.send_email.call_args.kwargs["Content"]["Simple"]
+            self.assertIn(title, content["Subject"]["Data"])
+            self.assertIn(happened, content["Body"]["Html"]["Data"])
+            self.assertIn("Ver gastos", content["Body"]["Html"]["Data"])

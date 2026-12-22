@@ -78,3 +78,32 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
     DestinationConfig: { OnFailure: { Destination: { Ref: topicId } } },
   });
 });
+
+test('receiveBudgets_topicCreated_onlyAwsBudgetsOfTheAccountCanPublishToTheNotifier', () => {
+  const stack = new Stack(new App(), 'Sample', { env: { account: '111111111111' } });
+  const topic = new AlarmNotifier(stack, 'Notifier', {
+    system: 'Sample',
+    environment: 'Test',
+    recipient: 'alerts@example.com',
+    senderDomain: 'example.org',
+    configurationSet: 'sample-set',
+    logGroupName: '/aws/lambda/SampleNotifier',
+  }).receiveBudgets();
+
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties('AWS::SNS::Subscription', {
+    Protocol: 'lambda',
+    TopicArn: stack.resolve(topic.topicArn),
+  });
+  template.hasResourceProperties('AWS::SNS::TopicPolicy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Effect: 'Allow',
+          Principal: { Service: 'budgets.amazonaws.com' },
+          Condition: { StringEquals: { 'aws:SourceAccount': '111111111111' } },
+        }),
+      ]),
+    },
+  });
+});

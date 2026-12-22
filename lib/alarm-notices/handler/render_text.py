@@ -1,9 +1,9 @@
 from collections.abc import Mapping
 
-from alarm_notice import AlarmNotice
+from notice import Notice
 
 
-def render_text(notice: AlarmNotice, context: Mapping[str, str]) -> str:
+def render_text(notice: Notice, context: Mapping[str, str]) -> str:
     return "\n".join(
         (
             notice.title,
@@ -14,7 +14,7 @@ def render_text(notice: AlarmNotice, context: Mapping[str, str]) -> str:
             f"Qué hacer: {notice.action}",
             f"Urgencia: {notice.urgency}",
             "",
-            f"Revisar en AWS: {context['alarm_url']}",
-            f"Alarma: {notice.alarm}",
+            f"Revisar en AWS: {notice.review_url}",
+            f"Referencia: {notice.reference}",
         )
     )

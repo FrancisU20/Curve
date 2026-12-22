@@ -3,10 +3,11 @@ import os
 from unicodedata import normalize
 
 import boto3
-from alarm_notice import AlarmNotice
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
-from link_console import link_alarm, link_logs
+from notice import Notice
+from read_alarm import read_alarm
+from read_budget import read_budget
 from render_html import render_html
 from render_text import render_text
 
@@ -34,14 +35,19 @@ def _send_email(subject: str, html: str, text: str) -> None:
     )
 
 
+def _read(event: dict[str, object]) -> Notice:
+    match event:
+        case {"Records": [{"Sns": {"Message": str(message), "Timestamp": str(timestamp)}}]}:
+            return read_budget(message, timestamp)
+        case _:
+            return read_alarm(event, os.environ["AWS_REGION"])
+
+
 def handler(event: dict[str, object], _: object) -> None:
-    notice = AlarmNotice.from_event(event)
-    region = os.environ["AWS_REGION"]
+    notice = _read(event)
     context = {
         "system": os.environ["ALARM_SYSTEM"],
         "environment": os.environ["ALARM_ENVIRONMENT"],
-        "alarm_url": link_alarm(region, notice.alarm),
-        "logs_url": link_logs(region, notice.log_group, notice.moment),
     }
     subject = f"{context['system']}: {notice.title}"
     text = render_text(notice, context)
