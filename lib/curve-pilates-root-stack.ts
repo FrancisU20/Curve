@@ -2,7 +2,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import * as cdk from 'aws-cdk-lib';
-import { Duration, Stack, StackProps } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigatewayv2 from 'aws-cdk-lib/aws-apigatewayv2';
@@ -28,6 +28,7 @@ import { Construct } from 'constructs';
 import { alarmDescription } from './alarm-notices/alarm-description';
 import { AlarmNotifier } from './alarm-notices/alarm-notifier';
 import { AlarmText } from './alarm-notices/alarm-text';
+import { PlacedStackProps } from './private-network/placed-stack-props';
 
 // ─── Infrastructure constants ──────────────────────────────────────────────────
 const projectRoot = path.join(__dirname, '..');
@@ -71,7 +72,7 @@ const databaseConnectionsText: AlarmText = {
 // out of source control. See cdk.json → context → curve:* keys.
 
 export class CurvePilatesRootStack extends Stack {
-  constructor(scope: Construct, id: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, props: PlacedStackProps) {
     super(scope, id, props);
 
     // Load account-specific ARNs from CDK context — values live in cdk.json
@@ -97,6 +98,7 @@ export class CurvePilatesRootStack extends Stack {
     });
 
     const apiFunction = new lambda.Function(this, 'CurvePilatesApiFunction', {
+      ...props.placement,
       runtime: lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.X86_64,
       handler: 'dist/lambda.handler',
@@ -349,6 +351,7 @@ export class CurvePilatesRootStack extends Stack {
     });
 
     const expirationFunction = new lambda.Function(this, 'CurvePilatesExpirationFunction', {
+      ...props.placement,
       runtime: lambda.Runtime.PYTHON_3_11,
       architecture: lambda.Architecture.X86_64,
       handler: 'lambda_function.lambda_handler',
