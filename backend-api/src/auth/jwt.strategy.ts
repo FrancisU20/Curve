@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
-import * as jwksRsa from 'jwks-rsa';
+import { Strategy } from 'passport-jwt';
+import { cognitoJwtOptions } from './cognito-jwt-options';
 
 export interface CognitoJwtPayload {
   sub: string;
@@ -21,17 +21,7 @@ export function mapCognitoIdentity(payload: CognitoJwtPayload) {
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
-    super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false,
-      secretOrKeyProvider: jwksRsa.passportJwtSecret({
-        cache: true,
-        rateLimit: true,
-        jwksRequestsPerMinute: 5,
-        jwksUri: `https://cognito-idp.${process.env.AWS_REGION ?? 'us-east-2'}.amazonaws.com/${process.env.COGNITO_USER_POOL_ID}/.well-known/jwks.json`,
-      }),
-      algorithms: ['RS256'],
-    });
+    super(cognitoJwtOptions(false));
   }
 
   async validate(payload: CognitoJwtPayload) {
