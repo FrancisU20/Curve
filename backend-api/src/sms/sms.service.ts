@@ -22,7 +22,10 @@ const MS_DOMAINS = new Set([
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
-  private readonly sns = new SNSClient({ region: AWS_REGION });
+  private readonly sns = new SNSClient({
+    region: AWS_REGION,
+    useDualstackEndpoint: true,
+  });
 
   isMicrosoftEmail(email: string): boolean {
     const domain = email.split('@')[1]?.toLowerCase();
