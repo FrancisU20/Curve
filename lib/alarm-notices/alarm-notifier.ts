@@ -14,6 +14,7 @@ import { Construct } from 'constructs';
 import { AlarmNotifierProps } from './alarm-notifier-props';
 
 export class AlarmNotifier extends Construct {
+  private readonly notifier: lambda.Function;
   private readonly action: cloudwatch.IAlarmAction;
 
   constructor(scope: Construct, id: string, props: AlarmNotifierProps) {
@@ -70,10 +71,25 @@ export class AlarmNotifier extends Construct {
         conditions: { StringEquals: { 'ses:FromAddress': sender } },
       }),
     );
+    this.notifier = notifier;
     this.action = new cloudwatchActions.LambdaAction(notifier, { useUniquePermissionId: true });
   }
 
   watch(alarm: cloudwatch.Alarm): void {
     alarm.addAlarmAction(this.action);
+  }
+
+  receiveBudgets(): sns.Topic {
+    const topic = new sns.Topic(this, 'BudgetTopic', { enforceSSL: true });
+    topic.addSubscription(new subscriptions.LambdaSubscription(this.notifier));
+    topic.addToResourcePolicy(
+      new iam.PolicyStatement({
+        principals: [new iam.ServicePrincipal('budgets.amazonaws.com')],
+        actions: ['sns:Publish'],
+        resources: [topic.topicArn],
+        conditions: { StringEquals: { 'aws:SourceAccount': Stack.of(this).account } },
+      }),
+    );
+    return topic;
   }
 }
