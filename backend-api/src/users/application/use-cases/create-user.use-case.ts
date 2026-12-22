@@ -81,6 +81,17 @@ export class CreateUserUseCase {
     }
   }
 
+  private async hasStaffRole(userId: string): Promise<boolean> {
+    const staffRoles: { id: string }[] = await this.dataSource.query(
+      `SELECT utr.id FROM user_tenant_roles utr
+       JOIN roles r ON r.id = utr.role_id
+       WHERE utr.user_id = $1 AND utr.deleted_at IS NULL AND r.code <> 'client'
+       LIMIT 1`,
+      [userId],
+    );
+    return staffRoles.length > 0;
+  }
+
   async execute(
     createUserDto: CreateUserDto,
     tenantId?: string,
@@ -101,7 +112,10 @@ export class CreateUserUseCase {
       const isPendingVerification =
         cognitoStatus === 'UNCONFIRMED' || cognitoStatus === null;
 
-      if (isPendingVerification) {
+      if (
+        isPendingVerification &&
+        !(await this.hasStaffRole(existingUser.id))
+      ) {
         if (existingUser.dniNumber !== createUserDto.dniNumber) {
           throw new ConflictException(
             'El correo ya tiene una cuenta pendiente con otra cédula.',

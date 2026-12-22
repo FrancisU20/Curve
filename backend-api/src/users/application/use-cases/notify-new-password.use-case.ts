@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
+import { assertSmsAvailable } from 'src/sms/sms-availability';
 import { SmsService } from 'src/sms/sms.service';
 import {
   USER_REPOSITORY,
@@ -26,6 +27,7 @@ export class NotifyNewPasswordUseCase {
     if (channel !== 'sms') {
       return new StandardResponse(true, 'OK', null, HttpStatus.OK);
     }
+    assertSmsAvailable();
     try {
       const user = await this.userRepository.findByEmail(email);
       if (!user?.phone) {
