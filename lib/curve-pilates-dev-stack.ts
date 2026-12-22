@@ -19,7 +19,7 @@ import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 
 import { Construct } from 'constructs';
 
-import { CurvePilatesDevStackProps } from './curve-pilates-dev-stack-props';
+import { PlacedStackProps } from './private-network/placed-stack-props';
 
 const projectRoot = path.join(__dirname, '..');
 // Media bucket is shared with prod — uploads are namespaced by the app.
@@ -27,7 +27,7 @@ const bucketName = 'curvepilates-bucket';
 const otpEnabled  = 'false';
 
 export class CurvePilatesDevStack extends Stack {
-  constructor(scope: Construct, id: string, props: CurvePilatesDevStackProps) {
+  constructor(scope: Construct, id: string, props: PlacedStackProps) {
     super(scope, id, props);
 
     // Dev secrets ARN lives in cdk.json — different from prod.
