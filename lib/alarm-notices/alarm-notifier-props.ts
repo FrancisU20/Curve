@@ -6,4 +6,5 @@ export interface AlarmNotifierProps {
   readonly configurationSet: string;
   readonly appUrl: string;
   readonly logsUrl: string;
+  readonly logGroupName: string;
 }

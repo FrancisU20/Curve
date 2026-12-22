@@ -28,6 +28,7 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
     configurationSet: 'sample-set',
     appUrl: 'https://example.org',
     logsUrl: logGroupUrl('us-east-2', '/aws/lambda/Sample'),
+    logGroupName: '/aws/lambda/SampleNotifier',
   }).watch(alarm);
 
   const template = Template.fromStack(stack);
@@ -64,6 +65,9 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
         }),
       ]),
     },
+  });
+  template.hasResourceProperties('AWS::Logs::LogGroup', {
+    LogGroupName: '/aws/lambda/SampleNotifier',
   });
   template.hasResourceProperties('AWS::SES::EmailIdentity', {
     EmailIdentity: 'alerts@example.com',

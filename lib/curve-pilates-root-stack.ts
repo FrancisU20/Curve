@@ -690,6 +690,7 @@ export class CurvePilatesRootStack extends Stack {
       configurationSet: emailConfigurationSet,
       appUrl: `https://${frontendDomainName}`,
       logsUrl: logGroupUrl(this.region, apiLogGroupName),
+      logGroupName: '/aws/lambda/CurvePilatesAlarmNotifierFunction',
     }).watch(serverErrorAlarm);
 
     // ==========================================
