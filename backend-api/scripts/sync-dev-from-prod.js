@@ -19,7 +19,7 @@
  * real) para ~75% de las usuarias, respetando la forma que usa el frontend
  * actual (src/types/index.ts → NutritionalData).
  *
- * Uso: cd backend-api && node scripts/sync-dev-from-prod.js
+ * Uso: cd backend-api && PRESERVED_EMAILS=<correos separados por coma> node scripts/sync-dev-from-prod.js
  */
 
 const { execFileSync } = require('child_process');
@@ -29,7 +29,13 @@ const CURVE_TENANT_ID = '00000000-0000-4000-8000-000000000001';
 const CURVE_GALO_PLAZA_BRANCH_ID = '00000000-0000-4000-8000-000000000002';
 const TRADICIONAL_EXERCISE_TYPE_ID = '00000000-0000-4000-8000-000000000003';
 const PLACEHOLDER_PHOTO = 's3://curvepilates-bucket/synthetic/placeholder.png';
-const PRESERVED_EMAILS = ['admin@curvexperience.com', 'panchoulloateran@gmail.com'];
+const PRESERVED_EMAILS = (process.env.PRESERVED_EMAILS ?? '')
+  .split(',')
+  .map((email) => email.trim())
+  .filter(Boolean);
+if (!PRESERVED_EMAILS.length) {
+  throw new Error('PRESERVED_EMAILS is required: comma-separated accounts to keep in dev');
+}
 const NUTRITIONAL_SHEET_RATIO = 0.75;
 
 function getSecret(secretId) {
@@ -193,10 +199,10 @@ async function main() {
     await dev.query('DELETE FROM plans');
     await dev.query('DELETE FROM users_nutritional_sheets');
     await dev.query(
-      `DELETE FROM user_tenant_roles WHERE user_id IN (SELECT id FROM users WHERE email NOT IN ($1, $2))`,
-      PRESERVED_EMAILS,
+      `DELETE FROM user_tenant_roles WHERE user_id IN (SELECT id FROM users WHERE email <> ALL($1))`,
+      [PRESERVED_EMAILS],
     );
-    await dev.query('DELETE FROM users WHERE email NOT IN ($1, $2)', PRESERVED_EMAILS);
+    await dev.query('DELETE FROM users WHERE email <> ALL($1)', [PRESERVED_EMAILS]);
 
     console.log('Insertando catálogo de planes...');
     for (const p of plans) {

@@ -13,7 +13,7 @@ function pick(charset: string): string {
 
 /**
  * Contraseña temporal aleatoria por evento (reemplaza el literal fijo
- * 'Curve1234#' que antes era compartido e idéntico para cualquier reseteo,
+ * que antes era compartido e idéntico para cualquier reseteo,
  * de cualquier usuario, de cualquier tenant). Cumple la política de Cognito:
  * mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.
  */
