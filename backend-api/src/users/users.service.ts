@@ -89,8 +89,14 @@ export class UsersService {
     id: string,
     updateUserDto: UpdateUserDto,
     tenantId?: string,
+    canChangeEmail = false,
   ): Promise<StandardResponse<User>> {
-    return this.updateUserUseCase.execute(id, updateUserDto, tenantId);
+    return this.updateUserUseCase.execute(
+      id,
+      updateUserDto,
+      tenantId,
+      canChangeEmail,
+    );
   }
 
   async remove(id: string): Promise<StandardResponse<User>> {

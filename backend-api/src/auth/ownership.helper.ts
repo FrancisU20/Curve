@@ -1,6 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
 import { DatabaseAuthorizedRequest } from './authenticated-request';
 
+export function isTenantAdmin(request: DatabaseAuthorizedRequest): boolean {
+  return (request.user?.databaseRoles ?? []).includes('admin');
+}
+
 /**
  * Autoservicio: admin del tenant o dueño del recurso, nada más. Requiere que
  * el handler haya pasado por RolesGuard con @RequireTenantMember() (o
@@ -12,8 +16,7 @@ export function assertSelfOrAdmin(
   request: DatabaseAuthorizedRequest,
   ownerUserId: string,
 ): void {
-  const roles = request.user?.databaseRoles ?? [];
-  if (roles.includes('admin')) return;
+  if (isTenantAdmin(request)) return;
   if (request.user?.databaseId && request.user.databaseId === ownerUserId) {
     return;
   }

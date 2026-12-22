@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpStatus,
   Inject,
   Injectable,
@@ -17,7 +18,10 @@ import {
   USER_REPOSITORY,
   UserRepositoryPort,
 } from '../../domain/ports/user.repository.port';
-import { verifyAndConsumeOtp } from '../otp-challenge.util';
+import { isOtpEnabled, verifyAndConsumeOtp } from '../otp-challenge.util';
+
+const PHONE_CONFIRMATION_NOT_ALLOWED =
+  'No es posible confirmar esta cuenta por teléfono.';
 
 @Injectable()
 export class ConfirmEmailUseCase {
@@ -92,6 +96,10 @@ export class ConfirmEmailUseCase {
     email: string,
     phone: string,
   ): Promise<StandardResponse<{ maskedPhone: string }>> {
+    if (!isOtpEnabled()) {
+      throw new ForbiddenException(PHONE_CONFIRMATION_NOT_ALLOWED);
+    }
+
     try {
       if (!phone?.trim()) {
         throw new BadRequestException('Ingresa tu número de teléfono.');
@@ -104,6 +112,9 @@ export class ConfirmEmailUseCase {
       const cognitoStatus = await this.cognito.adminGetUserStatus(user.email);
       if (cognitoStatus === 'CONFIRMED') {
         throw new BadRequestException('Esta cuenta ya fue confirmada.');
+      }
+      if (cognitoStatus !== 'UNCONFIRMED') {
+        throw new ForbiddenException(PHONE_CONFIRMATION_NOT_ALLOWED);
       }
       const phoneOwner = await this.userRepository.findByPhone(normalizedPhone);
       if (phoneOwner && phoneOwner.id !== user.id) {

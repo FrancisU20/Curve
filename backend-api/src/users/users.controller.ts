@@ -19,7 +19,7 @@ import { Public } from 'src/auth/public.decorator';
 import { Roles } from 'src/auth/roles.decorator';
 import { RolesGuard } from 'src/auth/roles.guard';
 import { RequireTenantMember } from 'src/auth/tenant-member.decorator';
-import { assertSelfOrAdmin } from 'src/auth/ownership.helper';
+import { assertSelfOrAdmin, isTenantAdmin } from 'src/auth/ownership.helper';
 import { DatabaseAuthorizedRequest } from 'src/auth/authenticated-request';
 import { UserStatus } from 'src/common/constants/status.enum';
 import { UsersService } from './users.service';
@@ -264,7 +264,12 @@ export class UsersController {
     @Req() req: DatabaseAuthorizedRequest,
   ) {
     assertSelfOrAdmin(req, id);
-    return this.usersService.update(id, updateUserDto, req.tenantId);
+    return this.usersService.update(
+      id,
+      updateUserDto,
+      req.tenantId,
+      isTenantAdmin(req),
+    );
   }
 
   @Delete(':id')

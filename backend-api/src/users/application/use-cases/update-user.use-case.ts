@@ -25,6 +25,7 @@ export class UpdateUserUseCase {
     id: string,
     updateUserDto: UpdateUserDto,
     tenantId?: string,
+    canChangeEmail = false,
   ): Promise<StandardResponse<User>> {
     try {
       const user = await this.userRepository.findById(id);
@@ -33,7 +34,9 @@ export class UpdateUserUseCase {
         throw new NotFoundException('Usuario no encontrado.');
       }
 
-      const profileChanges = toUserProfile(updateUserDto);
+      const { email, ...profile } = toUserProfile(updateUserDto);
+      const profileChanges =
+        canChangeEmail && email !== undefined ? { ...profile, email } : profile;
       if (Object.keys(profileChanges).length) {
         await this.userRepository.updateById(id, profileChanges);
       }
