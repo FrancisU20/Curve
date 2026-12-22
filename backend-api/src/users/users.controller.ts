@@ -264,7 +264,7 @@ export class UsersController {
     @Req() req: DatabaseAuthorizedRequest,
   ) {
     assertSelfOrAdmin(req, id);
-    return this.usersService.update(id, updateUserDto);
+    return this.usersService.update(id, updateUserDto, req.tenantId);
   }
 
   @Delete(':id')

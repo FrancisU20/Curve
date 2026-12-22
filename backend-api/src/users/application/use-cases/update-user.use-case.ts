@@ -23,6 +23,7 @@ export class UpdateUserUseCase {
   async execute(
     id: string,
     updateUserDto: UpdateUserDto,
+    tenantId?: string,
   ): Promise<StandardResponse<User>> {
     try {
       const user = await this.userRepository.findById(id);
@@ -32,7 +33,7 @@ export class UpdateUserUseCase {
       }
 
       await this.userRepository.updateById(id, updateUserDto);
-      const updatedUser = await this.userRepository.findById(id);
+      const updatedUser = await this.userRepository.findById(id, tenantId);
 
       return new StandardResponse<User>(
         true,
