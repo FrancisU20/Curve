@@ -5,6 +5,7 @@ import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 
 import { alarmDescription } from '../lib/alarm-notices/alarm-description';
 import { AlarmNotifier } from '../lib/alarm-notices/alarm-notifier';
+import { logGroupUrl } from '../lib/alarm-notices/log-group-url';
 
 test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () => {
   const stack = new Stack(new App(), 'Sample');
@@ -21,7 +22,12 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
   });
   new AlarmNotifier(stack, 'Notifier', {
     project: 'Sample',
-    email: 'alerts@example.com',
+    stage: 'Test',
+    recipient: 'alerts@example.com',
+    senderDomain: 'example.org',
+    configurationSet: 'sample-set',
+    appUrl: 'https://example.org',
+    logsUrl: logGroupUrl('us-east-2', '/aws/lambda/Sample'),
   }).watch(alarm);
 
   const template = Template.fromStack(stack);
@@ -35,6 +41,32 @@ test('watch_alarmWithText_sendsTheNoticeToTheEmailWithTheTopicAsFallback', () =>
   template.hasResourceProperties('AWS::Lambda::Permission', {
     Principal: 'lambda.alarms.cloudwatch.amazonaws.com',
     SourceArn: Match.anyValue(),
+  });
+  template.hasResourceProperties('AWS::Lambda::Function', {
+    Environment: {
+      Variables: Match.objectLike({
+        ALARM_SENDER: 'Sample <alerts@example.org>',
+        ALARM_LOGS_URL: Match.stringLikeRegexp('log-group/\\$252Faws\\$252Flambda\\$252FSample$'),
+      }),
+    },
+  });
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Action: 'ses:SendEmail',
+          Resource: Match.arrayWith([
+            {
+              'Fn::Join': ['', Match.arrayWith([Match.stringLikeRegexp(':configuration-set/sample-set$')])],
+            },
+          ]),
+          Condition: { StringEquals: { 'ses:FromAddress': 'alerts@example.org' } },
+        }),
+      ]),
+    },
+  });
+  template.hasResourceProperties('AWS::SES::EmailIdentity', {
+    EmailIdentity: 'alerts@example.com',
   });
   template.hasResourceProperties('AWS::SNS::Subscription', {
     Endpoint: 'alerts@example.com',

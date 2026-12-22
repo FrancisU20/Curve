@@ -27,6 +27,7 @@ import { Construct } from 'constructs';
 import { alarmDescription } from './alarm-notices/alarm-description';
 import { AlarmNotifier } from './alarm-notices/alarm-notifier';
 import { AlarmText } from './alarm-notices/alarm-text';
+import { logGroupUrl } from './alarm-notices/log-group-url';
 
 // ─── Infrastructure constants ──────────────────────────────────────────────────
 const projectRoot = path.join(__dirname, '..');
@@ -36,11 +37,13 @@ const wwwDomainName = 'www.curvexperience.com';
 const hostedZoneName = 'curvexperience.com';
 const bucketName = 'curvepilates-bucket';
 const otpEnabled = 'false';
+const apiLogGroupName = '/aws/lambda/CurvePilatesApiFunction';
+const emailConfigurationSet = 'my-first-configuration-set';
 const alarmEmail = 'aws-client-curve-prod@codelabsecuador.com';
 const serverErrorText: AlarmText = {
   title: 'La API de Curve está fallando',
   happened: 'la API respondió con errores internos y algunos usuarios pueden no poder usar la app.',
-  action: 'prueba la app y revisa los registros de la función CurvePilatesApiFunction.',
+  action: 'prueba la app y revisa los registros de la API.',
   urgency: 'crítica',
 };
 // Account-specific ARNs are loaded from CDK context (cdk.json) to keep them
@@ -67,7 +70,7 @@ export class CurvePilatesRootStack extends Stack {
     // BACKEND API (Node.js Lambda + API Gateway)
     // ==========================================
     const apiLogGroup = new logs.LogGroup(this, 'CurvePilatesApiFunctionLogGroup', {
-      logGroupName: '/aws/lambda/CurvePilatesApiFunction',
+      logGroupName: apiLogGroupName,
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
@@ -681,7 +684,12 @@ export class CurvePilatesRootStack extends Stack {
     });
     new AlarmNotifier(this, 'CurvePilatesAlarmNotifier', {
       project: 'Curve Pilates',
-      email: alarmEmail,
+      stage: 'Producción',
+      recipient: alarmEmail,
+      senderDomain: hostedZoneName,
+      configurationSet: emailConfigurationSet,
+      appUrl: `https://${frontendDomainName}`,
+      logsUrl: logGroupUrl(this.region, apiLogGroupName),
     }).watch(serverErrorAlarm);
 
     // ==========================================
