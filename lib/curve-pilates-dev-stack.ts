@@ -2,7 +2,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import * as cdk from 'aws-cdk-lib';
-import { Duration, Stack, StackProps } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
 import * as apigatewayv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
@@ -19,13 +19,15 @@ import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 
 import { Construct } from 'constructs';
 
+import { CurvePilatesDevStackProps } from './curve-pilates-dev-stack-props';
+
 const projectRoot = path.join(__dirname, '..');
 // Media bucket is shared with prod — uploads are namespaced by the app.
 const bucketName = 'curvepilates-bucket';
 const otpEnabled  = 'false';
 
 export class CurvePilatesDevStack extends Stack {
-  constructor(scope: Construct, id: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, props: CurvePilatesDevStackProps) {
     super(scope, id, props);
 
     // Dev secrets ARN lives in cdk.json — different from prod.
@@ -59,6 +61,7 @@ export class CurvePilatesDevStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(30),
       logGroup: apiLogGroup,
+      ...props.placement,
       code: lambda.Code.fromAsset(path.join(projectRoot, 'backend-api'), {
         bundling: {
           local: {
@@ -190,6 +193,7 @@ export class CurvePilatesDevStack extends Stack {
       timeout: Duration.seconds(30),
       memorySize: 256,
       logGroup: expirationLogGroup,
+      ...props.placement,
       code: lambda.Code.fromAsset(path.join(projectRoot, 'expiration-processor'), {
         bundling: {
           local: {
