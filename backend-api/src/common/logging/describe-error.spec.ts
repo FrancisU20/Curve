@@ -19,6 +19,7 @@ describe('describeError', () => {
       "Value 'My-secret' at 'username' failed",
       "Value [redacted] at 'username' failed",
     ],
+    [`Value '${'My-secret'.repeat(50)}' at 'password'`, 'Value [redacted] at '],
     [
       'duplicate key value violates unique constraint "UQ_users_email"',
       'duplicate key value violates unique constraint "UQ_users_email"',
