@@ -76,4 +76,18 @@ describe('UpdateUsersClassUseCase', () => {
     });
     expect(queryRunner.commitTransaction).toHaveBeenCalled();
   });
+
+  it('execute_alreadyCancelledBooking_keepsSeatCount', async () => {
+    joinedQuery.getOne.mockResolvedValueOnce({
+      ...booking,
+      status: UserClassStatus.CANCELLED,
+    });
+
+    await expect(
+      useCase.execute(booking.id, { status: UserClassStatus.CANCELLED }),
+    ).rejects.toThrow('Solo se pueden cancelar clases con estado activo.');
+
+    expect(classes.increment).not.toHaveBeenCalled();
+    expect(queryRunner.rollbackTransaction).toHaveBeenCalled();
+  });
 });
