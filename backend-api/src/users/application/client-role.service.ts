@@ -23,10 +23,8 @@ export class ClientRoleService {
       );
       if (existing.length) return;
 
-      const role: { id: string }[] = await this.dataSource.query(
-        `SELECT id FROM roles WHERE code = 'client' AND deleted_at IS NULL LIMIT 1`,
-      );
-      if (!role.length) {
+      const roleId = await this.findClientRoleId();
+      if (!roleId) {
         AppLogger.error(
           'No se encontró el rol "client" en el catálogo de roles',
           undefined,
@@ -37,7 +35,7 @@ export class ClientRoleService {
 
       await this.dataSource.query(
         `INSERT INTO user_tenant_roles (user_id, tenant_id, role_id) VALUES ($1, $2, $3)`,
-        [userId, tenantId, role[0].id],
+        [userId, tenantId, roleId],
       );
     } catch (error) {
       // No se aborta el registro por esto — Cognito y el usuario en BD ya
@@ -59,5 +57,12 @@ export class ClientRoleService {
       [userId],
     );
     return staffRoles.length > 0;
+  }
+
+  private async findClientRoleId(): Promise<string | undefined> {
+    const [role]: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM roles WHERE code = 'client' AND deleted_at IS NULL LIMIT 1`,
+    );
+    return role?.id;
   }
 }

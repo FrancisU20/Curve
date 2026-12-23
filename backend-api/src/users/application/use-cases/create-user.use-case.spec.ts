@@ -137,9 +137,17 @@ describe('CreateUserUseCase registration rules', () => {
       signUp: jest.fn().mockResolvedValue(undefined),
       adminCreateConfirmedUser: jest.fn().mockResolvedValue(undefined),
     };
+    const staffRoles: { id: string }[] = [];
+    const rowsByQuery = new Map([
+      ['FROM roles', [{ id: 'role-1' }]],
+      ["r.code <> 'client'", staffRoles],
+    ]);
     const dataSource = {
       query: jest.fn<Promise<{ id: string }[]>, [string, string[]?]>((sql) =>
-        Promise.resolve(sql.includes('FROM roles') ? [{ id: 'role-1' }] : []),
+        Promise.resolve(
+          [...rowsByQuery].find(([fragment]) => sql.includes(fragment))?.[1] ??
+            [],
+        ),
       ),
     };
     const useCase = buildUseCase(
@@ -147,8 +155,9 @@ describe('CreateUserUseCase registration rules', () => {
       Object.assign({} as CognitoService, cognito),
       Object.assign({} as DataSource, dataSource),
     );
-    const register = () => useCase.execute({ ...request }, 'tenant-1');
-    return { repository, cognito, dataSource, register };
+    const register = (extraFields = {}) =>
+      useCase.execute({ ...request, ...extraFields }, 'tenant-1');
+    return { repository, cognito, dataSource, staffRoles, register };
   };
 
   beforeEach(() => {
@@ -195,15 +204,36 @@ describe('CreateUserUseCase registration rules', () => {
     },
   );
 
-  it('execute_pendingAccountWithoutPhoto_keepsStoredPhoto', async () => {
-    const { repository, register } = arrange({ ...pendingUser });
+  it('execute_pendingAccountWithExtraFields_savesOnlyProfileAndReplacesIdentity', async () => {
+    const { repository, cognito, register } = arrange({
+      ...pendingUser,
+      name: 'Previous name',
+    });
 
-    await register();
+    const registration = await register({
+      id: 'another-user',
+      activeBranchId: 'another-branch',
+    });
 
-    expect(repository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ photo: 'stored-photo' }),
-    );
+    expect(repository.save).toHaveBeenCalledWith(pendingUser);
     expect(repository.clearOtpChallenge).toHaveBeenCalledWith('user-1');
+    expect(cognito.adminDeleteUser).toHaveBeenCalledWith('ana@test.dev');
+    expect(cognito.adminDeleteUser.mock.invocationCallOrder[0]).toBeLessThan(
+      cognito.adminCreateConfirmedUser.mock.invocationCallOrder[0],
+    );
+    expect(registration.message).toBe(
+      'Cuenta actualizada y activada. Ya puedes iniciar sesión.',
+    );
+  });
+
+  it('execute_staffWithoutIdentity_rejectsWithoutChanges', async () => {
+    const { repository, cognito, staffRoles, register } = arrange(pendingUser);
+    staffRoles.push({ id: 'role-2' });
+
+    await expect(register()).rejects.toMatchObject({ status: 409 });
+
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(cognito.adminDeleteUser).not.toHaveBeenCalled();
   });
 
   it.each([
