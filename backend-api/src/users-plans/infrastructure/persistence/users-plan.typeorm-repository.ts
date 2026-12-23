@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, FindOptionsWhere, Repository } from 'typeorm';
+import { Between, EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { Plan } from 'src/plans/entities/plan.entity';
 import { User } from 'src/users/entities/user.entity';
 import { UsersPlan } from '../../entities/users-plan.entity';
 import { UsersPlanTypeConsumption } from '../../entities/users-plan-type-consumption.entity';
 import {
-  ConsumptionAllocationInput,
   CreateUsersPlanParams,
   UsersPlanFilters,
   UsersPlanRepositoryPort,
@@ -26,8 +25,6 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
   constructor(
     @InjectRepository(UsersPlan)
     private readonly usersPlansRepository: Repository<UsersPlan>,
-    @InjectRepository(UsersPlanTypeConsumption)
-    private readonly consumptionRepository: Repository<UsersPlanTypeConsumption>,
   ) {}
 
   findPlanById(planId: string): Promise<Plan | null> {
@@ -57,43 +54,14 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
     });
   }
 
-  create(params: CreateUsersPlanParams): UsersPlan {
-    return this.usersPlansRepository.create({
-      user: params.user,
-      plan: params.plan,
-      tenant: params.plan.tenant,
-      planStart: params.planStart,
-      planEnd: params.planEnd,
-      paymentPhoto: params.paymentPhoto,
-      origin: params.origin,
-      grantedBy: params.grantedBy,
-    });
-  }
-
-  save(usersPlan: Partial<UsersPlan>): Promise<UsersPlan> {
-    return this.usersPlansRepository.save(usersPlan);
-  }
-
-  async createConsumptionRows(
-    usersPlanId: string,
-    allocations: ConsumptionAllocationInput[],
-  ): Promise<UsersPlanTypeConsumption[]> {
-    const rows = allocations.map((allocation) =>
-      this.consumptionRepository.create({
-        usersPlan: { id: usersPlanId } as UsersPlan,
-        exerciseType: allocation.exerciseTypeId
-          ? ({ id: allocation.exerciseTypeId } as any)
-          : null,
-        allocatedClasses: allocation.classesCount,
-        scheduledClasses: 0,
-      }),
-    );
-    return this.consumptionRepository.save(rows);
-  }
-
-  async deleteConsumptionRows(usersPlanId: string): Promise<void> {
-    await this.consumptionRepository.delete({
-      usersPlan: { id: usersPlanId } as UsersPlan,
+  create({ plan, ...params }: CreateUsersPlanParams): Promise<UsersPlan> {
+    return this.usersPlansRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(UsersPlan);
+      const usersPlan = await repository.save(
+        repository.create({ ...params, plan, tenant: plan.tenant }),
+      );
+      await this.saveCredits(manager, usersPlan.id, plan);
+      return usersPlan;
     });
   }
 
@@ -125,15 +93,46 @@ export class UsersPlanTypeOrmRepository implements UsersPlanRepositoryPort {
   update(
     usersPlan: UsersPlan,
     changes: Partial<UsersPlan>,
+    newPlan?: Plan,
   ): Promise<UsersPlan> {
-    return this.usersPlansRepository.save({
-      ...usersPlan,
+    const updates = {
       ...changes,
+      ...(newPlan && { plan: newPlan }),
       updatedAt: new Date(),
+    };
+    return this.usersPlansRepository.manager.transaction(async (manager) => {
+      await manager
+        .getRepository(UsersPlan)
+        .save({ id: usersPlan.id, ...updates });
+      if (newPlan) {
+        await manager
+          .getRepository(UsersPlanTypeConsumption)
+          .delete({ usersPlan: { id: usersPlan.id } });
+        await this.saveCredits(manager, usersPlan.id, newPlan);
+      }
+      return { ...usersPlan, ...updates };
     });
   }
 
   async softDeleteById(id: string): Promise<void> {
     await this.usersPlansRepository.softDelete({ id });
+  }
+
+  private async saveCredits(
+    manager: EntityManager,
+    usersPlanId: string,
+    { allocations }: Plan,
+  ): Promise<void> {
+    const repository = manager.getRepository(UsersPlanTypeConsumption);
+    await repository.save(
+      allocations.map(({ exerciseType, classesCount }) =>
+        repository.create({
+          usersPlan: { id: usersPlanId },
+          exerciseType: exerciseType && { id: exerciseType.id },
+          allocatedClasses: classesCount,
+          scheduledClasses: 0,
+        }),
+      ),
+    );
   }
 }
