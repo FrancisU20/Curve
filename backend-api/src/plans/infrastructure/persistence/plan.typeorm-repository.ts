@@ -51,7 +51,7 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
     return this.repository.manager.transaction(async (manager) => {
       const updated = await manager
         .getRepository(Plan)
-        .save({ ...plan, ...changes });
+        .save({ id: plan.id, ...changes });
       if (allocations) {
         // Los cupos por tipo son la "forma" vigente del plan, no un histórico
         // independiente (eso lo conserva UsersPlanTypeConsumption al momento de

@@ -93,9 +93,26 @@ describe('Plan catalog', () => {
     });
 
     expect(updated).toMatchObject({ statusCode: 200, data: stored });
-    expect(plans.save).toHaveBeenCalledWith({ ...stored, name: 'Renamed' });
+    expect(plans.save).toHaveBeenCalledWith({ id: 'plan-1', name: 'Renamed' });
     expect(allocations.delete).toHaveBeenCalledWith({ plan: { id: 'plan-1' } });
     expect(allocations.save).toHaveBeenCalledWith(savedAllocations);
+    expect(allocations.delete.mock.invocationCallOrder[0]).toBeLessThan(
+      allocations.save.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('createAndUpdate_databaseError_answerWithFriendlyMessage', async () => {
+    const { create, update, plans } = arrange();
+    plans.save.mockRejectedValue(new Error('connection lost'));
+
+    await expect(create.execute(request)).rejects.toMatchObject({
+      status: 500,
+      message: expect.stringContaining('error al crear el plan'),
+    });
+    await expect(update.execute('plan-1', {})).rejects.toMatchObject({
+      status: 500,
+      message: expect.stringContaining('error al actualizar el plan'),
+    });
   });
 
   it('update_withoutAllocations_keepsThem', async () => {
