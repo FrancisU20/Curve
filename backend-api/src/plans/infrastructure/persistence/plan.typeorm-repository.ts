@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Plan } from '../../entities/plan.entity';
 import { PlanTypeAllocation } from '../../entities/plan-type-allocation.entity';
 import {
@@ -15,16 +15,18 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
   constructor(
     @InjectRepository(Plan)
     private readonly repository: Repository<Plan>,
-    @InjectRepository(PlanTypeAllocation)
-    private readonly allocationRepository: Repository<PlanTypeAllocation>,
   ) {}
 
-  create(plan: Partial<Plan>): Plan {
-    return this.repository.create(plan);
-  }
-
-  save(plan: Partial<Plan>): Promise<Plan> {
-    return this.repository.save(plan);
+  create(
+    plan: Partial<Plan>,
+    allocations: PlanAllocationInput[],
+  ): Promise<Plan> {
+    return this.repository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(Plan);
+      const savedPlan = await repository.save(repository.create(plan));
+      await this.saveAllocations(manager, savedPlan.id, allocations);
+      return savedPlan;
+    });
   }
 
   findAll(tenantId?: string): Promise<Plan[]> {
@@ -41,32 +43,47 @@ export class PlanTypeOrmRepository implements PlanRepositoryPort {
     });
   }
 
-  update(plan: Plan, changes: Partial<Plan>): Promise<Plan> {
-    return this.repository.save({ ...plan, ...changes });
+  update(
+    plan: Plan,
+    changes: Partial<Plan>,
+    allocations?: PlanAllocationInput[],
+  ): Promise<Plan> {
+    return this.repository.manager.transaction(async (manager) => {
+      const updated = await manager
+        .getRepository(Plan)
+        .save({ id: plan.id, ...changes });
+      if (allocations) {
+        // Los cupos por tipo son la "forma" vigente del plan, no un histórico
+        // independiente (eso lo conserva UsersPlanTypeConsumption al momento de
+        // la compra), así que reemplazarlos por completo en cada edición es
+        // correcto: no necesitan borrado lógico propio.
+        await manager
+          .getRepository(PlanTypeAllocation)
+          .delete({ plan: { id: plan.id } });
+        await this.saveAllocations(manager, plan.id, allocations);
+      }
+      return updated;
+    });
   }
 
   async softRemove(plan: Plan): Promise<Plan> {
     return this.repository.softRemove(plan);
   }
 
-  async replaceAllocations(
+  private async saveAllocations(
+    manager: EntityManager,
     planId: string,
     allocations: PlanAllocationInput[],
-  ): Promise<PlanTypeAllocation[]> {
-    // Los cupos por tipo son la "forma" vigente del plan, no un histórico
-    // independiente (eso lo conserva UsersPlanTypeConsumption al momento de
-    // la compra), así que reemplazarlos por completo en cada edición es
-    // correcto: no necesitan borrado lógico propio.
-    await this.allocationRepository.delete({ plan: { id: planId } as any });
-    const rows = allocations.map((allocation) =>
-      this.allocationRepository.create({
-        plan: { id: planId } as Plan,
-        exerciseType: allocation.exerciseTypeId
-          ? ({ id: allocation.exerciseTypeId } as any)
-          : null,
-        classesCount: allocation.classesCount,
-      }),
+  ): Promise<void> {
+    const repository = manager.getRepository(PlanTypeAllocation);
+    await repository.save(
+      allocations.map(({ exerciseTypeId, classesCount }) =>
+        repository.create({
+          plan: { id: planId },
+          exerciseType: exerciseTypeId ? { id: exerciseTypeId } : null,
+          classesCount,
+        }),
+      ),
     );
-    return this.allocationRepository.save(rows);
   }
 }

@@ -4,6 +4,8 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
+import { Tenant } from 'src/tenants/entities/tenant.entity';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { CreatePlanDto } from '../../dto/create-plan.dto';
 import { Plan } from '../../entities/plan.entity';
@@ -23,18 +25,15 @@ export class CreatePlanUseCase {
   async execute(createPlanDto: CreatePlanDto): Promise<StandardResponse<Plan>> {
     assertValidTypeAllocations(createPlanDto.typeAllocations);
     try {
-      const newPlan = this.planRepository.create({
-        tenant: { id: createPlanDto.tenantId } as any,
-        name: createPlanDto.name,
-        description: createPlanDto.description,
-        basePrice: createPlanDto.basePrice,
-        pricePerClass: createPlanDto.pricePerClass,
-        classesValidityPeriod: createPlanDto.classesValidityPeriod,
-      });
-      const savedPlan = await this.planRepository.save(newPlan);
-
-      await this.planRepository.replaceAllocations(
-        savedPlan.id,
+      const savedPlan = await this.planRepository.create(
+        {
+          tenant: { id: createPlanDto.tenantId } as Tenant,
+          name: createPlanDto.name,
+          description: createPlanDto.description,
+          basePrice: createPlanDto.basePrice,
+          pricePerClass: createPlanDto.pricePerClass,
+          classesValidityPeriod: createPlanDto.classesValidityPeriod,
+        },
         createPlanDto.typeAllocations,
       );
 
@@ -48,7 +47,8 @@ export class CreatePlanUseCase {
         planWithAllocations,
         HttpStatus.CREATED,
       );
-    } catch {
+    } catch (error) {
+      AppLogger.error('Error al crear el plan', error);
       throw new InternalServerErrorException(
         '¡Hubo un error al crear el plan! 😱',
       );
