@@ -34,6 +34,12 @@ export class UpdateUsersClassUseCase {
     id: string,
     dto: UpdateUsersClassDto,
   ): Promise<StandardResponse<UserClass>> {
+    if (dto.status !== UserClassStatus.CANCELLED) {
+      throw new BadRequestException(
+        'Solo puedes cancelar la reserva. Para volver a la clase, reserva de nuevo.',
+      );
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -76,67 +82,66 @@ export class UpdateUsersClassUseCase {
         throw new NotFoundException('Reserva no encontrada.');
       }
 
-      if (dto.status === UserClassStatus.CANCELLED) {
-        if (booking.status !== UserClassStatus.SCHEDULED) {
-          throw new BadRequestException(
-            'Solo se pueden cancelar clases con estado activo.',
-          );
-        }
+      if (booking.status !== UserClassStatus.SCHEDULED) {
+        throw new BadRequestException(
+          'Solo se pueden cancelar clases con estado activo.',
+        );
+      }
 
-        // El cupo siempre se libera para que otra clienta pueda tomarlo
-        await classRepo.update(booking.class.id, {
-          availableClasses: booking.class.availableClasses + 1,
+      // El cupo siempre se libera para que otra clienta pueda tomarlo
+      await classRepo.increment(
+        { id: booking.class.id },
+        'availableClasses',
+        1,
+      );
+
+      // El crédito solo se puede devolver si sabemos qué plan financió
+      // esta reserva. Reservas de antes de esta columna (backfill sin
+      // coincidencia) no tienen users_plan_id y el crédito no se restaura
+      // — es preferible a adivinar "el plan activo actual", que podría
+      // ya ser un plan distinto.
+      if (booking.usersPlan) {
+        const plan = await plansRepo.findOne({
+          where: { id: booking.usersPlan.id },
+          lock: { mode: 'pessimistic_write' },
         });
 
-        // El crédito solo se puede devolver si sabemos qué plan financió
-        // esta reserva. Reservas de antes de esta columna (backfill sin
-        // coincidencia) no tienen users_plan_id y el crédito no se restaura
-        // — es preferible a adivinar "el plan activo actual", que podría
-        // ya ser un plan distinto.
-        if (booking.usersPlan) {
-          const plan = await plansRepo.findOne({
-            where: { id: booking.usersPlan.id },
-            lock: { mode: 'pessimistic_write' },
+        if (plan) {
+          const consumptionRows = await consumptionRepo.find({
+            where: { usersPlan: { id: plan.id } },
+            relations: ['exerciseType'],
           });
+          const matchedRow =
+            consumptionRows.find(
+              (row) =>
+                row.exerciseType?.id === booking.class.schedule.exerciseType.id,
+            ) ?? consumptionRows.find((row) => row.exerciseType === null);
 
-          if (plan) {
-            const consumptionRows = await consumptionRepo.find({
-              where: { usersPlan: { id: plan.id } },
-              relations: ['exerciseType'],
+          if (matchedRow && matchedRow.scheduledClasses > 0) {
+            const newScheduledCount = matchedRow.scheduledClasses - 1;
+            await consumptionRepo.update(matchedRow.id, {
+              scheduledClasses: newScheduledCount,
             });
-            const matchedRow =
-              consumptionRows.find(
-                (row) =>
-                  row.exerciseType?.id ===
-                  booking.class.schedule.exerciseType.id,
-              ) ?? consumptionRows.find((row) => row.exerciseType === null);
 
-            if (matchedRow && matchedRow.scheduledClasses > 0) {
-              const newScheduledCount = matchedRow.scheduledClasses - 1;
-              await consumptionRepo.update(matchedRow.id, {
-                scheduledClasses: newScheduledCount,
-              });
-
-              // Si liberar este cupo hace que ya no estén TODOS los tipos
-              // agotados, el plan deja de estar realmente completado.
-              if (plan.status === UserPlanStatus.COMPLETED) {
-                const stillAllExhausted = consumptionRows.every((row) =>
-                  row.id === matchedRow.id
-                    ? newScheduledCount >= row.allocatedClasses
-                    : row.scheduledClasses >= row.allocatedClasses,
-                );
-                if (!stillAllExhausted) {
-                  await plansRepo.update(plan.id, {
-                    status: UserPlanStatus.ACTIVE,
-                  });
-                }
+            // Si liberar este cupo hace que ya no estén TODOS los tipos
+            // agotados, el plan deja de estar realmente completado.
+            if (plan.status === UserPlanStatus.COMPLETED) {
+              const stillAllExhausted = consumptionRows.every((row) =>
+                row.id === matchedRow.id
+                  ? newScheduledCount >= row.allocatedClasses
+                  : row.scheduledClasses >= row.allocatedClasses,
+              );
+              if (!stillAllExhausted) {
+                await plansRepo.update(plan.id, {
+                  status: UserPlanStatus.ACTIVE,
+                });
               }
             }
           }
         }
       }
 
-      await bookingRepo.update(id, dto);
+      await bookingRepo.update(id, { status: UserClassStatus.CANCELLED });
       await queryRunner.commitTransaction();
 
       const result = await this.usersClassRepository.findByIdWithRelations(id);
