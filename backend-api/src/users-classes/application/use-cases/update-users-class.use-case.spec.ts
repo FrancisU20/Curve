@@ -109,24 +109,30 @@ describe('UpdateUsersClassUseCase', () => {
   const shared = { ...credit, id: 'shared', exerciseType: null };
   const completed = { id: 'plan-id', status: UserPlanStatus.COMPLETED };
   const active = { id: 'plan-id', status: UserPlanStatus.ACTIVE };
-  const returned = (id: string) => [[id, { scheduledClasses: 7 }]];
   const reopened = [['plan-id', { status: UserPlanStatus.ACTIVE }]];
 
   it.each([
-    ['ownTypeOfCompletedPlan', completed, [shared, credit], 'credit-1', true],
-    ['sharedPoolOfCompletedPlan', completed, [shared], 'shared', true],
-    ['ownTypeOfActivePlan', active, [credit], 'credit-1', false],
     [
-      'unusedCredit',
-      active,
-      [{ ...credit, scheduledClasses: 0 }],
-      undefined,
+      'ownTypeOfCompletedPlan',
+      completed,
+      [shared, credit],
+      ['credit-1', 7],
+      true,
+    ],
+    ['sharedPoolOfCompletedPlan', completed, [shared], ['shared', 7], true],
+    ['ownTypeOfActivePlan', active, [credit], ['credit-1', 7], false],
+    [
+      'overusedCreditOfCompletedPlan',
+      completed,
+      [{ ...credit, scheduledClasses: 9 }],
+      ['credit-1', 8],
       false,
     ],
-    ['removedPlan', null, [credit], undefined, false],
+    ['unusedCredit', active, [{ ...credit, scheduledClasses: 0 }], [], false],
+    ['removedPlan', null, [credit], [], false],
   ])(
     'execute_cancellationWith_%s_returnsMatchingCredit',
-    async (_case, plan, credits, returnedId, reopens) => {
+    async (_case, plan, credits, [returnedId, scheduledClasses], reopens) => {
       joinedQuery.getOne.mockResolvedValueOnce({
         ...booking,
         usersPlan: { id: 'plan-id' },
@@ -138,10 +144,30 @@ describe('UpdateUsersClassUseCase', () => {
 
       await useCase.execute(booking.id, { status: UserClassStatus.CANCELLED });
 
+      expect(bookings.findOne).toHaveBeenCalledWith({
+        where: { id: booking.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(plans.findOne).toHaveBeenCalledWith({
+        where: { id: 'plan-id' },
+        lock: { mode: 'pessimistic_write' },
+      });
       expect(consumption.update.mock.calls).toEqual(
-        returnedId ? returned(returnedId) : [],
+        returnedId ? [[returnedId, { scheduledClasses }]] : [],
       );
       expect(plans.update.mock.calls).toEqual(reopens ? reopened : []);
     },
   );
+
+  it('execute_databaseError_answersWithFriendlyMessage', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+    classes.increment.mockRejectedValueOnce(new Error('connection lost'));
+
+    await expect(
+      useCase.execute(booking.id, { status: UserClassStatus.CANCELLED }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'No se pudo actualizar la clase. Intenta de nuevo.',
+    });
+  });
 });

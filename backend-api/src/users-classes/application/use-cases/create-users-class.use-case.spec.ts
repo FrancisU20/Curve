@@ -116,6 +116,10 @@ describe('CreateUsersClassUseCase', () => {
         scheduledClasses: 3,
       });
       expect(plans.update).not.toHaveBeenCalled();
+      expect(classes.findOne).toHaveBeenCalledWith({
+        where: { id: request.classId },
+        lock: { mode: 'pessimistic_write' },
+      });
       expect(plans.findOne).toHaveBeenCalledWith({
         where: {
           user: { id: request.userId },
@@ -186,5 +190,16 @@ describe('CreateUsersClassUseCase', () => {
       consumption.update,
       plans.update,
     ].forEach((write) => expect(write).not.toHaveBeenCalled());
+  });
+
+  it('execute_databaseError_answersWithFriendlyMessage', async () => {
+    const { useCase, bookings } = arrange({});
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+    bookings.save.mockRejectedValue(new Error('connection lost'));
+
+    await expect(useCase.execute(request)).rejects.toMatchObject({
+      status: 400,
+      message: 'No se pudo reservar la clase. Intenta de nuevo.',
+    });
   });
 });
