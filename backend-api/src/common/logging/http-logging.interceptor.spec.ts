@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { HttpExceptionFilter } from './http-exception.filter';
 import { HttpLoggingInterceptor } from './http-logging.interceptor';
 
 const secrets = {
@@ -32,7 +33,7 @@ class ProbeController {
   }
 }
 
-describe('HttpLoggingInterceptor', () => {
+describe('HTTP logging', () => {
   let app: INestApplication;
   let written: string[];
 
@@ -46,6 +47,7 @@ describe('HttpLoggingInterceptor', () => {
     }).compile();
     app = testingModule.createNestApplication({ logger: false });
     app.useGlobalInterceptors(new HttpLoggingInterceptor());
+    app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
   });
 
@@ -74,4 +76,26 @@ describe('HttpLoggingInterceptor', () => {
       );
     },
   );
+
+  it('filter_unknownRouteWithQuery_logsPathOnly', async () => {
+    await request(app.getHttpServer())
+      .get('/missing?search=Private%20Name&email=client%40example.test')
+      .expect(404);
+
+    const output = written.join('\n');
+    expect(output).toContain('"path":"/missing"');
+    expect(output).not.toMatch(/Private|example\.test/);
+  });
+
+  it('filter_malformedJson_omitsBodyFragment', async () => {
+    await request(app.getHttpServer())
+      .post('/probe/success')
+      .set('Content-Type', 'application/json')
+      .send('{"pin":x"My-secret"}')
+      .expect(400);
+
+    const output = written.join('\n');
+    expect(output).toContain('Body is not valid JSON');
+    expect(output).not.toMatch(/pin|My-secret/);
+  });
 });

@@ -2,15 +2,7 @@
 import { Handler } from 'aws-lambda';
 import { configure as serverlessExpress } from '@codegenie/serverless-express';
 import { NestFactory } from '@nestjs/core';
-import {
-  ArgumentsHost,
-  CallHandler,
-  Catch,
-  ExecutionContext,
-  ExceptionFilter,
-  HttpException,
-  NestInterceptor,
-} from '@nestjs/common';
+import { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import * as bodyParser from 'body-parser';
@@ -19,9 +11,8 @@ import * as express from 'express';
 import helmet from 'helmet';
 import { Observable, map } from 'rxjs';
 import { describeError } from './common/logging/describe-error';
-import { describeRequest } from './common/logging/describe-request';
+import { HttpExceptionFilter } from './common/logging/http-exception.filter';
 import { HttpLoggingInterceptor } from './common/logging/http-logging.interceptor';
-import { LoggedRequest } from './common/logging/logged-request';
 
 // ── camelCase converter (inline — avoids ESM incompatibility of camelcase-keys) ──
 function snakeToCamel(s: string): string {
@@ -54,40 +45,6 @@ class CamelCaseInterceptor implements NestInterceptor {
         }
       }),
     );
-  }
-}
-
-@Catch()
-class LambdaExceptionFilter implements ExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost): void {
-    const http = host.switchToHttp();
-    const request = http.getRequest<LoggedRequest>();
-    const response = http.getResponse();
-
-    if (!request.lambdaErrorLogged) {
-      console.error(
-        `ERROR ${JSON.stringify({
-          ...describeRequest(request),
-          error: describeError(exception),
-        })}`,
-      );
-    }
-
-    if (exception instanceof HttpException) {
-      const status = exception.getStatus();
-      const exRes = exception.getResponse();
-      const body =
-        typeof exRes === 'string'
-          ? { statusCode: status, message: exRes, error: exception.name }
-          : { ...(exRes as object), statusCode: status };
-      response.status(status).json(body);
-    } else {
-      response.status(500).json({
-        statusCode: 500,
-        message: 'Internal server error',
-        error: 'Internal Server Error',
-      });
-    }
   }
 }
 
@@ -124,7 +81,7 @@ async function bootstrap(): Promise<Handler> {
     new CamelCaseInterceptor(),
     new HttpLoggingInterceptor(),
   );
-  app.useGlobalFilters(new LambdaExceptionFilter());
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   await app.init();
 

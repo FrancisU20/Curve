@@ -1,17 +1,20 @@
-const redactedText = '[redacted]';
+const maxTextLength = 300;
+const invalidJsonSuffix = 'is not valid JSON';
 
 const personalDataPatterns: ReadonlyArray<readonly [RegExp, string]> = [
-  [/"[\s\S]*"(?=.*is not valid JSON)/g, redactedText],
-  [/(invalid input [^:]*: )"[\s\S]*"/g, `$1${redactedText}`],
-  [/Value '[\s\S]*?' at /g, `Value ${redactedText} at `],
-  [/[^\s"'<>(),:;=/]+@[^\s"'<>(),:;=/]+/g, redactedText],
-  [/\+?\b\d{9,}\b/g, redactedText],
+  [/: "[\s\S]*$/, ': [redacted]'],
+  [/Value '[\s\S]*' at /, 'Value [redacted] at '],
+  [/\?\S+/g, '?[redacted]'],
+  [/[^\s"'<>(),:;=/]+@[^\s"'<>(),:;=/]+/g, '[redacted]'],
+  [/\b\d{9,}\b/g, '[redacted]'],
 ];
 
 export function redactText(text: string): string {
+  if (text.endsWith(invalidJsonSuffix)) return `Body ${invalidJsonSuffix}`;
+
   return personalDataPatterns.reduce(
     (redacted, [pattern, replacement]) =>
       redacted.replace(pattern, replacement),
-    text,
+    text.slice(0, maxTextLength),
   );
 }

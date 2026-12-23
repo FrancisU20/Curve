@@ -1,17 +1,17 @@
 import { ErrorDetails } from './error-details';
+import { LoggableError } from './loggable-error';
 import { redactText } from './redact-text';
-
-type LoggableError = Error & {
-  status?: number;
-  code?: string;
-  $metadata?: { requestId?: string };
-};
 
 function stackFrames(stack = ''): string {
   return stack
     .split('\n')
     .filter((line) => /^\s+at /.test(line))
     .join('\n');
+}
+
+function errorMessage(error: LoggableError): string {
+  const reasons = error.response?.message;
+  return Array.isArray(reasons) ? reasons.join('; ') : error.message;
 }
 
 export function describeError(error: unknown): ErrorDetails {
@@ -21,8 +21,8 @@ export function describeError(error: unknown): ErrorDetails {
 
   return {
     name: loggable.name,
-    message: redactText(loggable.message),
-    stack: redactText(stackFrames(loggable.stack)),
+    message: redactText(errorMessage(loggable)),
+    stack: stackFrames(loggable.stack),
     status: loggable.status,
     code: loggable.code,
     awsRequestId: loggable.$metadata?.requestId,
