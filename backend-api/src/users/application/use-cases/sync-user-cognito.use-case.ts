@@ -50,7 +50,7 @@ export class SyncUserCognitoUseCase {
         user.phone,
       );
     } catch (e: any) {
-      AppLogger.error('Cognito sync error for user', e, { email: user.email });
+      AppLogger.error('Cognito sync error for user', e, { userId: user.id });
       throw new ServiceUnavailableException(
         'No se pudo sincronizar el usuario con Cognito. Verifica los permisos de la Lambda e intenta de nuevo.',
       );

@@ -1,32 +1,4 @@
-type ErrorDetails = {
-  name?: string;
-  message?: string;
-  stack?: string;
-  status?: unknown;
-  code?: unknown;
-  metadata?: unknown;
-};
-
-function serializeError(error: unknown): ErrorDetails | unknown {
-  if (!(error instanceof Error)) {
-    return error;
-  }
-
-  const extra = error as Error & {
-    status?: unknown;
-    code?: unknown;
-    $metadata?: unknown;
-  };
-
-  return {
-    name: error.name,
-    message: error.message,
-    stack: error.stack,
-    status: extra.status,
-    code: extra.code,
-    metadata: extra.$metadata,
-  };
-}
+import { describeError } from './describe-error';
 
 function safeJson(value: unknown): string {
   try {
@@ -48,7 +20,7 @@ export class AppLogger {
       `ERROR ${safeJson({
         context,
         ...(meta ?? {}),
-        error: serializeError(error),
+        error: describeError(error),
       })}`,
     );
   }
