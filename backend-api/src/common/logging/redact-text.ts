@@ -3,7 +3,7 @@ const invalidJsonSuffix = 'is not valid JSON';
 
 const personalDataPatterns: ReadonlyArray<readonly [RegExp, string]> = [
   [/: "[\s\S]*$/, ': [redacted]'],
-  [/Value '[\s\S]*' at /, 'Value [redacted] at '],
+  [/Value '[\s\S]*?(?:' at |$)/g, 'Value [redacted] at '],
   [/\?\S+/g, '?[redacted]'],
   [/[^\s"'<>(),:;=/]+@[^\s"'<>(),:;=/]+/g, '[redacted]'],
   [/\b\d{9,}\b/g, '[redacted]'],
