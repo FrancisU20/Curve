@@ -4,6 +4,8 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { AppLogger } from 'src/common/logging/app-logger';
+import { Tenant } from 'src/tenants/entities/tenant.entity';
 import { StandardResponse } from 'src/common/dto/standard-response/standard-response';
 import { UpdatePlanDto } from '../../dto/update-plan.dto';
 import { Plan } from '../../entities/plan.entity';
@@ -36,13 +38,9 @@ export class UpdatePlanUseCase {
 
       const { typeAllocations, tenantId, ...scalarChanges } = updatePlanDto;
       const changes: Partial<Plan> = { ...scalarChanges };
-      if (tenantId) changes.tenant = { id: tenantId } as any;
+      if (tenantId) changes.tenant = { id: tenantId } as Tenant;
 
-      await this.planRepository.update(plan, changes);
-
-      if (typeAllocations) {
-        await this.planRepository.replaceAllocations(id, typeAllocations);
-      }
+      await this.planRepository.update(plan, changes, typeAllocations);
 
       const updatedPlan = await this.planRepository.findById(id);
 
@@ -54,6 +52,7 @@ export class UpdatePlanUseCase {
       );
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
+      AppLogger.error('Error al actualizar el plan', error);
       throw new InternalServerErrorException(
         '¡Hubo un error al actualizar el plan! 😱',
       );
