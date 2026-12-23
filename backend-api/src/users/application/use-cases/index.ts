@@ -1,4 +1,5 @@
 export { CreateUserUseCase } from './create-user.use-case';
+export { RenewPendingUserUseCase } from './renew-pending-user.use-case';
 export { FindAllUsersUseCase } from './find-all-users.use-case';
 export { FindUserUseCase } from './find-user.use-case';
 export { UpdateUserUseCase } from './update-user.use-case';

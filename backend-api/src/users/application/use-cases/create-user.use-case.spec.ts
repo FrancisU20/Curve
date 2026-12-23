@@ -2,7 +2,23 @@ import { DataSource } from 'typeorm';
 import { CognitoService } from 'src/cognito/cognito.service';
 import { UserRepositoryPort } from '../../domain/ports/user.repository.port';
 import { User } from '../../entities/user.entity';
+import { ClientRoleService } from '../client-role.service';
 import { CreateUserUseCase } from './create-user.use-case';
+import { RenewPendingUserUseCase } from './renew-pending-user.use-case';
+
+const buildUseCase = (
+  repository: UserRepositoryPort,
+  cognito: CognitoService,
+  dataSource: DataSource,
+) => {
+  const clientRole = new ClientRoleService(dataSource);
+  return new CreateUserUseCase(
+    repository,
+    cognito,
+    clientRole,
+    new RenewPendingUserUseCase(repository, cognito, clientRole),
+  );
+};
 
 describe('CreateUserUseCase', () => {
   it('execute_RequestWithExistingId_DoesNotPersistThatId', async () => {
@@ -15,7 +31,7 @@ describe('CreateUserUseCase', () => {
       signUp: jest.fn().mockResolvedValue(undefined),
       adminCreateConfirmedUser: jest.fn().mockResolvedValue(undefined),
     });
-    const useCase = new CreateUserUseCase(
+    const useCase = buildUseCase(
       repository as UserRepositoryPort,
       cognito,
       {} as DataSource,
@@ -63,7 +79,7 @@ describe('CreateUserUseCase', () => {
       const dataSource = Object.assign({} as DataSource, {
         query: jest.fn().mockResolvedValue(staffRoles),
       });
-      const useCase = new CreateUserUseCase(
+      const useCase = buildUseCase(
         repository as UserRepositoryPort,
         cognito,
         dataSource,
@@ -81,4 +97,173 @@ describe('CreateUserUseCase', () => {
       expect(activateAccount).toHaveBeenCalledTimes(expectedActivations);
     },
   );
+});
+
+describe('CreateUserUseCase registration rules', () => {
+  const request = {
+    dniNumber: '0000000000',
+    name: 'Ana',
+    lastname: 'Test',
+    birthdate: new Date('1990-01-01'),
+    phone: '0999999999',
+    gender: 'F',
+    email: ' Ana@Test.dev ',
+    password: 'secret',
+  };
+  const pendingUser = {
+    ...request,
+    id: 'user-1',
+    email: 'ana@test.dev',
+    photo: 'stored-photo',
+  };
+  const setOtpEnabled = (enabled: string) =>
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      OTP_ENABLED: enabled,
+    });
+
+  const arrange = (stored: Partial<User> | null) => {
+    const repository = {
+      findByEmail: jest.fn().mockResolvedValue(stored && { ...stored }),
+      findByPhone: jest.fn().mockResolvedValue(null),
+      create: jest.fn((user: Partial<User>) => user as User),
+      save: jest.fn((user: User) => Promise.resolve({ id: 'user-1', ...user })),
+      deleteById: jest.fn().mockResolvedValue(undefined),
+      clearOtpChallenge: jest.fn().mockResolvedValue(undefined),
+    };
+    const cognito = {
+      adminGetUserStatus: jest.fn().mockResolvedValue('UNCONFIRMED'),
+      adminDeleteUser: jest.fn().mockResolvedValue(undefined),
+      signUp: jest.fn().mockResolvedValue(undefined),
+      adminCreateConfirmedUser: jest.fn().mockResolvedValue(undefined),
+    };
+    const dataSource = {
+      query: jest.fn<Promise<{ id: string }[]>, [string, string[]?]>((sql) =>
+        Promise.resolve(sql.includes('FROM roles') ? [{ id: 'role-1' }] : []),
+      ),
+    };
+    const useCase = buildUseCase(
+      Object.assign({} as UserRepositoryPort, repository),
+      Object.assign({} as CognitoService, cognito),
+      Object.assign({} as DataSource, dataSource),
+    );
+    const register = () => useCase.execute({ ...request }, 'tenant-1');
+    return { repository, cognito, dataSource, register };
+  };
+
+  beforeEach(() => {
+    setOtpEnabled('false');
+    jest.spyOn(console, 'error').mockImplementation();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['newAccount', null, 'false', 201, 'adminCreateConfirmedUser'],
+    ['newAccount', null, 'true', 201, 'signUp'],
+    ['pendingAccount', pendingUser, 'false', 200, 'adminCreateConfirmedUser'],
+    ['pendingAccount', pendingUser, 'true', 200, 'signUp'],
+  ] as const)(
+    'execute_%s_registersIdentityAndClientRole (%#)',
+    async (_case, stored, otpEnabled, statusCode, activation) => {
+      setOtpEnabled(otpEnabled);
+      const { cognito, dataSource, register } = arrange(stored);
+
+      const registration = await register();
+
+      expect(registration).toMatchObject({
+        statusCode,
+        data: {
+          userId: 'user-1',
+          email: 'ana@test.dev',
+          requiresVerification: otpEnabled === 'true',
+        },
+      });
+      expect(cognito[activation]).toHaveBeenCalledWith(
+        'ana@test.dev',
+        'secret',
+        'client',
+        request.dniNumber,
+        expect.any(String),
+      );
+      expect(dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO user_tenant_roles'),
+        ['user-1', 'tenant-1', 'role-1'],
+      );
+    },
+  );
+
+  it('execute_pendingAccountWithoutPhoto_keepsStoredPhoto', async () => {
+    const { repository, register } = arrange({ ...pendingUser });
+
+    await register();
+
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ photo: 'stored-photo' }),
+    );
+    expect(repository.clearOtpChallenge).toHaveBeenCalledWith('user-1');
+  });
+
+  it.each([
+    ['confirmed', {}, 'CONFIRMED', null, 'ya está registrado'],
+    ['otherIdentity', { dniNumber: '1' }, null, null, 'otra cédula'],
+    ['otherPhoneOwner', {}, null, { id: 'user-2' }, 'El teléfono ingresado'],
+  ])(
+    'execute_%sAccount_rejectsWithoutChanges',
+    async (_case, changes, cognitoStatus, phoneOwner, message) => {
+      const { repository, cognito, register } = arrange({
+        ...pendingUser,
+        ...changes,
+      });
+      cognito.adminGetUserStatus.mockResolvedValue(cognitoStatus);
+      repository.findByPhone.mockResolvedValue(phoneOwner);
+
+      await expect(register()).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining(message),
+      });
+
+      expect(repository.save).not.toHaveBeenCalled();
+      expect(cognito.adminDeleteUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['newAccount', null, 1],
+    ['pendingAccount', pendingUser, 0],
+  ])(
+    'execute_%sIdentityFailure_removesOnlyNewRows',
+    async (_case, stored, removals) => {
+      const { repository, cognito, register } = arrange(stored);
+      cognito.adminCreateConfirmedUser.mockRejectedValue(new Error('down'));
+
+      await expect(register()).rejects.toMatchObject({ status: 503 });
+
+      expect(repository.deleteById).toHaveBeenCalledTimes(removals);
+    },
+  );
+
+  it.each([
+    ['duplicate', { code: '23505', detail: 'Key (phone)=(1)' }, 409],
+    ['unexpected', { code: '08006' }, 500],
+  ])(
+    'execute_%sDatabaseError_skipsIdentity',
+    async (_case, databaseError, status) => {
+      const { repository, cognito, register } = arrange(null);
+      repository.save.mockRejectedValue(databaseError);
+
+      await expect(register()).rejects.toMatchObject({ status });
+
+      expect(cognito.adminCreateConfirmedUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it('execute_roleAssignmentFailure_keepsRegistration', async () => {
+    const { dataSource, register } = arrange(null);
+    dataSource.query.mockRejectedValue(new Error('down'));
+
+    await expect(register()).resolves.toMatchObject({ statusCode: 201 });
+  });
 });
