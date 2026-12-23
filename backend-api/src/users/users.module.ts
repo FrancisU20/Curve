@@ -8,8 +8,10 @@ import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { USER_REPOSITORY } from './domain/ports/user.repository.port';
 import { UserTypeOrmRepository } from './infrastructure/persistence/user.typeorm-repository';
+import { ClientRoleService } from './application/client-role.service';
 import {
   CreateUserUseCase,
+  RenewPendingUserUseCase,
   FindAllUsersUseCase,
   FindUserUseCase,
   LoginUserUseCase,
@@ -33,6 +35,8 @@ import {
   providers: [
     UsersService,
     CreateUserUseCase,
+    RenewPendingUserUseCase,
+    ClientRoleService,
     FindAllUsersUseCase,
     FindUserUseCase,
     UpdateUserUseCase,
