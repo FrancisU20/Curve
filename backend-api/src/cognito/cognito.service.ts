@@ -275,9 +275,7 @@ export class CognitoService {
       );
     } catch (e) {
       if (e instanceof Error && e.name === 'UserNotFoundException') {
-        this.logger.warn(
-          `adminDeleteUser: user not found in Cognito — ${email}`,
-        );
+        this.logger.warn('adminDeleteUser: user not found in Cognito');
         return;
       }
       throw e;
@@ -297,9 +295,7 @@ export class CognitoService {
       );
     } catch (e) {
       if (e instanceof Error && e.name === 'UserNotFoundException') {
-        this.logger.warn(
-          `adminDisableUser: user not found in Cognito — ${email}`,
-        );
+        this.logger.warn('adminDisableUser: user not found in Cognito');
         return;
       }
       throw e;
